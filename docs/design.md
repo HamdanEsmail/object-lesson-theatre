@@ -18,7 +18,7 @@ answer as a film. Everybody guesses before it is revealed.
 **It has failed if** the show is funny but the explanation is wrong, if the same show would fit any question, or if it
 looks like the talking-fruit clips that filled TikTok in spring.
 
-**Not now:** other languages, accounts, a public gallery of family photos.
+**Not now:** other languages, accounts, a public gallery of family photos, a film file to download.
 
 ## Five minutes at the table
 
@@ -30,9 +30,10 @@ looks like the talking-fruit clips that filled TikTok in spring.
 4. **The show.** Around two minutes, with captions. The photo folds up into a paper theatre. One scene goes inside and
    shows how it really works, as a paper model.
 5. **The guess.** Before the answer the film stops: a police line-up or three signs. The family votes, also from other
-   phones with a QR code.
-6. **The programme.** The answer in two sentences, quotes with sources, what is still argued about, who knew it before
-   and after, an experiment for the table, a film poster to keep. Then: the next question.
+   phones with a QR code. Whoever holds the first phone lets the film go on.
+6. **The programme.** The answer in two sentences, quotes with sources, what is still argued about, who was right in the
+   dressing room and who at the vote, "Now you explain it" (the steps of the mechanism, to be put in order), an experiment
+   for the table, a film poster to keep. Then: the next question.
 
 ## How a show gets made
 
@@ -40,7 +41,7 @@ looks like the talking-fruit clips that filled TikTok in spring.
 flowchart LR
   subgraph phone[The family's phone]
     cam[Photo] --> ui[App]
-    ui --> stage[Stage: three.js, films itself]
+    ui --> stage[Stage: three.js, plays the film live]
   end
   ui <-- live queries --> convex[(Convex: data, files, live updates, the order of the steps)]
   convex -- names the things --> look[Claude Sonnet 5.6]
@@ -150,8 +151,9 @@ minutes. Four cores and 8 GB each. A cut must take 10 seconds or less on them.
 
 ## Data and functions (Convex)
 
-Tables: `photos`, `shows`, `scenes`, `steps`, `guesses`, `workshops`, `spend`, `days`.
-What the app sees are the types `PhotoView`, `ShowView`, `ReadyScene` in [`shared/types.ts`](../shared/types.ts).
+Tables: `photos`, `shows`, `scenes`, `steps`, `votes`, `workshops`, `spend`, `days`, `house`.
+What the app sees are the types `PhotoView`, `ShowView`, `ReadyScene`, `Board` and `HouseView` in
+[`shared/types.ts`](../shared/types.ts).
 
 | Function | Kind | Does |
 |---|---|---|
@@ -160,33 +162,61 @@ What the app sees are the types `PhotoView`, `ShowView`, `ReadyScene` in [`share
 | `photos.view({photoId})` → `PhotoView \| null` | query | live |
 | `photos.drop({device, photoId, thing})` | mutation | the visitor takes a thing out of the cast |
 | `shows.ask({device, photoId \| table, question, kind})` → `{code}` or `{no: {kind, say}}` | mutation | starts a show |
-| `shows.view({code})` → `ShowView \| null` | query | live |
-| `shows.scenes({code})` → `ReadyScene[]` | query | live; only scenes that are checked and spoken |
-| `shows.finished({device, code})` | mutation | the film is over: from now on `view` contains the programme |
+| `shows.view({code, device})` → `ShowView \| null` | query | live |
+| `shows.scenes({code})` → `ReadyScene[]` | query | live; only scenes that are checked, drawn and spoken |
+| `shows.mark({device, code, mark})` | mutation | the playing device says how far the film is: `guess`, `revealed`, `finished`; never backwards |
 | `shows.keep({device, code})` | mutation | not deleted after 24 hours |
-| `guesses.put({code, voter, name, round, choice})` | mutation | round `before`, `during` or `after` |
-| `guesses.board({code})` | query | names and counts per round; the right choice only when the film is past the guess |
-| `house.status()` | query | open or closed, new shows left today, reason |
-| `house.warm()` | mutation | wakes a workshop |
-| `hearing.listen({audio})` → text | action | a spoken question |
+| `votes.put({code, voter, name, round, choice})` | mutation | round `before`, `during` (only while the mark is `guess`) or `after`; one per voter and round, the last one counts |
+| `votes.board({code})` → `Board \| null` | query | all that other phones get to know |
+| `house.status({device})` → `HouseView` | query | open or closed, new shows left, the reason |
+| `house.warm({device})` | mutation | wakes a workshop |
+| `house.door({device, code})` → `boolean` | mutation | lets a device in before the opening |
+| `hearing.listen({device, audio})` → text | action | a spoken question |
 
 Rules: every step writes its start and end into `steps`. Every partner call has a time limit, one retry and a plan B.
 A failure is told to the visitor in one plain sentence and to Sentry with the details. Keys live in Convex only.
 Costs are reserved before a call and settled from the real usage after it.
 
+**Who may know what before the vote.** The device that plays the film gets every scene as soon as it is ready, the right
+answer in the guess included: it has to load ahead, and it belongs to the family that asked. The app never shows it early.
+Other phones only ever get the `Board`, and that names the right choice when the mark is `revealed`. While the show is
+being made, a step names only places ("Reading at The Scientist"), never quotes, and the grumbles are written from the
+question and the things alone.
+
+**One set of choices.** The answer sheet owns the question of the vote, the three choices, their order and which one is
+right. Plain code shuffles them once. The play only gives each a face and may put it shorter; `lint` refuses a play in
+which their order or their truth differs. Votes are indexes in this list, in the dressing room and in the film.
+
+**The cast is frozen when the writer starts.** Reading and the answer sheet do not wait for the photo; the script does. It
+gets the things as they are then. A thing that is taken out later still plays in this show.
+
 ## The play
 
 1. `gate` (Haiku): `ok`, `quiet`, `no`.
-2. `research` (Firecrawl): one search with page texts, trusted sites first; a second, broader one if fewer than two pages
+2. `grumble` (Haiku), from the question and the things alone.
+3. `research` (Firecrawl): one search with page texts, trusted sites first; a second, broader one if fewer than two pages
    are any good.
-3. `sheet` (Sonnet) → `Sheet`. `writer/quotes.ts` removes every fact whose quote is not on the page. Fewer than two facts
+4. `sheet` (Sonnet) → `Sheet`. `writer/quotes.ts` removes every fact whose quote is not on the page. Fewer than two facts
    of the mechanism left: one retry, then "I found nothing I trust".
-4. `script` (Opus, streamed) → `ScriptReader` → `lint`. A play with broken rules goes back once, with the list.
-5. For every scene as soon as it is complete, in parallel: `check` (Sonnet) returns `fine` or corrected lines; papers
-   without a ready picture are drawn (`draw`, Sonnet, SVG through an allow-list); lines are spoken; the scene goes out.
+5. `script` (Opus, streamed) → `ScriptReader`. The header with the PLAN of the scenes comes first and has to pass
+   `lintOpening`; if it does not, the writer starts again once, with the list of problems. Papers without a ready picture
+   are drawn at once (`draw`, Sonnet); bodies of the cast before the star cards are let out.
+6. For every scene as soon as it is complete, in parallel: `check` (Sonnet) gets the scene, the sheet and what
+   `lintScene` found. It answers `FINE` or writes the whole scene anew, moves included, in the same language. A new scene
+   is read and linted again. Then its lines are spoken and the scene goes out. What is out stays as it is.
+7. A scene that fails twice goes out as `skip`. If it was the guess, the big moment or the truth, or if nothing new came
+   for 20 seconds while the film waits, `plainEnding` closes the play: the plain answer from the sheet and a bow.
 
 The order on stage: `wake`, `title`, `stars`, then the writer's scenes. Title and star cards are made by plain code from
 the header, so they can be spoken while the first scene is still being written.
+
+**Serious questions** get a gentle play: `wake`, perhaps `meet` or `secret`, `inside`, `truth` without a stamp, `end`; two
+or three figures without costumes, seven quiet moods, no vote. It has its own rules in `shared/lint.ts`, and `ShowView`
+carries a `hint` whom one can talk to.
+
+`inside` usually comes after the vote. Before it is allowed when the vote asks something else than the visitor did ("What
+keeps the tears away?"). Everything readable before the vote is searched for the secret words, labels of papers and of the
+model included.
 
 ## The stage
 

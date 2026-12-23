@@ -1,137 +1,205 @@
 import type { Problem } from './script';
 import { countWords, isLine, isMove } from './script';
 import type { Header, Line, Scene, Script, Sheet } from './types';
-import { AUTOMATIC, NARRATOR, SHADOW } from './words';
+import { type Mood, type PieceId, AUTOMATIC, NARRATOR, SHADOW } from './words';
 
-/** The rules of a good play that plain code can check. The numbers come from two rounds of judged test plays. */
+/**
+ * The rules of a good play that plain code can check. The numbers come from two rounds of judged test plays.
+ *
+ * A play goes on stage while its end is still being written. So the rules come in three helpings: `lintOpening` as soon
+ * as the header is there, `lintScene` for every scene before it is let out, and `lintWhole` for what only the whole
+ * play can show.
+ */
 export const LIMITS = {
   title: 5,
   tagline: 12,
   castMin: 3,
   castMax: 5,
+  gentleCastMin: 2,
   intro: 8,
   wake: 26,
   line: 18,
+  scene: 48,
   playMin: 110,
   playMax: 230,
   choice: 7,
+  scenesMax: 11,
   storyScenesBeforeGuess: 5,
 } as const;
 
-const spoken = (scenes: Scene[]) => scenes.flatMap((s) => s.beats.filter(isLine));
+/** What a gentle play may use. No jokes, no costumes, no stamp, no vote. */
+export const GENTLE_PIECES: readonly PieceId[] = ['wake', 'meet', 'secret', 'inside', 'truth', 'end'];
+export const GENTLE_MOODS: readonly Mood[] = ['calm', 'sad', 'loving', 'puzzled', 'happy', 'tired', 'scared'];
+const ROUGH_MOVES = ['slap', 'arrest', 'faint', 'thunder', 'smoke', 'push', 'clear', 'petals'];
 
-/** Everything that is seen or heard before the family has voted. */
-function beforeGuess(script: Script): string[] {
-  const { header, scenes } = script;
-  const guess = scenes.findIndex((s) => s.piece === 'guess');
-  const early = guess < 0 ? scenes : scenes.slice(0, guess + 1);
+type Report = (where: string, say: string) => void;
+
+const collect = (run: (broken: Report) => void): Problem[] => {
+  const out: Problem[] = [];
+  run((where, say) => out.push({ level: 'broken', where, say }));
+  return out;
+};
+const linesOf = (scenes: Scene[]) => scenes.flatMap((s) => s.beats.filter(isLine));
+const wordsIn = (scenes: Scene[]) => linesOf(scenes).reduce((sum, l) => sum + countWords(l.text), 0);
+const at = (s: Scene) => `scene ${s.n} (${s.piece})`;
+
+/** Finds words of the answer in something that is seen or heard before the vote. */
+export function leaksIn(texts: (string | undefined)[], secret: string[]): string[] {
+  const all = texts.filter(Boolean).join(' \n ').toLowerCase();
+  return secret.filter((word) => word && new RegExp(`(^|[^a-z])${word.toLowerCase().replace(/[^a-z0-9 ]/g, '.')}`).test(all));
+}
+
+const headerWords = (h: Header) => [h.title, h.tagline, h.set.neon, ...h.cast.flatMap((r) => [r.name, r.part, r.intro])];
+/** Everything readable in a scene: lines, cards, signs, the question of the vote, labels of a rig and of its papers. */
+const sceneWords = (s: Scene, h: Header) => [
+  ...s.beats.map((b) => b.text),
+  ...Object.values(s.opts),
+  ...s.beats.filter(isMove).flatMap((m) => m.args).concat(Object.values(s.opts)).map((id) => h.papers.find((p) => p.id === id)?.label),
+];
+
+/** Before anything goes on stage: title, cast and the order of the scenes. */
+export function lintOpening(header: Header, sheet: Sheet): Problem[] {
+  return collect((broken) => {
+    const gentle = sheet.tone === 'gentle';
+    const { cast, plan } = header;
+    if (!header.title || countWords(header.title) > LIMITS.title) broken('title', `one to ${LIMITS.title} words`);
+    if (countWords(header.tagline) > LIMITS.tagline) broken('tagline', `at most ${LIMITS.tagline} words`);
+    const least = gentle ? LIMITS.gentleCastMin : LIMITS.castMin;
+    if (cast.length < least || cast.length > LIMITS.castMax) broken('cast', `${least} to ${LIMITS.castMax} roles, not ${cast.length}`);
+    if (cast.filter((r) => /^t\d/.test(r.body)).length < 2) broken('cast', 'at least two roles must be things from the photo');
+    const twice = (all: string[]) => all.find((x, i) => all.indexOf(x) !== i);
+    const body = twice(cast.map((r) => r.body));
+    if (body) broken('cast', `${body} plays two roles`);
+    const voice = twice(cast.map((r) => r.voice));
+    if (voice) broken('cast', `two roles have the voice ${voice}`);
+    for (const r of cast) if (countWords(r.intro) > LIMITS.intro) broken('cast', `the intro of ${r.id} has more than ${LIMITS.intro} words`);
+    lintPlan(plan, gentle, broken);
+    for (const word of leaksIn(headerWords(header), gentle ? [] : sheet.secret)) broken('secret', `"${word}" in the header gives the answer away`);
+  });
+}
+
+function lintPlan(plan: PieceId[], gentle: boolean, broken: Report) {
+  const where = (piece: PieceId) => plan.indexOf(piece);
+  const count = (piece: PieceId) => plan.filter((p) => p === piece).length;
+  if (plan[0] !== 'wake') broken('plan', 'the first scene must be wake');
+  if (plan.at(-1) !== 'end') broken('plan', 'the last scene must be end');
+  if (plan.length > LIMITS.scenesMax) broken('plan', `at most ${LIMITS.scenesMax} scenes, not ${plan.length}`);
+  for (const piece of ['wake', 'inside', 'truth', 'end'] as const) {
+    if (count(piece) !== 1) broken('plan', `there must be exactly one ${piece}, not ${count(piece)}`);
+  }
+  if (gentle) {
+    for (const piece of plan) if (!GENTLE_PIECES.includes(piece)) broken('plan', `${piece} is too loud for a serious question`);
+    return;
+  }
+  if (count('guess') !== 1) return broken('plan', `there must be exactly one guess, not ${count('guess')}`);
+  if (where('guess') < 2) broken('plan', 'the story needs at least one scene between wake and guess');
+  if (where('guess') > LIMITS.storyScenesBeforeGuess + 1) broken('plan', 'the guess comes too late');
+  if (where('truth') < where('guess')) broken('plan', 'truth comes after the guess');
+  const big = placeOfBigMoment(plan);
+  if (big === null) broken('plan', 'between guess and truth there must be a proof or the inside: the answer is seen before it is said');
+}
+
+/** Where the one `*!` move belongs: in the proof if there is one, otherwise inside. */
+export function placeOfBigMoment(plan: PieceId[]): PieceId | null {
+  const between = plan.slice(plan.indexOf('guess') + 1, plan.indexOf('truth'));
+  return between.includes('proof') ? 'proof' : between.includes('inside') ? 'inside' : null;
+}
+
+/** Before a scene is let out. `before` are the written scenes that are already out. */
+export function lintScene(s: Scene, before: Scene[], header: Header, sheet: Sheet): Problem[] {
+  return collect((broken) => {
+    const gentle = sheet.tone === 'gentle';
+    const here = at(s);
+    const facts = new Set(sheet.facts.map((f) => f.id));
+    const lines = s.beats.filter(isLine);
+    const moves = s.beats.filter(isMove);
+    const planned = header.plan[before.length];
+    if (planned && planned !== s.piece) broken(here, `the plan says ${planned} here`);
+    if (!s.beats.length && s.piece !== 'guess') broken(here, 'nothing happens in it');
+
+    for (const line of lines) {
+      if (countWords(line.text) > LIMITS.line) broken(here, `too long (${countWords(line.text)} words, at most ${LIMITS.line}): ${line.text}`);
+      for (const f of line.facts) if (!facts.has(f)) broken(here, `there is no fact ${f}`);
+    }
+    for (const m of moves) if (m.verb === 'pin') for (const a of m.args) if (/^f\d/.test(a) && !facts.has(a)) broken(here, `there is no fact ${a}`);
+    const n = wordsIn([s]);
+    const most = s.piece === 'wake' ? LIMITS.wake : LIMITS.scene;
+    if (n > most) broken(here, `${n} words, at most ${most}`);
+
+    if (s.piece === 'inside') {
+      if (moves.length < 2) broken(here, 'inside needs at least two moves of its rig');
+      if (!lines.some((l) => l.facts.length)) broken(here, 'the lines inside must name their facts');
+    }
+    if (s.piece === 'truth') {
+      const first = lines[0];
+      if (!first) broken(here, 'truth needs a line that gives the answer');
+      else if (!first.facts.length) broken(here, 'the answer must name its facts');
+      if (!gentle && !s.opts.stamp) broken(here, 'truth needs stamp=, one to three words');
+    }
+    if (s.piece === 'guess') lintGuess(s, sheet, broken);
+
+    const bigs = moves.filter((m) => m.big).length;
+    if (gentle) lintGentle(lines, moves.map((m) => m.verb), here, broken);
+    else if (s.piece === placeOfBigMoment(header.plan)) {
+      if (bigs !== 1) broken(here, `the big moment belongs here: exactly one move is marked *!, not ${bigs}`);
+    } else if (bigs) broken(here, 'the big moment *! belongs into the scene between guess and truth that shows the answer');
+
+    const voted = before.some((b) => b.piece === 'guess');
+    if (!gentle && !voted) {
+      for (const word of leaksIn(sceneWords(s, header), sheet.secret)) broken(here, `"${word}" gives the answer away before the guess`);
+    }
+  });
+}
+
+/** The sheet owns the choices and their order; the play only gives each of them a face and may put it shorter. */
+function lintGuess(s: Scene, sheet: Sheet, broken: Report) {
+  const here = at(s);
+  const choices = s.choices ?? [];
+  if (choices.length !== sheet.choices.length) return broken(here, `${sheet.choices.length} choices, not ${choices.length}`);
+  choices.forEach((c, i) => {
+    const wanted = sheet.choices[i]!;
+    const kind = wanted.right ? 'the right one (+)' : wanted.common ? 'the wrong one that most people believe (common)' : 'a wrong one';
+    if (c.right !== wanted.right || c.common !== wanted.common) broken(here, `choice ${i + 1} must be ${kind}: ${wanted.text}`);
+    if (countWords(c.text) > LIMITS.choice) broken(here, `at most ${LIMITS.choice} words: ${c.text}`);
+  });
+  const who = choices.map((c) => c.who).filter((w) => w !== SHADOW);
+  if (new Set(who).size !== who.length) broken(here, 'every choice needs its own figure');
+}
+
+function lintGentle(lines: Line[], verbs: string[], here: string, broken: Report) {
+  for (const l of lines) if (!GENTLE_MOODS.includes(l.mood)) broken(here, `"${l.mood}" is too loud for a serious question`);
+  for (const v of verbs) if (ROUGH_MOVES.includes(v)) broken(here, `"${v}" is too loud for a serious question`);
+}
+
+/** What only the whole play can show. When it is already running these are notes, not reasons to stop it. */
+export function lintWhole(script: Script, sheet: Sheet): Problem[] {
+  return collect((broken) => {
+    const written = script.scenes.filter((s) => !AUTOMATIC.includes(s.piece));
+    if (written.length !== script.header.plan.length) broken('scenes', `${written.length} scenes, the plan has ${script.header.plan.length}`);
+    if (sheet.tone !== 'gentle') {
+      const total = wordsIn(written);
+      if (total > LIMITS.playMax) broken('scenes', `${total} words in all, at most ${LIMITS.playMax}`);
+      if (total < LIMITS.playMin) broken('scenes', `only ${total} words in all, at least ${LIMITS.playMin}`);
+    }
+    for (const role of script.header.cast) {
+      const busy = written.some((s) => s.beats.some((b) => (isLine(b) ? b.who === role.id : b.args.includes(role.id))));
+      if (!busy) broken('cast', `${role.id} has nothing to do`);
+    }
+  });
+}
+
+/** All rules at once. An empty list means the play may go on stage. */
+export function lint(script: Script, sheet: Sheet): Problem[] {
+  const written = script.scenes.filter((s) => !AUTOMATIC.includes(s.piece));
   return [
-    header.title, header.tagline, header.set.neon,
-    ...header.cast.flatMap((r) => [r.name, r.part, r.intro]),
-    ...early.flatMap((s) => [
-      ...s.beats.map((b) => (isLine(b) ? b.text : (b.text ?? ''))),
-      s.opts.ask ?? '',
-    ]),
+    ...lintOpening(script.header, sheet),
+    ...written.flatMap((s, i) => lintScene(s, written.slice(0, i), script.header, sheet)),
+    ...lintWhole(script, sheet),
   ];
 }
 
-/** The words of the answer that slipped out before the vote. */
-export function leaks(script: Script, secret: string[]): string[] {
-  const early = beforeGuess(script).join(' \n ').toLowerCase();
-  return secret.filter((word) => new RegExp(`(^|[^a-z])${word.toLowerCase().replace(/[^a-z0-9 ]/g, '.')}`).test(early));
-}
-
-/** Returns what has to be rewritten. An empty list means the play may go on stage. */
-export function lint(script: Script, sheet: Sheet): Problem[] {
-  const out: Problem[] = [];
-  const broken = (where: string, say: string) => out.push({ level: 'broken', where, say });
-  const { header, scenes } = script;
-  const at = (s: Scene) => `scene ${s.n} (${s.piece})`;
-  const known = new Set(sheet.facts.map((f) => f.id));
-
-  lintHeader(header, broken);
-
-  const written = scenes.filter((s) => !AUTOMATIC.includes(s.piece));
-  const where = (piece: string) => written.findIndex((s) => s.piece === piece);
-  const only = (piece: string) => written.filter((s) => s.piece === piece).length;
-
-  if (written[0]?.piece !== 'wake') broken('scenes', 'the first scene must be wake');
-  if (written.at(-1)?.piece !== 'end') broken('scenes', 'the last scene must be end');
-  for (const piece of ['guess', 'inside', 'truth'] as const) {
-    if (only(piece) !== 1) broken('scenes', `there must be exactly one ${piece}, not ${only(piece)}`);
-  }
-  if (where('guess') > LIMITS.storyScenesBeforeGuess + 1) broken('scenes', 'the guess comes too late');
-  if (where('guess') < 2) broken('scenes', 'the story needs at least one scene between wake and guess');
-
-  const bigs = written.flatMap((s, i) => s.beats.filter(isMove).filter((m) => m.big).map(() => i));
-  if (bigs.length !== 1) broken('scenes', `exactly one move must be marked *!, not ${bigs.length}`);
-  else {
-    if (bigs[0]! <= where('guess')) broken('scenes', 'the big moment *! must come after the guess');
-    if (bigs[0]! >= where('truth')) broken('scenes', 'the big moment *! must come before truth');
-  }
-
-  for (const s of written) {
-    for (const line of s.beats.filter(isLine)) {
-      if (countWords(line.text) > LIMITS.line) broken(at(s), `too long (${countWords(line.text)} words): ${line.text}`);
-      for (const f of line.facts) if (!known.has(f)) broken(at(s), `there is no fact ${f}`);
-    }
-    if (s.piece === 'inside') {
-      if (s.beats.filter(isMove).length < 2) broken(at(s), 'inside needs at least two moves of its rig');
-      if (!s.beats.filter(isLine).some((l) => l.facts.length)) broken(at(s), 'the lines inside must name their facts');
-    }
-    if (s.piece === 'guess') lintGuess(s, broken);
-    if (s.piece === 'truth') {
-      const first = s.beats.find(isLine);
-      if (!first) broken(at(s), 'truth needs a line that gives the answer');
-      else if (!first.facts.length) broken(at(s), 'the answer must name its facts');
-      if (!s.opts.stamp) broken(at(s), 'truth needs stamp=, one to three words');
-    }
-  }
-
-  const wake = written[0];
-  if (wake) {
-    const n = spoken([wake]).reduce((sum, l) => sum + countWords(l.text), 0);
-    if (n > LIMITS.wake) broken(at(wake), `wake has ${n} words, at most ${LIMITS.wake}`);
-  }
-  const total = spoken(written).reduce((sum, l) => sum + countWords(l.text), 0);
-  if (total > LIMITS.playMax) broken('scenes', `${total} words in all, at most ${LIMITS.playMax}`);
-  if (total < LIMITS.playMin) broken('scenes', `only ${total} words in all, at least ${LIMITS.playMin}`);
-
-  for (const role of header.cast) {
-    const busy = written.some((s) => s.beats.some((b) => (isLine(b) ? b.who === role.id : b.args.includes(role.id))));
-    if (!busy) broken('cast', `${role.id} has nothing to do`);
-  }
-  for (const word of leaks(script, sheet.secret)) broken('secret', `"${word}" gives the answer away before the guess`);
-  return out;
-}
-
-function lintHeader(header: Header, broken: (where: string, say: string) => void) {
-  const { cast } = header;
-  if (!header.title || countWords(header.title) > LIMITS.title) broken('title', `one to ${LIMITS.title} words`);
-  if (countWords(header.tagline) > LIMITS.tagline) broken('tagline', `at most ${LIMITS.tagline} words`);
-  if (cast.length < LIMITS.castMin || cast.length > LIMITS.castMax) broken('cast', `${LIMITS.castMin} to ${LIMITS.castMax} roles, not ${cast.length}`);
-  if (cast.filter((r) => r.body.startsWith('t')).length < 2) broken('cast', 'at least two roles must be things from the photo');
-  const twice = (all: string[]) => all.find((x, i) => all.indexOf(x) !== i);
-  const body = twice(cast.map((r) => r.body));
-  if (body) broken('cast', `${body} plays two roles`);
-  const voice = twice(cast.map((r) => r.voice));
-  if (voice) broken('cast', `two roles have the voice ${voice}`);
-  for (const r of cast) if (countWords(r.intro) > LIMITS.intro) broken('cast', `the intro of ${r.id} has more than ${LIMITS.intro} words`);
-}
-
-function lintGuess(s: Scene, broken: (where: string, say: string) => void) {
-  const at = `scene ${s.n} (guess)`;
-  const choices = s.choices ?? [];
-  if (choices.length !== 3) broken(at, `three choices, not ${choices.length}`);
-  if (choices.filter((c) => c.right).length !== 1) broken(at, 'exactly one choice is right (+)');
-  if (choices.filter((c) => c.common && !c.right).length !== 1) broken(at, 'exactly one wrong choice is (common)');
-  for (const c of choices) if (countWords(c.text) > LIMITS.choice) broken(at, `at most ${LIMITS.choice} words: ${c.text}`);
-  const who = choices.map((c) => c.who).filter((w) => w !== SHADOW);
-  if (new Set(who).size !== who.length) broken(at, 'every choice needs its own figure');
-}
-
-/** All lines of the play in order, for the check against the sources and for captions. */
+/** All lines of the play in order. */
 export const allLines = (script: Script): { scene: number; beat: number; line: Line }[] =>
-  script.scenes.flatMap((s) => s.beats.flatMap((b, beat) => (isLine(b) && b.who !== undefined ? [{ scene: s.n, beat, line: b }] : [])));
+  script.scenes.flatMap((s) => s.beats.flatMap((b, beat) => (isLine(b) ? [{ scene: s.n, beat, line: b }] : [])));
 
 export const isNarrator = (line: Line): boolean => line.who === NARRATOR;

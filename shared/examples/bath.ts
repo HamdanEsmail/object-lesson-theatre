@@ -49,6 +49,7 @@ export const bathSheet: Sheet = {
 export const bathScript = `TITLE: The Big Soak
 TAGLINE: She went in smooth.
 SET: neon=BATHS | weather=rain | time=night | props=duck
+PLAN: wake, meet, grill, guess, evidence, inside, truth, button, end
 CAST: pott = t1 | Inspector Pott | the detective | voice=noir | wears=fedora,trench | intro=Always close to boiling.
 CAST: nella = t6 | Nella Napkin | the skin on your finger | voice=dove | wears=pearls | intro=Freshly ironed. Until tonight.
 CAST: water = paper:drop | Big Water | the bathwater | voice=brass | wears=chain | intro=He gets into everything.

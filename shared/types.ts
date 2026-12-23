@@ -79,7 +79,8 @@ export interface Sheet {
   picture: string;
   /** What the family votes on. The question itself, or what happens next: "What keeps the tears away?" */
   ask: string;
-  choices: SheetChoice[]; // three
+  /** Three. Plain code shuffles them once; from then on their order is the same everywhere. */
+  choices: SheetChoice[];
   /** Words that would give the answer away. Nobody may say them before the guess. */
   secret: string[];
   doubt: { text: string; fact?: string } | null;
@@ -124,6 +125,8 @@ export interface Header {
   title: string;
   tagline: string;
   set: SetDress;
+  /** The order of the scenes the writer is going to write, without title and stars. Checked before the first word is spoken. */
+  plan: PieceId[];
   cast: Role[];
   papers: Paper[];
 }
@@ -179,9 +182,22 @@ export interface Clip {
   seconds: number;
 }
 
+/** What a pinned fact shows: the quote and where it comes from. */
+export interface PinnedFact {
+  fact: string; // f2
+  quote: string;
+  site: string;
+}
+
 /** A scene that may go on stage. Lines without a clip are shown as captions and timed by their length. */
 export interface ReadyScene extends Scene {
   clips: Clip[];
+  /** Papers that had to be drawn and appear here for the first time, with their `svg`. */
+  drawn: Paper[];
+  /** One for each fact that a `pin` of this scene names. */
+  pins: PinnedFact[];
+  /** Nothing usable came out: the stage goes on with the next number. */
+  skip?: boolean;
 }
 
 // ---------------------------------------------------------------- what the app sees (Convex queries return these)
@@ -192,7 +208,7 @@ export interface Step {
   partner: 'Claude' | 'Daytona' | 'Firecrawl' | 'AssemblyAI' | 'Convex';
   startedAt: number;
   endedAt: number | null;
-  /** Something found on the way that is worth reading: a quote, a number. */
+  /** The place where something is being read: "The Scientist". Never a quote: it could give the answer away. */
   note?: string;
 }
 
@@ -215,18 +231,31 @@ export interface Grumble {
   mood: Mood;
 }
 
+/** How far the film has come on the device that plays it. That device reports it; the others follow. */
+export type Mark = 'before' | 'guess' | 'revealed' | 'finished';
+
 export interface ShowView {
   code: string;
   kind: FilmKind;
+  tone: Tone;
   question: string;
-  status: 'reading' | 'writing' | 'playing' | 'done' | 'refused' | 'failed';
+  /** `writing` from the first scene that is ready; `done` when the last one is. */
+  status: 'reading' | 'writing' | 'done' | 'refused' | 'failed';
+  mark: Mark;
+  /** The device that asked plays the film and moves the mark. */
+  yours: boolean;
   problem?: { kind: 'unsafe' | 'private' | 'no-sources' | 'nonsense' | 'closed' | 'limit' | 'error'; say: string };
   photo: PhotoView;
   grumbles: Grumble[];
-  /** Out as soon as the answer sheet is there. The right one is only named after the show. */
+  /** Out as soon as the answer sheet is there. Same order as in the film; votes are indexes in this list. */
+  ask: string | null;
   choices: { text: string }[];
   header: Header | null;
-  /** Kept back until the film is over: answer, facts, sources, right choice. */
+  /** Number of the last scene, known with the header. */
+  last: number | null;
+  /** For serious questions: whom one can talk to. */
+  hint: string | null;
+  /** Kept back until the mark is `finished`: answer, facts, sources, right choice. */
   programme: Programme | null;
   steps: Step[];
   cost: { cents: number; seconds: number } | null;
@@ -241,6 +270,28 @@ export interface Programme {
   tryIt: string | null;
   right: number; // index in choices
   why: string[];
+  /** The mechanism as two to four short steps in the right order, for "Now you explain it". */
+  steps: string[];
+}
+
+export type Round = 'before' | 'during' | 'after';
+
+/** The votes. On other phones this is all that is known about the show. */
+export interface Board {
+  question: string;
+  ask: string | null;
+  choices: { text: string }[];
+  mark: Mark;
+  /** null until the mark is `revealed`. */
+  right: number | null;
+  votes: { name: string; round: Round; choice: number }[];
+}
+
+export interface HouseView {
+  open: boolean;
+  /** Why not, in one sentence. */
+  say: string | null;
+  left: { you: number; today: number };
 }
 
 export type { Art, Effect, Gesture, Mood, PieceId, Voice, Wear };

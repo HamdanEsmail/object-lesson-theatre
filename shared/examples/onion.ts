@@ -33,6 +33,7 @@ export const onionSheet: Sheet = {
 export const onionScript = `TITLE: Toxic Love
 TAGLINE: A love so forbidden, it makes whole kitchens CRY.
 SET: neon=AMORE | weather=storm | time=night
+PLAN: wake, meet, entrance, run, inside, guess, proof, truth, button, end
 CAST: enzo = t1 | Enzo Tomato | the enzyme | voice=romeo | wears=bow | intro=An enzyme with no self-control.
 CAST: sulfina = t2 | Sulfina Pepper | the sulfur | voice=dove | wears=flower,hoops | intro=Beautiful. Unstable.
 CAST: mama = t3 | Mama Onion | the cell around them | voice=matron | wears=curlers | intro=Nobody gets past her.

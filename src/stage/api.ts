@@ -153,13 +153,14 @@ export interface Theatre {
 
   /** Prepares the film: puppets with costumes, sets, title. */
   open(film: { kind: FilmKind; header: Header; seed: number; gentle: boolean }): Promise<void>;
-  /** Scenes may come late and in any order; they are played by number. `last` tells which one ends the film. */
+  /** Scenes may come late and in any order; they are played by number, `skip` ones are passed over. */
   add(scene: ReadyScene): void;
+  /** Which number ends the film. Known with the header; it can get smaller when a play has to be cut short. */
   last(n: number): void;
   play(): void;
   pause(): void;
-  /** Goes on after the guess. */
-  answer(choice: number): void;
+  /** Goes on after the guess. null when nobody voted. */
+  answer(choice: number | null): void;
   replay(): void;
 
   /** Draws one picture of one scene, for tests and posters. */

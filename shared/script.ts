@@ -1,5 +1,5 @@
 import { type RigId, ORGANS, RIGS } from './rigs';
-import type { Beat, Choice, Header, Line, Move, Paper, Role, Scene, Script, SetDress } from './types';
+import type { Beat, Choice, Header, Line, Move, Paper, Role, Scene, Script, SetDress, Sheet } from './types';
 import {
   ACTS, ARTS, AUDIENCE, AUTOMATIC, COLOURS, EFFECTS, GESTURES, MOODS, NARRATOR, PIECES, SHADOW, TIMES, VOICES, WEARS,
   WEATHERS,
@@ -10,6 +10,7 @@ import {
  * Reads a screenplay while it is still being written. One statement per line:
  *
  *   TITLE: The Wrinkled Napkin
+ *   PLAN: wake, meet, grill, guess, evidence, inside, truth, button, end
  *   CAST: pott = t1 | Inspector Pott | the detective | voice=noir | wears=fedora,trench | intro=Always close to boiling.
  *   PAPER: vessel = blood vessel | art=vessel
  *   SCENE: grill | who=water
@@ -30,6 +31,8 @@ export interface Problem {
 
 export type ReaderEvent = { type: 'header'; header: Header } | { type: 'scene'; scene: Scene } | { type: 'problem'; problem: Problem };
 
+/** Title and star cards: scenes 1 and 2. */
+const OPENING = 2;
 const DEFAULT_SET: SetDress = { neon: '', weather: 'clear', time: 'evening', props: [] };
 const MAX_LINE = 400;
 
@@ -58,12 +61,21 @@ const oneOf = <T extends string>(s: string | undefined, all: readonly T[], or: T
 
 export class ScriptReader {
   readonly problems: Problem[] = [];
-  private header: Header = { title: '', tagline: '', set: { ...DEFAULT_SET }, cast: [], papers: [] };
+  private header: Header = { title: '', tagline: '', set: { ...DEFAULT_SET }, plan: [], cast: [], papers: [] };
   private headerSent = false;
   private rest = '';
   private scene: Scene | null = null;
-  private count = 0;
+  /** The wake scene comes first on stage (0); title and star cards follow it (1, 2) and are sent with the header. */
+  private next = 0;
   private events: ReaderEvent[] = [];
+
+  /** With a header the reader only takes scenes, numbered from `n` on: that is how a rewritten scene is read. */
+  constructor(known?: { header: Header; n: number }) {
+    if (!known) return;
+    this.header = known.header;
+    this.headerSent = true;
+    this.next = known.n;
+  }
 
   /** Takes the next piece of text and returns what became complete with it. */
   push(text: string): ReaderEvent[] {
@@ -98,7 +110,7 @@ export class ScriptReader {
   private read(raw: string) {
     const line = plain(raw).slice(0, MAX_LINE);
     if (!line || line.startsWith('#') || line.startsWith('//') || line.startsWith('---')) return;
-    const key = /^(TITLE|TAGLINE|SET|CAST|PAPER|SCENE|TRY)\s*:\s*(.*)$/i.exec(line);
+    const key = /^(TITLE|TAGLINE|SET|PLAN|CAST|PAPER|SCENE|TRY)\s*:\s*(.*)$/i.exec(line);
     if (key) return this.statement(key[1]!.toUpperCase(), key[2]!);
     if (!this.scene) return this.note('dropped', `outside of a scene: ${line}`);
     if (/^\*/.test(line)) return this.move(line);
@@ -116,6 +128,7 @@ export class ScriptReader {
     if (key === 'TITLE') this.header.title = value.replace(/^"|"$/g, '');
     if (key === 'TAGLINE') this.header.tagline = value.replace(/^"|"$/g, '');
     if (key === 'SET') this.header.set = this.setDress(value);
+    if (key === 'PLAN') this.header.plan = this.plan(value);
     if (key === 'CAST') this.role(value);
     if (key === 'PAPER') this.paper(value);
   }
@@ -128,6 +141,15 @@ export class ScriptReader {
       time: oneOf<TimeOfDay>(named.time, TIMES, 'evening'),
       props: (named.props ?? '').split(',').map(slug).filter(Boolean).slice(0, 3),
     };
+  }
+
+  private plan(value: string): PieceId[] {
+    return value.toLowerCase().split(/[^a-z]+/).filter((word): word is PieceId => {
+      if (!word) return false;
+      const known = has(PIECES, word) && !AUTOMATIC.includes(word as PieceId);
+      if (!known) this.note('dropped', `there is no scene "${word}" to plan`);
+      return known;
+    });
   }
 
   private role(value: string) {
@@ -171,9 +193,8 @@ export class ScriptReader {
     const { bare, named } = bars(value.replace(/^\d+[.)]?\s*/, ''));
     const first = words(bare[0] ?? '')[0]?.toLowerCase() ?? '';
     const known = has(PIECES, first) && !AUTOMATIC.includes(first as PieceId);
-    // The wake scene comes first on stage; title and star cards follow it and were already sent with the header.
-    const n = this.count === 0 ? 0 : this.count + 2;
-    this.count += 1;
+    const n = this.next;
+    this.next = n === 0 ? OPENING + 1 : n + 1;
     this.scene = { n, piece: known ? (first as PieceId) : 'meet', opts: named, beats: [] };
     if (!known) this.note('broken', `there is no scene "${first}"`);
     if (this.scene.piece === 'guess') this.scene.choices = [];
@@ -312,6 +333,29 @@ export function openingScenes(header: Header): Scene[] {
       n: 2, piece: 'stars', opts: {},
       beats: header.cast.map((r) => say(`${end(r.name)} ${r.intro ? end(r.intro) : ''}`.trim())),
     },
+  ];
+}
+
+/** The number of the last scene of a play, known as soon as its plan is. */
+export const lastScene = (header: Header): number => header.plan.length + OPENING - 1;
+
+/** Reads one rewritten scene. */
+export function readScene(header: Header, n: number, text: string): { scene: Scene | null; problems: Problem[] } {
+  const reader = new ScriptReader({ header, n });
+  const events = [...reader.push(text), ...reader.end()];
+  const first = events.find((e) => e.type === 'scene');
+  return { scene: first?.type === 'scene' ? first.scene : null, problems: reader.problems };
+}
+
+/** When the rest of a play cannot be made: the plain answer and a bow, straight from the answer sheet. */
+export function plainEnding(sheet: Sheet, from: number): Scene[] {
+  const say = (text: string, facts: string[] = []): Line => ({ k: 'line', who: NARRATOR, mood: 'calm', text, facts });
+  const sentences = sheet.answer.match(/[^.!?]+[.!?]+/g)?.map((s) => s.trim()) ?? [sheet.answer];
+  const end: Scene = { n: from + 1, piece: 'end', opts: {}, beats: [say(sheet.doubt?.text ?? 'The actors had to leave early. The answer stays.')] };
+  if (sheet.tryIt) end.tryIt = sheet.tryIt;
+  return [
+    { n: from, piece: 'truth', opts: sheet.tone === 'gentle' ? {} : { stamp: 'THE ANSWER' }, beats: sentences.map((s) => say(s, sheet.chain)) },
+    end,
   ];
 }
 

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { bathScript, bathSheet } from './examples/bath';
 import { onionScript, onionSheet } from './examples/onion';
-import { leaks, lint } from './lint';
-import { ScriptReader, isLine, isMove, matchArgs, readScript } from './script';
+import { lint, lintOpening, lintScene, placeOfBigMoment } from './lint';
+import { ScriptReader, isLine, isMove, lastScene, matchArgs, plainEnding, readScene, readScript } from './script';
+import type { Sheet } from './types';
 
 describe('the reader', () => {
   it.each([['bath', bathScript], ['onion', onionScript]])('reads the model play %s without a single problem', (_, text) => {
@@ -12,6 +13,8 @@ describe('the reader', () => {
   it('understands header, lines, moves and choices', () => {
     const { header, scenes } = readScript(bathScript).script;
     expect(header.title).toBe('The Big Soak');
+    expect(header.plan).toEqual(['wake', 'meet', 'grill', 'guess', 'evidence', 'inside', 'truth', 'button', 'end']);
+    expect(lastScene(header)).toBe(scenes.at(-1)!.n);
     expect(header.set).toEqual({ neon: 'BATHS', weather: 'rain', time: 'night', props: ['duck'] });
     expect(header.cast[4]).toEqual({
       id: 'sugar', body: 't8', name: 'Sugar', part: 'a silent witness', really: 'the nerve', voice: 'hush', wears: [],
@@ -94,14 +97,27 @@ describe('the rules', () => {
     expect(lint(readScript(text).script, sheet)).toEqual([]);
   });
 
-  it('notice when the answer slips out before the vote', () => {
-    const { script } = readScript(bathScript.replace('intro=Saw it all. Said nothing.', 'intro=A bundle of nerves.'));
-    expect(leaks(script, bathSheet.secret)).toEqual(['nerve']);
-    expect(lint(script, bathSheet).map((p) => p.where)).toEqual(['secret']);
+  it('notice when the answer slips out before the vote, wherever it can be read', () => {
+    const secrets = (from: string, to: string) => lint(readScript(bathScript.replace(from, to)).script, bathSheet).map((p) => `${p.where}: ${p.say}`);
+    expect(secrets('intro=Saw it all. Said nothing.', 'intro=A bundle of nerves.')).toEqual(['secret: "nerve" in the header gives the answer away']);
+    expect(secrets('Who was in that tub with you?', 'Was it your own blood?')).toEqual(['scene 3 (meet): "blood" gives the answer away before the guess']);
+    expect(secrets('* shake water', '* sign water "NOT A NERVE"')).toEqual(['scene 4 (grill): "nerve" gives the answer away before the guess']);
+    const shown = bathScript.replace('* shake water', '* show duck').replace('PAPER: duck = rubber duck', 'PAPER: duck = nerve cell');
+    expect(lint(readScript(shown).script, bathSheet).map((p) => p.where)).toEqual(['scene 4 (grill)']);
   });
 
-  it('do not mind the same word after the vote', () => {
-    expect(leaks(readScript(bathScript).script, bathSheet.secret)).toEqual([]);
+  it('check the order of the scenes before the first one is let out', () => {
+    const say = (plan: string) => lintOpening(readScript(bathScript.replace(/PLAN: .*/, `PLAN: ${plan}`)).script.header, bathSheet).map((p) => p.say);
+    expect(say('wake, meet, guess, inside, truth, end')).toEqual([]);
+    expect(say('wake, meet, inside, guess, proof, truth, end')).toEqual([]);
+    expect(say('wake, meet, inside, guess, truth, end')).toEqual(['between guess and truth there must be a proof or the inside: the answer is seen before it is said']);
+    expect(say('meet, guess, inside, truth')).toEqual(expect.arrayContaining(['the first scene must be wake', 'the last scene must be end']));
+    expect(say('wake, meet, truth, guess, inside, end')).toContain('truth comes after the guess');
+  });
+
+  it('know where the big moment belongs', () => {
+    expect(placeOfBigMoment(readScript(bathScript).script.header.plan)).toBe('inside');
+    expect(placeOfBigMoment(readScript(onionScript).script.header.plan)).toBe('proof');
   });
 
   it('name what is wrong with a bad play', () => {
@@ -111,9 +127,61 @@ describe('the rules', () => {
       .replace('voice=honey', 'voice=noir')
       .replace('{f2}\n* clear', '{f9}\n* clear');
     const say = lint(readScript(bad).script, bathSheet).map((p) => p.say);
-    expect(say).toContain('exactly one move must be marked *!, not 0');
-    expect(say).toContain('exactly one choice is right (+)');
-    expect(say).toContain('two roles have the voice noir');
-    expect(say).toContain('there is no fact f9');
+    expect(say).toEqual([
+      'two roles have the voice noir',
+      'choice 3 must be the right one (+): Somebody inside pulled',
+      'there is no fact f9',
+      'the big moment belongs here: exactly one move is marked *!, not 0',
+    ]);
+  });
+
+  it('keep the choices in the order of the answer sheet, so that every vote means the same everywhere', () => {
+    const swapped = bathScript.replace('- butter = The soap dried her out\n+ ? = Somebody inside pulled', '+ ? = Somebody inside pulled\n- butter = The soap dried her out');
+    expect(lint(readScript(swapped).script, bathSheet)).toHaveLength(2);
+  });
+
+  it('ask for quiet when the question is serious', () => {
+    const sheet: Sheet = { ...bathSheet, tone: 'gentle' };
+    const quiet = readScript(`TITLE: The Long Sleep
+TAGLINE: A quiet question.
+PLAN: wake, inside, truth, end
+CAST: pot = t1 | Old Pot | a friend | voice=granny | intro=Has time for you.
+CAST: cup = t2 | Little Cup | the one who asks | voice=dove | intro=Wants to know.
+
+SCENE: wake
+cup (sad, to pot): Can I ask you something?
+
+SCENE: inside | rig=body | view=chest
+* point heart
+pot (calm): This is the heart. {f3}
+* relax heart
+
+SCENE: truth
+pot (calm, to us): It is nobody's fault. {f3,f4}
+
+SCENE: end
+pot (loving, to cup): Ask me again whenever you like.`).script;
+    expect(lint(quiet, sheet)).toEqual([]);
+    expect(lint(readScript(bathScript).script, sheet).length).toBeGreaterThan(5);
+  });
+});
+
+describe('repairs', () => {
+  it('reads a rewritten scene with the cast of the play', () => {
+    const { header, scenes } = readScript(bathScript).script;
+    const { scene, problems } = readScene(header, 4, 'SCENE: grill | who=water\npott (stern): Out with it! {f1}\n* shake water');
+    expect(problems).toEqual([]);
+    expect(scene).toMatchObject({ n: 4, piece: 'grill', opts: { who: 'water' } });
+    expect(lintScene(scene!, scenes.filter((s) => s.n === 0 || s.n === 3), header, bathSheet)).toEqual([]);
+  });
+
+  it('ends a play with the plain answer when the rest cannot be made', () => {
+    const { header } = readScript(bathScript).script;
+    const [truth, end] = plainEnding(bathSheet, 8);
+    expect([truth!.n, end!.n]).toEqual([8, 9]);
+    expect(truth!.beats.map((b) => b.text).join(' ')).toBe(bathSheet.answer);
+    expect(end!.tryIt).toBe(bathSheet.tryIt);
+    expect(truth!.beats.filter(isLine).every((l) => l.facts.length > 0)).toBe(true);
+    expect(header.cast).toHaveLength(5);
   });
 });
