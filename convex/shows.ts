@@ -80,7 +80,7 @@ export const view = query({
       photo, grumbles: show.grumbles,
       ask: show.sheet?.ask || null,
       choices: choicesOf(show),
-      header: headerFor(show, device), last: show.last ?? null, hint: show.hint ?? null,
+      header: show.header ?? null, last: show.last ?? null, hint: show.hint ?? null,
       programme: show.mark === 'finished' ? programmeOf(show) : null,
       steps: steps.map(stepView),
       cost: show.status === 'done' ? await costOfShow(ctx, show, steps) : null,
@@ -89,12 +89,14 @@ export const view = query({
   },
 });
 
-/** Who is what in truth stays in the house until the vote is over. Only the stage has to know it from the start. */
-function headerFor({ header, mark, device: owner }: Doc<'shows'>, device: string) {
-  if (!header) return null;
-  if (owner === device || mark === 'revealed' || mark === 'finished') return header;
-  return { ...header, cast: header.cast.map(({ really: _, ...role }) => role) };
-}
+/** For a guest's phone that has seen the end. On its own it never asks earlier; the family that asked gets it with `view`. */
+export const programme = query({
+  args: { code: v.string() },
+  handler: async (ctx, { code }): Promise<Programme | null> => {
+    const show = await byCode(ctx, code);
+    return show?.status === 'done' ? programmeOf(show) : null;
+  },
+});
 
 async function photoOf(ctx: QueryCtx, show: Doc<'shows'>) {
   const photo = show.photo && (await ctx.db.get(show.photo));

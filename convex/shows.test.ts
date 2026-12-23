@@ -19,13 +19,12 @@ describe('a show', () => {
     expect(scenes.find((s) => s.piece === 'evidence')!.pins).toEqual([{ fact: 'f2', quote: bathSheet.facts[1]!.quote, site: 'The Scientist' }]);
   });
 
-  test('tells other phones what the silent witness really is only after the vote', async () => {
+  test('is the same film on every phone, down to the label of the silent witness', async () => {
     const t = backend();
     const { code } = await wholeShow(t);
-    const secrets = async (device: string) => (await t.query(api.shows.view, { code, device }))!.header!.cast.filter((r) => r.really).length;
-    expect([await secrets(DEVICE), await secrets(OTHER)]).toEqual([1, 0]);
-    await t.mutation(api.shows.mark, { device: DEVICE, code, mark: 'revealed' });
-    expect(await secrets(OTHER)).toBe(1);
+    const header = async (device: string) => (await t.query(api.shows.view, { code, device }))!.header!;
+    expect((await header(DEVICE)).cast.some((r) => r.really)).toBe(true);
+    expect(await header(OTHER)).toEqual(await header(DEVICE));
   });
 
   test('can be a soap opera, and can be played with a visitor’s own photo', async () => {
@@ -199,6 +198,16 @@ describe('who may know what', () => {
     expect(theirs.programme).toBeNull();
     expect(JSON.stringify(theirs)).not.toContain(DEVICE);
     expect(JSON.stringify({ ...theirs, header: null })).not.toContain(bathSheet.facts[2]!.quote);
+  });
+
+  test('a guest who has seen the film to its end gets the programme, whether or not the family has finished', async () => {
+    const t = backend();
+    const { code } = await wholeShow(t);
+    expect(await t.query(api.shows.programme, { code })).toMatchObject({ answer: bathSheet.answer });
+    expect(await t.query(api.shows.programme, { code: 'zzzzzz' })).toBeNull();
+    const show = await t.run((ctx) => ctx.db.query('shows').first());
+    await t.run((ctx) => ctx.db.patch(show!._id, { status: 'writing' }));
+    expect(await t.query(api.shows.programme, { code })).toBeNull();
   });
 
   test('the board names the right choice only when the film has', async () => {

@@ -12,12 +12,11 @@ import { sharePoster } from './share';
 
 /** What stays when the curtain has fallen: the true answer, where it comes from, and who knew it. */
 export function Programme({ data, poster, again }: { data: ShowData; poster: Poster | null; again(): void }) {
-  const { view, board, vote, recorded } = data;
+  const { view, board, vote } = data;
   const { programme: p, header, photo } = view;
   if (!p) return (
     <div className="wrap no-show">
-      <h1>{view.yours ? 'Printing the programme' : 'That was the film.'}</h1>
-      {!view.yours && <p>The programme comes as soon as the phone that asked has seen the end.</p>}
+      <h1>Printing the programme</h1>
       <button className="btn" onClick={again}>Play it again</button>
     </div>
   );
@@ -39,7 +38,7 @@ export function Programme({ data, poster, again }: { data: ShowData; poster: Pos
           {header && <h1 className={poster?.titled ? 'unseen' : ''}>{header.title}</h1>}
         </div>
         <div className="sheet-text">
-          {cast.length > 0 && <p className="sheet-cast">Played by {listOf(cast.map(({ thing }) => `your ${thing.name}`))}</p>}
+          {cast.length > 0 && <p className="sheet-cast">Played by {listOf(cast.map(({ thing }) => `${view.yours ? 'your' : 'the'} ${thing.name}`))}</p>}
           <h2 className="cray">{view.question}</h2>
           <p className="sheet-answer">{p.answer}</p>
           {view.hint && <p className="sheet-hint">{view.hint}</p>}
@@ -53,7 +52,7 @@ export function Programme({ data, poster, again }: { data: ShowData; poster: Pos
         {p.steps.length > 1 && <Explain steps={p.steps} known={(yes) => p.right >= 0 && yes && void vote(0, memo.get('name') ?? '', 'after', p.right)} />}
         {p.tryIt && <section className="try-it paper"><h2>Try it at the table</h2><p>{p.tryIt}</p></section>}
         <section className="doors">
-          <button className="btn" onClick={() => next('new')}>Ask the next one</button>
+          <button className="btn" onClick={() => next('new')}>{view.yours ? 'Ask the next one' : 'Ask your own table'}</button>
           <div>
             <Keep data={data} />
             <button className="btn plain" onClick={() => void sharePoster(poster, header?.title ?? 'Object Lesson', view.question).catch(report)}>Share the poster</button>
@@ -63,7 +62,7 @@ export function Programme({ data, poster, again }: { data: ShowData; poster: Pos
             <button className="lk" onClick={() => next('same')}>Same question as a {view.kind === 'soap' ? 'detective case' : 'soap opera'}</button>
             <a className="lk" {...linkTo('/shows')}>Other shows</a>
           </div>
-          {view.cost && !recorded && <p className="made-in">Made in {view.cost.seconds} seconds for {view.cost.cents} cents.</p>}
+          {view.cost && <p className="made-in">Made in {view.cost.seconds} seconds for {view.cost.cents} cents.</p>}
         </section>
       </div>
     </div>

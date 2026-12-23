@@ -82,3 +82,25 @@ test('after a reload the same show waits for one tap', async ({ page }) => {
   await expect(page.locator('.is-film')).toHaveCount(0);
   expect(page.url()).toBe(address);
 });
+
+test('a friend who opens the link gets the whole evening: film, own guess, programme', async ({ page, browser, baseURL }) => {
+  await page.goto('/new');
+  await page.getByText('Use our breakfast').click();
+  await page.getByLabel('What do you want to know?').fill('Why do my fingers go wrinkly in the bath?');
+  await page.getByRole('button', { name: 'Raise the curtain' }).click();
+  await expect(page).toHaveURL(/\/s\/[a-z0-9]{6}/);
+  await expect(page.getByRole('button', { name: 'Raise the curtain' })).toBeVisible({ timeout: 40_000 });
+  await page.waitForTimeout(4000); // until the last scene is written
+  const address = `${baseURL}/s/${/\/s\/(\w+)/.exec(page.url())![1]}?rate=8`;
+  await page.close();
+
+  const friend = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await friend.goto(address);
+  await friend.getByRole('button', { name: 'Raise the curtain' }).click({ timeout: 40_000 });
+  await friend.getByLabel('Who is guessing?').fill('Aunt Mona', { timeout: 120_000 });
+  await friend.locator('.guess').getByRole('button', { name: /Somebody inside pulled/ }).click();
+  await friend.getByRole('button', { name: 'Show us the answer' }).click();
+  await expect(friend.getByText('Your nerves do it.')).toBeVisible({ timeout: 150_000 });
+  await expect(friend.getByText('guessed it: Aunt Mona')).toBeVisible();
+  await expect(friend.getByRole('button', { name: 'Ask your own table' })).toBeVisible();
+});

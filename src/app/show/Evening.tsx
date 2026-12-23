@@ -19,7 +19,7 @@ type Phase = 'dressing' | 'film' | 'programme';
 /** Keeps one theatre through the whole evening: the table of the dressing room is the first picture of the film. */
 export function Evening({ data }: { data: ShowData }) {
   const { view, scenes, mark } = data;
-  const [phase, setPhase] = useState<Phase>(view.mark === 'finished' ? 'programme' : 'dressing');
+  const [phase, setPhase] = useState<Phase>(view.yours && view.mark === 'finished' ? 'programme' : 'dressing');
   const [caption, setCaption] = useState<Caption | null>(null);
   const [guess, setGuess] = useState<{ ask: string; choices: Choice[] } | null>(null);
   const [late, setLate] = useState(false);
