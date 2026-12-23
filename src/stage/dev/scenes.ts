@@ -75,7 +75,8 @@ export async function tableSheet(o: Options): Promise<HTMLCanvasElement> {
   top.lookAt(5, [0.05, 0.1]);
   top.lookAt(6, 'you');
   table.things.slice(0, 4).forEach((t, i) => top.act(7, t.id, (['angry', 'crying', 'sly', 'shocked'] as const)[i]!, 3));
-  return contactSheet([0, 1.3, 2, 4, 5.6, 8].map((t) => ({
+  top.sleep(10);
+  return contactSheet([0, 1.3, 2, 4, 5.6, 8, 10.4, 10.7, 11.1].map((t) => ({
     name: `${t} s`,
     draw() {
       top.draw(t);

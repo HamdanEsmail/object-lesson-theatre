@@ -48,9 +48,9 @@ export class TableView {
     // Beyond the edge the table goes on, out of focus.
     const mirrored = textureOf(dimmed(empty.image as HTMLCanvasElement));
     mirrored.wrapS = mirrored.wrapT = THREE.MirroredRepeatWrapping;
-    mirrored.repeat.set(5, 5);
-    mirrored.offset.set(-2, -2);
-    this.around = lying(new THREE.Mesh(new THREE.PlaneGeometry(WIDE * 5, high * 5), lit(mirrored)), 0);
+    mirrored.repeat.set(11, 11);
+    mirrored.offset.set(-5, -5);
+    this.around = lying(new THREE.Mesh(new THREE.PlaneGeometry(WIDE * 11, high * 11), lit(mirrored)), 0);
     const half = (from: number) => {
       const g = new THREE.PlaneGeometry(WIDE, high / 2), uv = g.attributes.uv!;
       for (let i = 0; i < uv.count; i++) uv.setY(i, from + uv.getY(i) / 2);
@@ -127,9 +127,9 @@ export class TableView {
     return this.from(this.seat.d * (1 - 0.06 * near), aspect);
   }
   private from(d: number, aspect: number): Cam {
-    // the longer the table, the more from above
-    const steep = clamp(0.62 + (this.high - 9) * 0.03, 0.55, 0.85);
-    return { p: [0.1, 0.55 + d * steep, d * Math.sqrt(1 - steep * steep)], l: [0, 0.5, -0.3], f: aspect < 1 ? 42 : 36 };
+    // the longer the table and the taller the screen, the more from above
+    const steep = clamp(0.62 + (this.high - 9) * 0.03 + (aspect < 1 ? 0.14 : 0), 0.55, 0.85);
+    return { p: [0.1, 0.55 + d * steep, d * Math.sqrt(1 - steep * steep)], l: [0, 0.5, 0.7], f: aspect < 1 ? 42 : 36 };
   }
   private distance(aspect: number): number {
     for (let d = 6; d < 60; d *= 1.05) {

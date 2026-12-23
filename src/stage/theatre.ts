@@ -33,11 +33,15 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
   let end = Infinity;
   let wanted = 0; // number of the scene that plays or is waited for
   let playing = false;
+  let toBed = Infinity; // when the table is asleep again and the film may begin
   let open = true;
   let voting = false;
   let shutSince: number | null = null; // the interval curtain closes, on the desk's clock
   let said = '';
   let stops: (() => void)[] = [];
+
+  /** The table lives before anybody has touched the page, and until then the clock of the sound stands still. */
+  const wall = () => performance.now() / 1000;
 
   // ---------------------------------------------------------------- preparing
 
@@ -136,7 +140,12 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
   /** One picture. */
   const draw = () => {
     if (top) {
-      top.draw(desk.now());
+      top.draw(wall());
+      if (wall() < toBed) return;
+      top.dispose();
+      top = null;
+      toBed = Infinity;
+      if (playing) go(wanted);
       return;
     }
     if (!film || !reel) return;
@@ -200,15 +209,20 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
 
   const theatre: Theatre = {
     async showTable(table) {
+      // back from the film to the table
+      playing = voting = false;
+      toBed = Infinity;
+      hush();
+      caption(null);
       top?.dispose();
       film?.veil();
       top = new TableTop(world, table);
       world.warm();
       awake();
     },
-    wake: (thing) => top?.wake(desk.now(), thing),
-    lookAt: (point) => top?.lookAt(desk.now(), point),
-    act: (thing, mood, seconds) => top?.act(desk.now(), thing, mood, seconds),
+    wake: (thing) => top?.wake(wall(), thing),
+    lookAt: (point) => top?.lookAt(wall(), point),
+    act: (thing, mood, seconds) => top?.act(wall(), thing, mood, seconds),
     where: (thing) => top?.where(thing) ?? null,
 
     async open({ kind, header, seed, gentle }) {
@@ -239,9 +253,12 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
     play() {
       if (playing || !film) return;
       playing = true;
-      top?.dispose();
-      top = null;
       awake();
+      if (top) {
+        prepare(wanted);
+        toBed = top.sleep(wall());
+        return;
+      }
       if (!reel || shutSince !== null) return go(wanted);
       if (voting) return clock.run(clock.u);
       // In the middle of a sentence it begins again: half a sentence is hard to understand.
@@ -264,6 +281,7 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
       hush();
       voting = false;
       shutSince = null;
+      reel = null;
       playing = true;
       go(0);
     },

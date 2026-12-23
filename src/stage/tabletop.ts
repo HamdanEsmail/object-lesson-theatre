@@ -23,6 +23,7 @@ export class TableTop {
   private goal: { at: [number, number] | 'you'; from: number } = { at: 'you', from: 0 };
   private was: [number, number] | 'you' = 'you';
   private cam: Cam;
+  private bed = Infinity;
   private readonly head = new THREE.Vector3();
   private readonly mask: FaceState = moodFace('calm');
   private readonly before: FaceState = moodFace('calm');
@@ -35,6 +36,11 @@ export class TableTop {
   wake(t: number, thing?: string): void {
     const asleep = this.view.naps.filter((n) => !this.wakes.has(n.thing.id) && (!thing || n.thing.id === thing));
     asleep.toSorted((a, b) => a.x - b.x).forEach((n, i) => this.wakes.set(n.thing.id, t + i * 0.28));
+  }
+  /** The film begins: everybody back to their places, and pretend to be asleep. Returns when the table is the photo again. */
+  sleep(t: number): number {
+    if (!Number.isFinite(this.bed)) this.bed = t;
+    return this.wakes.size ? this.bed + 1.1 : t;
   }
   lookAt(t: number, at: [number, number] | 'you'): void {
     this.was = this.goal.at;
@@ -68,11 +74,12 @@ export class TableTop {
     const { world, view } = this;
     const first = Math.min(...this.wakes.values());
     const awake = Number.isFinite(first) ? first : t + 1;
-    this.cam = between(view.above(), view.chair(), ramp(t, awake + 0.1, 1.9, ease.soft));
-    view.draw(1 - ramp(t, awake - 0.05, 0.3), 0);
+    const tired = ramp(t, this.bed + 0.15, 0.8, ease.soft);
+    this.cam = between(view.above(), view.chair(), ramp(t, awake + 0.1, 1.9, ease.soft) * (1 - tired));
+    view.draw(1 - ramp(t, awake - 0.05, 0.3) + ramp(t, this.bed + 0.8, 0.2), 0);
     for (const nap of view.naps) this.pose(nap, t);
-    mixLight(LIGHTS.photo, LIGHTS.day, 0.55 * ramp(t, awake, 1.4), world.light);
-    world.lens.vignette = 0.15 * ramp(t, awake, 1);
+    mixLight(LIGHTS.photo, LIGHTS.day, 0.55 * ramp(t, awake, 1.4) * (1 - tired), world.light);
+    world.lens.vignette = 0.15 * ramp(t, awake, 1) * (1 - tired);
     world.aim(this.cam);
     world.shoot();
   }
@@ -94,9 +101,10 @@ export class TableTop {
     const [ax, ay] = this.gaze(nap, this.was), [bx, by] = this.gaze(nap, this.goal.at);
     p.mask.lookX = ax + (bx - ax) * s;
     p.mask.lookY = ay + (by - ay) * s;
-    this.view.place(nap, p, Number.isFinite(from) ? ramp(q, 0.42, 0.5, ease.back) : 0);
-    p.face = Number.isFinite(from) ? ramp(q, 0, 0.28, ease.back) : 0;
-    p.mask.open *= ramp(q, 0.16, 0.16) * blink(t, own);
+    const down = ramp(t, this.bed + (own % 3) * 0.07, 0.4, ease.in);
+    this.view.place(nap, p, Number.isFinite(from) ? ramp(q, 0.42, 0.5, ease.back) * (1 - down) : 0);
+    p.face = Number.isFinite(from) ? ramp(q, 0, 0.28, ease.back) * (1 - ramp(t, this.bed + 0.62, 0.2)) : 0;
+    p.mask.open *= ramp(q, 0.16, 0.16) * blink(t, own) * (1 - ramp(t, this.bed + 0.3 + (own % 3) * 0.07, 0.15));
     puppet.draw(t);
   }
 
