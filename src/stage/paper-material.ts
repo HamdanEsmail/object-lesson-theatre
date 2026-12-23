@@ -91,8 +91,8 @@ const PAINT = /* glsl */ `
   float level = uFill.a + 0.012 * sin(q.x * 26.0 + uTime * 3.0);
   if (uFill.a > 0.001 && q.y < level) diffuseColor.rgb = mix(diffuseColor.rgb, uFill.rgb * (0.55 + 0.6 * lum), q.y > level - 0.018 ? 0.35 : 0.78);
   if (uWrinkle > 0.001) {
-    float fold = sin(q.y * 58.0 + 3.0 * sin(q.x * 7.0) + 1.4 * sin(q.x * 19.0 + q.y * 11.0));
-    diffuseColor.rgb *= 1.0 - uWrinkle * (0.42 * smoothstep(0.55, 1.0, fold) - 0.16 * smoothstep(0.4, 1.0, -fold));
+    float fold = sin(q.y * 46.0 + 3.0 * sin(q.x * 7.0) + 1.4 * sin(q.x * 19.0 + q.y * 11.0));
+    diffuseColor.rgb *= 1.0 - uWrinkle * (0.62 * smoothstep(0.45, 1.0, fold) - 0.26 * smoothstep(0.4, 1.0, -fold));
   }
   if (uFrost > 0.001) {
     float rime = smoothstep(0.75, 0.2, min(min(q.x, 1.0 - q.x), min(q.y, 1.0 - q.y)) * 3.0 + 0.25 * grain + (1.0 - uFrost));

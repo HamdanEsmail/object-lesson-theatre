@@ -79,8 +79,14 @@ export async function steady(name: string): Promise<HTMLCanvasElement> {
     return g.getImageData(0, 0, 320, 180).data;
   };
   const reels = scenes.map((s) => stage(film, s)), first = new Map<string, Uint8ClampedArray>();
+  const cost = { calls: 0, triangles: 0, at: '' };
   const moments = reels.flatMap((reel) => [0.2, 0.5, 0.8].map((k) => ({ reel, u: reel.length * k, key: `${reel.scene.piece} at ${k}` })));
-  for (const m of moments) first.set(m.key, shot(m.reel, m.u));
+  for (const m of moments) {
+    first.set(m.key, shot(m.reel, m.u));
+    const { calls, triangles } = world.renderer.info.render;
+    if (calls > cost.calls) Object.assign(cost, { calls, triangles, at: m.key });
+    if (calls > 60) console.log(`${m.key}: ${calls} calls, ${triangles} triangles`);
+  }
   const holes = [...first.values()].filter((d) => d.some((v, i) => i % 4 === 3 && v < 255)).length;
   if (holes) console.log(`${holes} pictures are not opaque: the page shines through`);
   let wrong = 0;
@@ -96,7 +102,7 @@ export async function steady(name: string): Promise<HTMLCanvasElement> {
   const began = performance.now();
   for (let i = 0; i < 300; i++) reels[3]!.staging.draw((i / 300) * reels[3]!.length);
   console.log(`${((performance.now() - began) / 300).toFixed(2)} ms of script for a picture of ${reels[3]!.scene.piece}`);
-  const { calls, triangles } = world.renderer.info.render, { textures, geometries } = world.renderer.info.memory;
-  console.log(`${wrong} of ${moments.length} differ; last picture ${calls} calls, ${triangles} triangles; ${textures} textures, ${geometries} geometries`);
+  const { textures, geometries } = world.renderer.info.memory;
+  console.log(`${wrong} of ${moments.length} differ; dearest picture: ${cost.at}, ${cost.calls} calls, ${cost.triangles} triangles; ${textures} textures, ${geometries} geometries`);
   return copy;
 }

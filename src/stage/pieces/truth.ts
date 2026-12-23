@@ -13,12 +13,14 @@ export const truth: Piece = {
   make(ctx) {
     const { film, scene } = ctx, { world } = film, narrow = world.aspect < 1;
     const words = scene.opts.stamp, end = lastLine(ctx)?.b ?? 1, hit = end + 0.75;
-    const print = words && !film.gentle ? new HudCard(world, stampArt(words.toUpperCase()), 760) : null, tool = print ? new HudCard(world, stampTool(), 770) : null;
+    const print = words ? new HudCard(world, stampArt(words.toUpperCase(), film.gentle ? '#1f6b78' : undefined), 760) : null, tool = print && !film.gentle ? new HudCard(world, stampTool(), 770) : null;
     const sun = film.gentle ? null : film.hang(rays(soap(ctx) ? ['#ffcf4a', '#ff8fa8'] : ['#ffd23f', '#38b6c9']));
     return talk(ctx, {
       light: soap(ctx) || film.gentle ? 'gold' : 'warm', tune: film.gentle ? 'gentle' : 'finale',
-      cues: print ? [{ t: end + 0.25, noise: 'whoosh' }, { t: hit, noise: 'stamp' }, { t: hit + 0.45, noise: 'tada' }] : [],
+      cues: tool ? [{ t: end + 0.25, noise: 'whoosh' }, { t: hit, noise: 'stamp' }, { t: hit + 0.45, noise: 'tada' }] : [],
       dress(u, { acts, show }) {
+        // in a quiet film the words only appear
+        if (print && film.gentle) print.set({ x: 0.5, y: 0.72, w: narrow ? 0.86 : 0.52, tall: 0.3, alpha: ramp(u, end + 0.3, 0.9, ease.soft), k: 0.96 + 0.04 * ramp(u, end + 0.3, 1.2, ease.soft) });
         if (!print || !tool || !sun) return;
         const y = 0.7, down = ramp(u, end + 0.2, hit - end - 0.2, ease.in), up = ramp(u, hit + 0.24, 0.55, ease.in), q = u - hit;
         const w = narrow ? 0.92 : 0.6;

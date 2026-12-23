@@ -47,6 +47,8 @@ const point = { x: 0, y: 0, z: 0 };
  */
 export class Puppet {
   readonly group = new THREE.Group();
+  /** One of many in the picture: drawn a little simpler. */
+  crowd = false;
   readonly pose: Pose = newPose();
   readonly build: Build;
   readonly seed: number;
@@ -173,7 +175,7 @@ export class Puppet {
       if (c.mesh.visible) this.shape(c, p.kit, t);
     }
     this.darken(p.shade);
-    this.limbs.draw(p, (x, y, z) => this.bent(x, y, z, t));
+    this.limbs.draw(p, (x, y, z) => this.bent(x, y, z, t), this.crowd);
   }
 
   /** Everything but the face turns into a black shape. */

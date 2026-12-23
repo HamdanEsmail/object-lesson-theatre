@@ -75,7 +75,13 @@ export function affect(effect: Effect, s: Shape, m: Moment, bits: Bits): void {
     case 'wrinkle': f.wrinkle.value = Math.max(f.wrinkle.value, k); s.squash += 0.16 * k; s.ripple += 0.7 * k; s.sag = Math.max(s.sag, 0.14 * k); break;
     case 'smooth': f.wrinkle.value *= 1 - k; s.squash -= 0.05 * k; sparks(s, bits, u, pulse(k, 0.2, 0.9)); break;
     case 'limp': s.curl += 1.3 * k; s.bend += 0.75 * k; s.squash += 0.2 * k; break;
-    case 'stiff': s.bend *= 1 - k; s.curl *= 1 - k; s.squash -= 0.2 * ease.pop(k); s.x += 0.03 * Math.sin(u * 60) * pulse(k, 0, 1); break;
+    case 'stiff': s.bend *= 1 - k; s.curl *= 1 - k; 
+      // straight as a ruler, and it hums like one
+      s.squash -= 0.3 * ease.pop(k);
+      s.rz += 0.07 * Math.sin(u * 58) * Math.exp(-Math.max(0, since - 0.3) * 2.2) * k;
+      if (f.tint.value.w < 0.01) paint(f.tint.value, 'grey', 0.4 * k);
+      for (const side of [-1, 1]) for (let i = 0; i < 2; i++) bits.add('dash', s.x + side * s.width * (0.62 + 0.14 * i), s.y + s.height * 0.62, s.z, 0.1 * k * Math.exp(-Math.max(0, since - 0.3) * 1.2), Math.PI / 2, { wide: 17 - 5 * i });
+      break;
     case 'tilt': s.rz -= 0.5 * ease.back(k); break;
     case 'fill':
       paint(f.fill.value, m.colour ?? 'blue', k * 0.94);
@@ -104,9 +110,9 @@ export function affect(effect: Effect, s: Shape, m: Moment, bits: Bits): void {
     }
     case 'smoke':
       // steam from both ears, like an old engine
-      for (let i = 0; i < 26; i++) {
-        const v = (u * 0.7 + i / 26) % 1, side = i % 2 ? 1 : -1;
-        bits.add('puff', s.x + side * s.width * (0.4 + 0.75 * v), s.y + s.height * (0.66 + 0.5 * v * v) + 0.12 * Math.sin(i * 3), s.z + 0.3, (0.5 + v * 1.7) * k * Math.sin(Math.PI * Math.min(1, v * 1.1)), i, { colour: i % 5 ? '#ffffff' : SMOKE });
+      for (let i = 0; i < 14; i++) {
+        const v = (u * 0.8 + i / 14) % 1, side = i % 2 ? 1 : -1;
+        bits.add('cloud', s.x + side * s.width * (0.36 + 0.42 * v), s.y + s.height * (0.72 + 0.42 * v * v) + 0.1 * Math.sin(i * 3), s.z + 0.25 - 0.02 * i, (0.34 + v * 0.85) * k * Math.min(1, v * 6, (1 - v) * 4), 0.4 * Math.sin(i * 5) + side * v, { wide: 1.25, colour: i % 5 ? '#ffffff' : SMOKE });
       }
       s.x += 0.02 * Math.sin(u * 47) * k;
       break;
@@ -156,7 +162,7 @@ export function affect(effect: Effect, s: Shape, m: Moment, bits: Bits): void {
     case 'float':
       s.y += (1.4 + 0.16 * Math.sin(u * 2)) * ease.back(k);
       s.rz += 0.09 * Math.sin(u * 1.4) * k;
-      for (let i = 0; i < 5; i++) bits.add('puff', s.x + (i - 2) * s.width * 0.24, s.y - 0.15 - 0.08 * Math.sin(u * 3 + i), s.z, 1.1 * k, i);
+      for (let i = 0; i < 5; i++) bits.add('cloud', s.x + (i - 2) * s.width * 0.22, s.y - 0.1 - 0.08 * Math.sin(u * 3 + i), s.z + 0.1 + 0.03 * i, (i % 2 ? 0.75 : 0.95) * k, 0.1 * Math.sin(u * 2 + i), { wide: 1.25 });
       break;
     case 'spin':
       s.ry += TAU * 3 * ease.soft(k);

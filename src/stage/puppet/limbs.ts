@@ -24,7 +24,7 @@ export class Limbs {
   readonly group = new THREE.Group();
   readonly grips: [THREE.Group, THREE.Group] = [new THREE.Group(), new THREE.Group()];
   private readonly arms: Arm[];
-  private readonly legs: { bone: THREE.Mesh; shoe: THREE.Mesh }[] = [];
+  private readonly legs: { bone: THREE.Mesh; shoe: THREE.Mesh; sole: THREE.Mesh }[] = [];
 
   constructor(
     private readonly body: Build,
@@ -40,7 +40,7 @@ export class Limbs {
       sole.position.z = -0.04;
       foot.add(sole);
       bone.castShadow = foot.castShadow = true;
-      this.legs.push({ bone, shoe: foot });
+      this.legs.push({ bone, shoe: foot, sole });
       this.group.add(bone, foot);
     }
   }
@@ -71,7 +71,12 @@ export class Limbs {
     return { tube, points, normals, hand, back };
   }
 
-  draw(p: Pose, bend: Bend): void {
+  /** `crowd`: one of many. Hands and feet are small then, and go without shadow and thickness: a third of the cost of an actor. */
+  draw(p: Pose, bend: Bend, crowd = false): void {
+    for (const { tube, hand, back } of this.arms) {
+      tube.castShadow = hand.castShadow = back.visible = !crowd;
+    }
+    for (const { bone, shoe, sole } of this.legs) bone.castShadow = shoe.castShadow = sole.visible = !crowd;
     this.arms.forEach((arm, side) => {
       arm.tube.visible = arm.hand.visible = p.arms > 0.05;
       if (arm.tube.visible) this.drawArm(arm, side as 0 | 1, p, bend);

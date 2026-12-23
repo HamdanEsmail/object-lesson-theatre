@@ -168,7 +168,11 @@ export class Performance {
     return p && !p.puppet.pose.hidden ? subjectOf(p.puppet) : null;
   }
   draw(u: number): void {
-    for (const p of this.parts) p.puppet.draw(u);
+    const crowd = this.parts.filter((p) => !p.puppet.pose.hidden).length > 3;
+    for (const p of this.parts) {
+      p.puppet.crowd = crowd;
+      p.puppet.draw(u);
+    }
   }
 }
 
