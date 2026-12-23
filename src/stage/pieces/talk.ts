@@ -14,6 +14,7 @@ import type { PieceContext, SetId, Staging } from './api';
 
 /** World units. */
 const ASIDE = 3.4;
+const TOUCH = new Set(['slap', 'push', 'hug']);
 
 /** What a piece can change while the scene is drawn. */
 export interface Stage {
@@ -111,10 +112,21 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
   // The camera must not follow every twitch: a shot is measured twice and then keeps its place.
   const seen = shots.map((shot) => {
     const found: Subject[] = [];
+    // Of a slap or a hug one has to see the moment in which they meet, not the way there and back.
+    const meet = beats.find(({ beat, a, b }) => !isLine(beat) && TOUCH.has(beat.verb) && a < shot.b && b > shot.a && shot.who.length === 2 && shot.who.every((id) => beat.args.includes(id)));
+    if (meet && narrow) shot.size = 'close';
     for (const k of [0.45, 0.95]) {
-      play(shot.a + (shot.b - shot.a) * k);
+      play(meet ? clamp(meet.a + (meet.b - meet.a) * k, shot.a, shot.b - 0.02) : shot.a + (shot.b - shot.a) * k);
       const who = shot.who.flatMap((id) => acts.subject(id) ?? []);
       found.push(...(who.length ? who : show.parts.filter((p) => !p.puppet.pose.hidden).map((p) => subjectOf(p.puppet))));
+    }
+    // Whoever faints needs room for the way down.
+    for (const { beat, a, b } of beats) {
+      if (isLine(beat) || beat.verb !== 'faint' || a > shot.b || b < shot.a || !shot.who.includes(beat.args[0]!)) continue;
+      for (const k of [0.15, 1]) {
+        play(clamp(a + (b - a) * k, shot.a, shot.b - 0.02));
+        found.push(acts.subject(beat.args[0]!)!);
+      }
     }
     // Whoever jumps with fright at the beginning keeps their head in the picture; whoever only arrives does not count.
     const jumps = beats.flatMap(({ beat, a, b }) => (!isLine(beat) && beat.verb === 'jump' && a < shot.b && b > shot.a ? [(a + b) / 2 - shot.a] : []));

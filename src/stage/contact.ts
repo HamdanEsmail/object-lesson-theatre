@@ -15,8 +15,8 @@ export function touch(show: Performance, d: Doing, u: number, p: number, fade: n
   const side = b.x > a.x ? 1 : -1, near = side > 0 ? 1 : 0;
   // whoever stands between them gets out of the way
   const come = ramp(p, 0, 0.35) * fade;
-  for (const c of show.parts) if ((c.x - a.x) * (c.x - b.x) < 0) c.puppet.pose.x = mix(c.puppet.pose.x, a.x + side * 0.2, come);
-  const gap = (ba.width + bb.width) / 2;
+  for (const c of show.parts) if ((c.x - a.x) * (c.x - b.x) < 0) c.puppet.pose.x = mix(c.puppet.pose.x, a.x + side * (film.world.aspect < 1 ? -1.5 : 0.2), come);
+  const gap = (ba.width + bb.width) / 2 - (film.world.aspect < 1 ? 0.4 : 0);
   pa.x = mix(pa.x, b.x - side * (gap + (d.verb === 'hug' ? -0.35 : 0.1)), come);
   if (d.verb === 'hug') {
     both(pa, ba, 'front', 'open', come, 0.4, 0.4, 0.2);

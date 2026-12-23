@@ -35,6 +35,7 @@ export class TableView {
   private readonly cover: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private readonly around: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshLambertMaterial>;
   private readonly hinge = new THREE.Group();
+  private readonly beyond: THREE.Mesh;
   private readonly own: Puppet[] = [];
   private seat = { aspect: 0, d: 0 };
 
@@ -59,7 +60,12 @@ export class TableView {
     const front = lying(half(0), 0.004), back = half(0.5);
     front.position.z = high / 4;
     back.position.y = high / 4;
-    this.hinge.add(back);
+    // The table out of focus folds up with it, or there would be a black hole above the wall.
+    const beyond = new THREE.PlaneGeometry(WIDE * 3, high * 1.5), uv = beyond.attributes.uv!;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * 3 - 1 + 5) / 11, (0.5 + uv.getY(i) * 1.5 + 5) / 11);
+    this.beyond = new THREE.Mesh(beyond, this.around.material);
+    this.beyond.position.set(0, high * 0.75, -0.02);
+    this.hinge.add(back, this.beyond);
     this.hinge.position.y = 0.004;
     this.cover = lying(new THREE.Mesh(new THREE.PlaneGeometry(WIDE, high), new THREE.MeshBasicMaterial({ map: smooth(table.photo), transparent: true, toneMapped: false, depthTest: false })), 0.01);
     this.cover.renderOrder = 50;
@@ -109,6 +115,7 @@ export class TableView {
     this.hinge.rotation.x = -(TAU / 4) * (1 - ease.soft(fold));
     this.hinge.scale.setScalar(mix(1, 1.75, ease.soft(fold)));
     this.hinge.position.z = -2.6 * ease.soft(fold);
+    this.beyond.visible = fold > 0.02;
   }
   hide(): void {
     this.group.visible = false;
