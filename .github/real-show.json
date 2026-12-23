@@ -1,1 +1,6 @@
-{ "photo": "breakfast", "question": "Why do my fingers go wrinkly in the bath?", "film": "detective" }
+{
+  "photo": "http://images.cocodataset.org/train2017/000000136575.jpg",
+  "question": "Why do my ears pop on a plane?",
+  "film": "soap",
+  "settings": { "SCRIPT_EFFORT": "low" }
+}
