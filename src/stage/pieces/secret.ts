@@ -1,3 +1,4 @@
+import { isLine } from '../../../shared/script';
 import { LIGHTS, mixLight } from '../light';
 import { TAU, ease, hash, ramp } from '../math';
 import type { Piece } from './api';
@@ -9,13 +10,15 @@ export const secret: Piece = {
   gaps: { head: 1.2, tail: 1 },
   make(ctx) {
     const who = ctx.scene.opts.who ?? present(ctx)[0] ?? '', { film } = ctx, { world } = film, love = soap(ctx);
+    // Meant for one alone. If the script lets somebody answer, that one stands beside and is seen.
+    const cast = [...new Set([who, ...ctx.beats.flatMap(({ beat }) => (isLine(beat) && film.actor(beat.who) ? [beat.who] : []))])], home = love || film.gentle ? (cast.length > 1 ? -1.5 : 0) : -2.6;
     return talk(ctx, {
-      cast: [who], light: film.gentle ? 'gentle' : love ? 'red' : 'cold', tighten: true, tune: tuneOf(ctx, false),
-      places: () => [{ x: love || film.gentle ? 0 : -2.6, z: 0 }],
+      cast, light: film.gentle ? 'gentle' : love ? 'red' : 'cold', tighten: true, tune: tuneOf(ctx, false),
+      places: () => cast.map((_, i) => ({ x: home + 3.4 * i, z: 0 })),
       dress(u, { acts, show }) {
         const { light } = world, pose = show.parts[0]?.puppet.pose;
         mixLight(light, LIGHTS.dark, film.gentle ? 0.35 : love ? 0.5 : 0.25, light);
-        if (love || film.gentle) acts.mood.spot = { x: 0, y: 1.6, z: 0, k: ramp(u, 0.2, 0.5) };
+        if (love || film.gentle) acts.mood.spot = { x: home, y: 1.6, z: 0, k: ramp(u, 0.2, 0.5) };
         if (film.gentle || !pose) return;
         if (!love) {
           world.bars = 0.6 * ramp(u, 0.1, 0.8);

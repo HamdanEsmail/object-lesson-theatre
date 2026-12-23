@@ -34,7 +34,7 @@ export const LIGHTS = {
     ambient: lamp(0x8fa6ff, 0.95), key: lamp(0xc4d6ff, 1.6), keyAt: [4, 8, 7], rimLeft: lamp(0x5fd8ff, 0.9), rimRight: lamp(0x7a6bff, 0.8), lift: 0.24, vignette: 0.45,
   }),
   red: newLight({
-    ambient: lamp(0xff7f8a, 0.8), key: lamp(0xffa08a, 1.7), left: lamp(0xff2a3a, 1.2), right: lamp(0xff2a5a, 0.8), rimLeft: lamp(0xff3f6a, 1), rimRight: lamp(0xffa040, 0.8), lift: 0.26, vignette: 0.5,
+    ambient: lamp(0xff98a0, 0.8), key: lamp(0xffdcc4, 1.65), left: lamp(0xff2a3a, 1.3), right: lamp(0xff2a5a, 0.8), rimLeft: lamp(0xff3f6a, 1), rimRight: lamp(0xffa040, 0.8), lift: 0.26, vignette: 0.5,
   }),
   green: newLight({ ambient: lamp(0xb4e8b0, 0.85), key: lamp(0xc8ff9a, 1.6), left: lamp(0x6adf5a, 0.9), rimLeft: lamp(0x8aff5a, 0.8), lift: 0.2, vignette: 0.45 }),
   gold: newLight({ ambient: lamp(0xfff0dc, 1.35), key: lamp(0xffecc8, 2.4), left: lamp(0xffb850, 1), right: lamp(0xffb850, 1), vignette: 0.28 }),
