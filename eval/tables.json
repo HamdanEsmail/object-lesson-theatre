@@ -1,14 +1,14 @@
 [
-  {"id": "a0", "photo": "https://farm4.staticflickr.com/3109/3203808770_f051660f7b_z.jpg", "width": 640, "height": 426},
+  {"id": "a0", "photo": "http://images.cocodataset.org/val2017/000000128222.jpg", "width": 640, "height": 426},
   {"id": "a1", "photo": "https://farm6.staticflickr.com/5086/5349666143_871d556f21_z.jpg", "width": 640, "height": 480},
   {"id": "a2", "photo": "https://farm7.staticflickr.com/6108/6230147951_066e093aae_z.jpg", "width": 640, "height": 361},
   {"id": "a3", "photo": "https://farm4.staticflickr.com/3138/2291902226_2d669996b6_z.jpg", "width": 640, "height": 360},
   {"id": "a4", "photo": "https://farm6.staticflickr.com/5282/5370802527_e0a93b7ec4_z.jpg", "width": 640, "height": 480},
   {"id": "a5", "photo": "https://farm1.staticflickr.com/31/100098272_fb05ea2e8d_z.jpg", "width": 640, "height": 480},
   {"id": "a6", "photo": "https://farm3.staticflickr.com/2577/4053762973_827a651e52_z.jpg", "width": 640, "height": 361},
-  {"id": "a7", "photo": "https://farm9.staticflickr.com/8260/8663059938_4fb1731a75_z.jpg", "width": 640, "height": 480},
+  {"id": "a7", "photo": "http://images.cocodataset.org/val2017/000000136575.jpg", "width": 640, "height": 480},
   {"id": "a8", "photo": "https://farm9.staticflickr.com/8229/8560369707_d3e60cc491_z.jpg", "width": 640, "height": 391},
-  {"id": "a9", "photo": "https://farm4.staticflickr.com/3529/3929887517_07327aaca9_z.jpg", "width": 640, "height": 361},
+  {"id": "a9", "photo": "http://images.cocodataset.org/val2017/000000193031.jpg", "width": 640, "height": 361},
   {"id": "b0", "photo": "https://farm4.staticflickr.com/3109/2300617935_cf9217229d_z.jpg", "width": 640, "height": 480},
   {"id": "b1", "photo": "https://farm4.staticflickr.com/3540/3485910407_05b2e76c26_z.jpg", "width": 640, "height": 480},
   {"id": "b2", "photo": "https://farm1.staticflickr.com/186/436775071_ad5dc1a015_z.jpg", "width": 640, "height": 426},
@@ -18,5 +18,5 @@
   {"id": "b6", "photo": "https://farm7.staticflickr.com/6133/5932664812_399c55c71e_z.jpg", "width": 640, "height": 428},
   {"id": "b7", "photo": "https://farm4.staticflickr.com/3053/3070188815_99584fa517_z.jpg", "width": 640, "height": 480},
   {"id": "b8", "photo": "https://farm9.staticflickr.com/8512/8482731764_b1c76fdd04_z.jpg", "width": 640, "height": 411},
-  {"id": "b9", "photo": "https://farm3.staticflickr.com/2188/2135832962_d1a800d525_z.jpg", "width": 480, "height": 640}
+  {"id": "b9", "photo": "http://images.cocodataset.org/val2017/000000134128.jpg", "width": 480, "height": 640}
 ]

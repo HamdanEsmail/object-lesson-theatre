@@ -72,7 +72,8 @@ async function cut(door, jpeg, things) {
 }
 
 const api = daytona(key);
-const tables = JSON.parse(readFileSync('eval/tables.json', 'utf8'));
+const only = (process.env.ONLY ?? '').split(' ').filter(Boolean);
+const tables = JSON.parse(readFileSync('eval/tables.json', 'utf8')).filter((t) => !only.length || only.includes(t.id));
 const { snapshot } = JSON.parse(execFileSync('git', ['show', 'origin/notes/workshop:workshop.json'], { encoding: 'utf8' }));
 const results = [];
 try {
