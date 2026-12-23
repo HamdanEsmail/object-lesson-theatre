@@ -1,6 +1,7 @@
 // Makes one real show at the deployment, the way a family's phone would, and writes down everything about it.
 //   node tools/real-show.mjs <wish.json> <folder>     wish: {"photo": "breakfast" or an address, "question": …, "film": …,
-//   "settings": {"SCRIPT_EFFORT": "low"}}, or {"code": "v4fmrd"} to bring back a show that exists, which costs nothing.
+//   "settings": {"SCRIPT_EFFORT": "low"}}, or {"code": "v4fmrd"} to bring back a show that exists, which costs nothing;
+//   {"codes": [...]} brings back several.
 // Runs in the workflow "Real show": the deploy key lets it in by the door and lets it read the dossier.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -14,6 +15,13 @@ const convex = (...args) =>
   execFileSync('npx', ['convex', ...args], { encoding: 'utf8', maxBuffer: 1 << 26, env: { ...process.env, ...(deployKey() && { CONVEX_DEPLOY_KEY: deployKey() }) } });
 /** Private tables are not kept: {"forget": ["v4fmrd"]} takes the show, its photo and its voices away at once. */
 const forget = () => wish.forget?.forEach((code) => console.log(`${code}: ${convex('run', 'cleaning:forget', JSON.stringify({ code })).trim()} shows forgotten`));
+if (wish.codes) {
+  for (const code of wish.codes) {
+    writeFileSync('/tmp/one-wish.json', JSON.stringify({ code }));
+    execFileSync(process.execPath, [process.argv[1], '/tmp/one-wish.json', folder], { stdio: 'inherit' });
+  }
+  process.exit(0);
+}
 if (!wish.question && !wish.code) {
   forget();
   console.log('No question, no show.');

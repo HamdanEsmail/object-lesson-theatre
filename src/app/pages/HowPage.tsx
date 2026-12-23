@@ -5,7 +5,7 @@ import '../style/shows.css';
 const STEPS: [string, string][] = [
   ['Who is on the table?', 'Claude looks at your photo and names the things that could act. People never have to.'],
   ['Scissors', 'A workshop at Daytona cuts them out along their edges and paints the table behind them empty.'],
-  ['Reading', 'Firecrawl searches museums, universities and journals, and reads what they say about your question.'],
+  ['Reading', 'Firecrawl searches museums, universities and journals, and reads what they say about your question. When it is busy, TinyFish or the encyclopedia helps out.'],
   ['The answer first', 'Claude writes an answer sheet. Every sentence needs a quote, and plain code looks if the quote really stands on the page. If not, the sentence goes.'],
   ['The play', 'Claude writes the play for exactly your things. A crumpled napkin plays wrinkled skin better than a spoon does.'],
   ['A second look', 'Another Claude tries to prove every scene wrong. What fails is written again before anybody speaks it.'],

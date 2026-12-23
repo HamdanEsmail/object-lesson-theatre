@@ -1,8 +1,13 @@
 /** Pictures shorter than this are smooth. A little more than a sixtieth of a second, because phones are not exact. */
 const SMOOTH = 21;
 const MANY = 40;
+/** So many milliseconds of slow pictures are enough to judge by; a very slow device would need half a minute for forty. */
+const LONG_ENOUGH = 2500;
 /** Below this one sees single pixels. */
 const COARSE = 1;
+/** Fewer than 25 pictures a second stumble, and that is worse than single pixels. */
+const STUMBLES = 40;
+const COARSEST = 0.55;
 
 /**
  * How many pixels a picture has. It begins with as many as the screen can use and a phone can usually paint. When pictures
@@ -15,6 +20,7 @@ export class Sharpness {
   private before = { ratio: 0, ms: 0 };
   /** As sharp as it gets: only pictures that take longer than this start the search again. */
   private settled = 0;
+  private gap = false;
 
   /** `area`: size of the picture on the page. `most`: how many real pixels may be painted. */
   constructor(density: number, area: number, most: number) {
@@ -23,10 +29,16 @@ export class Sharpness {
 
   /** Takes the time that a picture took, and says whether `ratio` has changed. */
   saw(ms: number): boolean {
-    if (ms > 400) return false; // the page was away
+    // One long gap: the page was away. Several in a row: this is how long a picture takes here.
+    const gap = ms > 400;
+    if (gap && !this.gap) {
+      this.gap = true;
+      return false;
+    }
+    this.gap = gap;
     this.took.push(ms);
-    if (this.took.length < MANY) return false;
-    const usual = this.took.sort((a, b) => a - b)[MANY >> 1]!, { before } = this;
+    if (this.took.length < MANY && (this.took.length < 5 || this.took.reduce((a, b) => a + b) < LONG_ENOUGH)) return false;
+    const usual = this.took.sort((a, b) => a - b)[this.took.length >> 1]!, { before } = this;
     this.took.length = 0;
     if (usual <= Math.max(SMOOTH, this.settled)) {
       before.ratio = 0;
@@ -38,9 +50,10 @@ export class Sharpness {
       before.ratio = 0;
       return true;
     }
-    if (this.ratio <= COARSE) return false;
+    const stumbles = usual > STUMBLES, least = stumbles ? COARSEST : COARSE;
+    if (this.ratio <= least) return false;
     this.before = { ratio: this.ratio, ms: usual };
-    this.ratio = Math.max(COARSE, this.ratio * 0.82);
+    this.ratio = Math.max(least, this.ratio * (stumbles ? Math.min(0.82, Math.max(0.5, Math.sqrt((STUMBLES * 0.9) / usual))) : 0.82));
     return true;
   }
 }
