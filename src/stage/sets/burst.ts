@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { halo, painted, rimmed, shade, textureOf } from '../canvas';
+import { halo, painted, paintedLater, rimmed, shade, textureOf } from '../canvas';
 import { type Rgb, css, scaled, vivid } from '../colour';
 import { TAU, hash } from '../math';
 import { plainPaper } from '../paper-material';
@@ -9,7 +9,7 @@ import type { StageSet } from './kit';
 export function burst(colour: Rgb): StageSet {
   const group = new THREE.Group();
   const base = vivid(colour, 1.5);
-  const rays = painted(1024, 1024, (g) => {
+  const rays = paintedLater(1024, 1024, (g) => {
     for (let i = 0; i < 24; i++) {
       g.fillStyle = css(scaled(base, i % 2 ? 0.62 : 0.86));
       g.beginPath();
@@ -39,7 +39,7 @@ export function burst(colour: Rgb): StageSet {
 
 /** Cut paper rays that turn behind everybody at the great moment. */
 export function rays([a, b]: readonly [string, string]): THREE.Mesh {
-  const picture = painted(1024, 1024, (g) => {
+  const picture = paintedLater(1024, 1024, (g) => {
     for (let i = 0; i < 20; i++) {
       g.fillStyle = i % 2 ? a : b;
       g.beginPath();

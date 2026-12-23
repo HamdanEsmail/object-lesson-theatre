@@ -1,4 +1,4 @@
-import { type Ink, painted } from './canvas';
+import { type Ink, paintedLater } from './canvas';
 import { fitFont, stampArt } from './cards';
 import { LOUD, SHOW, TEXT } from './fonts';
 import { TAU } from './math';
@@ -7,8 +7,8 @@ const INK = '#1b2433';
 
 /** Who plays whom in a detective case: a folder with a sheet in it and a stamp on top. */
 export function policeFile(n: number, as: string, name: string, part: string): HTMLCanvasElement {
-  const stamp = stampArt(part.toUpperCase());
-  return painted(1120, 800, (g) => {
+  return paintedLater(1120, 800, (g) => {
+    const stamp = stampArt(part.toUpperCase());
     g.save();
     g.shadowColor = 'rgba(0,0,0,.45)';
     g.shadowBlur = 26;

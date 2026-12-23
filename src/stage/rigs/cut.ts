@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { painted, rimmed, textureOf } from '../canvas';
+import { painted, paintedLater, rimmed, textureOf } from '../canvas';
 import { type Surface, paperMaterial } from '../paper-material';
 import { drawSvg } from '../paper';
 import { hash } from '../math';
@@ -12,8 +12,10 @@ export type Sheet = THREE.Mesh<THREE.PlaneGeometry, THREE.MeshLambertMaterial & 
  */
 export function sheet(inside: string, w: number, h: number, wide: number, o: { rim?: number; pixels?: number; fold?: number } = {}): Sheet {
   const pixels = Math.min(1400, o.pixels ?? Math.max(160, Math.round((wide * h * 110) / w)));
-  let picture = drawSvg(`<svg viewBox="0 0 ${w} ${h}">${inside}</svg>`, pixels);
-  if (o.rim !== 0) picture = rimmed(picture.width, picture.height, (g) => g.drawImage(picture, 0, 0), o.rim ?? 5, '#fffaf0');
+  const picture = paintedLater((w * pixels) / h, pixels, (g) => {
+    const plain = drawSvg(`<svg viewBox="0 0 ${w} ${h}">${inside}</svg>`, pixels);
+    g.drawImage(o.rim === 0 ? plain : rimmed(plain.width, plain.height, (r) => r.drawImage(plain, 0, 0), o.rim ?? 5, '#fffaf0'), 0, 0);
+  });
   return sheetOfPicture(picture, wide, o.fold);
 }
 export function sheetOfPicture(picture: HTMLCanvasElement, wide: number, fold = 1): Sheet {

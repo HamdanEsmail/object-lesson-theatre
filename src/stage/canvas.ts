@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { afterwards } from './afterwards';
 import { TAU } from './math';
 
 /** Drawing helpers for everything that is painted on a canvas and hung on stage as paper. */
@@ -16,6 +17,13 @@ export const inkOf = (c: HTMLCanvasElement): Ink => c.getContext('2d')!;
 export const painted = (w: number, h: number, draw: (g: Ink) => void): HTMLCanvasElement => {
   const c = canvas(w, h);
   draw(inkOf(c));
+  return c;
+};
+
+/** The same, but the drawing may come a little later than the canvas: see afterwards.ts. */
+export const paintedLater = (w: number, h: number, draw: (g: Ink) => void): HTMLCanvasElement => {
+  const c = canvas(w, h);
+  afterwards(() => draw(inkOf(c)));
   return c;
 };
 

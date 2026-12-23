@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Cue, Label, MakeRig, PaperSprite } from '../api';
-import { painted } from '../canvas';
+import { paintedLater } from '../canvas';
 import { clamp, ease, hash, pulse, ramp } from '../math';
 import { sheetOf } from '../paper';
 import { backdrop } from './backdrop';
@@ -39,7 +39,7 @@ export const lock: MakeRig = (ctx) => {
     const whole = sheet(svg, 280, 200, (S * 280) / 180, { pixels: 520, rim: 4 }), tile = new THREE.Group(), holder = new THREE.Group();
     // the same tile with its picture on it, as one sheet that can break
     const base = whole.material.map!.image as HTMLCanvasElement, front = sheetOf(art)!.cut.front;
-    const both = painted(base.width, base.height, (g) => {
+    const both = paintedLater(base.width, base.height, (g) => {
       const k = (base.height * 0.6) / Math.max(front.width, front.height);
       g.drawImage(base, 0, 0);
       g.save();

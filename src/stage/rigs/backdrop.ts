@@ -1,5 +1,5 @@
 import type { FilmKind } from '@shared/words';
-import { halo, painted, rimmed } from '../canvas';
+import { halo, paintedLater, rimmed } from '../canvas';
 import { TAU, hash } from '../math';
 import { type Sheet, place, sheetOfPicture } from './cut';
 
@@ -11,7 +11,7 @@ const TONES = {
 /** A big board of cardboard behind the model: rays of light from the middle, the edge cut in waves. */
 export function backdrop(kind: FilmKind, x: number, y: number, w: number, h: number, z = -1.3, tone: Partial<(typeof TONES)['soap']> = {}): Sheet {
   const c = { ...TONES[kind], ...tone }, k = 96, W = Math.round(w * k), H = Math.round(h * k), inset = 16;
-  const board = rimmed(W, H, (g) => {
+  const board = () => rimmed(W, H, (g) => {
     const waves = Math.round((w + h) * 1.5), round = Math.min(W, H) * 0.16;
     g.beginPath();
     for (let i = 0; i <= 480; i++) {
@@ -37,6 +37,6 @@ export function backdrop(kind: FilmKind, x: number, y: number, w: number, h: num
       g.fill();
     }
   }, 7, '#fffaf0');
-  const mesh = sheetOfPicture(painted(W, H, (g) => g.drawImage(board, 0, 0)), w);
+  const mesh = sheetOfPicture(paintedLater(W, H, (g) => g.drawImage(board(), 0, 0)), w);
   return place(mesh, x, y, z);
 }

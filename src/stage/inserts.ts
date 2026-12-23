@@ -1,5 +1,5 @@
 import type { FilmKind } from '@shared/words';
-import { type Ink, gold, halo, painted, shade } from './canvas';
+import { type Ink, gold, halo, paintedLater, shade } from './canvas';
 import { HudCard } from './hud';
 import { TAU, ease, mix, pulse, ramp } from './math';
 import { glovePicture } from './puppet/hands';
@@ -31,7 +31,7 @@ export function handsInsert(world: World, kind: FilmKind, runner: HTMLCanvasElem
   };
 }
 
-const rosy = () => painted(480, 480, (g) => {
+const rosy = () => paintedLater(480, 480, (g) => {
   g.fillStyle = halo(g, 240, 240, 10, 330, [[0, '#fff0b8'], [0.35, '#ff9a8a'], [1, '#a81e5c']]);
   g.fillRect(0, 0, 480, 480);
   for (let i = 0; i < 15; i++) {
@@ -41,7 +41,7 @@ const rosy = () => painted(480, 480, (g) => {
     g.fill();
   }
 });
-const rushing = () => painted(480, 480, (g) => {
+const rushing = () => paintedLater(480, 480, (g) => {
   g.fillStyle = shade(g, [0, 0, 480, 0], [[0, '#0f2f48'], [1, '#1f7488']]);
   g.fillRect(0, 0, 480, 480);
   for (let i = 0; i < 34; i++) {
@@ -50,7 +50,7 @@ const rushing = () => painted(480, 480, (g) => {
   }
 });
 /** Rays around the place where they touch. */
-const flare = (love: boolean) => painted(512, 512, (g) => {
+const flare = (love: boolean) => paintedLater(512, 512, (g) => {
   g.translate(256, 256);
   g.fillStyle = love ? 'rgba(255,250,214,.92)' : '#ffd23f';
   g.beginPath();
@@ -65,7 +65,7 @@ const flare = (love: boolean) => painted(512, 512, (g) => {
   }
 });
 function arm(shape: 'point' | 'claw', cloth: string, mirrored: boolean): HTMLCanvasElement {
-  return painted(1000, 460, (g: Ink) => {
+  return paintedLater(1000, 460, (g: Ink) => {
     if (mirrored) {
       g.translate(1000, 0);
       g.scale(-1, 1);

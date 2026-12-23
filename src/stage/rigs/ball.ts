@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { painted, textureOf } from '../canvas';
+import { paintedLater, textureOf } from '../canvas';
 import { TAU, hash } from '../math';
 import { sheet } from './cut';
 
@@ -16,7 +16,7 @@ export const ballOf = (words: string): string | null => NAMES.find(([re]) => re.
 /** The skin of a ball, unrolled: whatever leaves it on the right comes in again on the left. */
 function skin(kind: string): HTMLCanvasElement {
   const b = BLOTS[kind]!, W = 1024, H = 512;
-  return painted(W, H, (g) => {
+  return paintedLater(W, H, (g) => {
     g.fillStyle = b.sea;
     g.fillRect(0, 0, W, H);
     if (kind === 'planet') for (let i = 0; i < 7; i++) {

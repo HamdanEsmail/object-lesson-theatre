@@ -1,6 +1,7 @@
 import type { ReadyScene } from '@shared/types';
 import { isLine } from '../../shared/script';
 import type { Caption } from './api';
+import { collecting } from './afterwards';
 import { hash, seedOf } from './math';
 import { type Steps, atOnce } from './chores';
 import type { Production, Props } from './film';
@@ -37,7 +38,7 @@ export function* staging(film: Production, scene: ReadyScene, voices: ReadonlyMa
   }
   const piece = STAGINGS[scene.piece], { beats, length } = timeBeats(scene, piece.gaps);
   const timed = new Map(beats.map((b) => [b.index, b]));
-  const props: Props = new Set(), made = film.during(props, () => piece.make({
+  const props: Props = new Set(), [made, paintings] = collecting(() => film.during(props, () => piece.make({
     film, scene, beats, length, seed: film.seed + scene.n * 17 + seedOf(scene.piece),
     loudness(beat, u) {
       const t = timed.get(beat);
@@ -45,8 +46,12 @@ export function* staging(film: Production, scene: ReadyScene, voices: ReadonlyMa
       const voice = voices.get(beat);
       return voice ? (voice.loudness[Math.floor((u - t.a) * 50)] ?? 0) : babble(u - t.a, t.b - t.a, beat + scene.n * 9);
     },
-  }));
+  })));
   yield;
+  for (const paint of paintings) {
+    paint();
+    yield;
+  }
   if (made.settle) yield* made.settle();
   film.veil(); // what was tried out while preparing must not be seen
   return { scene, staging: made, beats, length, voices, props };
