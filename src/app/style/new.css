@@ -1,0 +1,76 @@
+.new-both { display: grid; gap: 4px }
+.new h2 { margin-bottom: 13px }
+.new-form { display: grid; gap: 24px }
+.new-form > * { min-width: 0 }
+.new-left { text-align: center; color: var(--blush); margin-top: -10px }
+.new [role=alert]:empty { display: none }
+
+.table-photo { position: relative }
+.table-picture { position: relative; width: 100%; max-height: 44svh; overflow: hidden; background: #1d0510 }
+.table-picture img, .table-picture svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.table-picture.sending img, .table-picture.cutting img { filter: saturate(.75) brightness(.86) }
+.table-picture.failed img { filter: grayscale(.8) brightness(.6) }
+.cut { fill: none; stroke-linejoin: round; stroke-linecap: round; animation: cut-in .5s both }
+@keyframes cut-in { from { opacity: 0; stroke-width: 0 } }
+.scan { position: absolute; top: 0; bottom: 0; width: 0; border-left: 4px dashed #fffdf6; animation: scan 3.4s ease-in-out infinite alternate; font-size: 34px; line-height: 1; color: #fff }
+.scan::first-letter { margin-left: -17px }
+@keyframes scan { from { left: 5% } to { left: 92% } }
+.table-chip { position: relative; display: inline-block; margin: -30px 0 0 14px; padding: 9px 14px 7px; border-radius: 10px; background: var(--teal); color: #fff; font: 700 16px/1 var(--text); box-shadow: 0 0 0 3px #fffdf6, 0 6px 14px rgba(20, 0, 10, .4) }
+.table-tools { float: right; display: flex; gap: 20px; padding: 2px var(--edge) 0 0 }
+.table-photo .oops { margin-top: 18px }
+.table-names { clear: both; display: flex; flex-wrap: wrap; gap: 14px; padding-block: 10px 16px }
+.table-names p { width: 100%; color: var(--blush) }
+.table-photo + .new-form { clear: both; padding-top: 16px }
+
+.ask-box { position: relative; padding: 14px 74px 10px 18px; min-height: 92px; display: grid }
+.ask-box textarea { width: 100%; resize: none; font-size: 29px; field-sizing: content; min-height: 62px }
+.ask-box textarea:focus { outline: none }
+.ask-box:focus-within { box-shadow: 0 0 0 4px var(--sun), var(--lift) }
+.ask-box textarea::placeholder { color: #7f92cf; opacity: 1 }
+.mic { position: absolute; right: 13px; top: 50%; translate: 0 -50%; width: 50px; height: 50px; border-radius: 15px; background: var(--berry); display: grid; place-items: center }
+.mic.on { background: #d3123f; animation: throb 1s infinite alternate }
+.mic.thinking { opacity: .5 }
+@keyframes throb { to { box-shadow: 0 0 0 9px rgba(211, 18, 63, .3) } }
+.ask-mic { color: var(--sun); font-weight: 700 }
+.ask-mic:not(:empty) { margin-top: 10px }
+.ideas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; color: var(--blush); font-size: 16px }
+.ideas > span { width: 100% }
+.ideas button { padding: 8px 13px 6px; border-radius: 11px; background: rgba(255, 223, 231, .16); color: #fff; font-weight: 700; text-align: left; line-height: 1.2; min-height: 40px }
+.ideas button:hover { background: rgba(255, 223, 231, .28) }
+.ideas .ideas-more { background: none; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #d9849d }
+
+.tickets { border: 0; display: grid; gap: 12px }
+.ticket {
+  display: grid; grid-template-columns: 104px 1fr 34px; align-items: center; gap: 14px; min-height: 78px; background: #fbe9d3; color: var(--plum); border-radius: 10px; overflow: hidden; transition: background .15s;
+  mask: radial-gradient(circle 9px at 112px 0, #0000 98%, #000) 0 0 / 100% 51% no-repeat, radial-gradient(circle 9px at 112px 100%, #0000 98%, #000) 0 100% / 100% 51% no-repeat;
+}
+.ticket img { width: 104px; height: 100%; min-height: 78px; object-fit: cover; object-position: 50% 40% }
+.ticket span { padding: 6px 0 4px; font: 600 15.5px/1.2 var(--text) }
+.ticket b { display: block; font: 400 21px/1.15 var(--loud) }
+.ticket.on { background: var(--sun) }
+.ticket:has(:focus-visible) { background: #fff; box-shadow: inset 0 0 0 5px #178a9c }
+
+.choose { display: grid; gap: 18px; padding-top: 26px }
+.choose h1 { font-size: 36px }
+.choose p { color: var(--blush) }
+.choose-ours { display: grid; grid-template-columns: 116px 1fr; align-items: center; gap: 16px; padding: 10px; margin-top: 14px; text-align: left; border-radius: 16px; background: rgba(255, 223, 231, .13) }
+.choose-ours:hover { background: rgba(255, 223, 231, .22) }
+.choose-ours img { width: 116px; height: 88px; object-fit: cover; border-radius: 9px; border: 4px solid #fffdf6; rotate: -3deg }
+.choose-ours b { display: block; font: 400 20px/1.2 var(--loud); color: #fff }
+
+.closed { display: grid; gap: 22px; padding-top: 26px }
+.closed-sign { justify-self: center; display: grid; padding: 22px 40px 16px; text-align: center; rotate: -4deg; background: var(--sun); position: relative; margin-bottom: 14px }
+.closed-sign::before { content: ""; position: absolute; left: 50%; bottom: 100%; width: 96px; height: 30px; translate: -50% 6px; border: 4px solid #d9b05a; border-bottom: 0; clip-path: polygon(50% 0, 100% 100%, 92% 100%, 50% 14%, 8% 100%, 0 100%); background: #d9b05a }
+.closed-sign b { font: 400 46px/1 var(--show); color: var(--berry) }
+.closed-door { display: grid; gap: 8px; margin-top: 12px }
+.closed-door > div { display: flex; gap: 12px }
+.closed-door p { color: var(--sun); font-weight: 700 }
+
+@media (min-width: 900px) {
+  .new-both { grid-template-columns: minmax(0, 1.15fr) minmax(400px, .85fr); align-items: start; gap: 44px; max-width: 1360px; margin: 0 auto; padding: 8px var(--edge) 0 }
+  .new-both > .choose { grid-column: 1 / -1; max-width: 700px }
+  .table-picture { max-height: 74svh; border: 8px solid #fffdf6; border-radius: 6px; box-shadow: var(--lift); rotate: -1deg }
+  .table-chip { margin-left: 24px }
+  .new-form { padding: 0 !important; max-width: none; margin: 0 }
+  .table-photo + .new-form { clear: none }
+}

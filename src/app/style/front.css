@@ -1,0 +1,55 @@
+.front { position: relative; display: flex; flex-direction: column; min-height: 100svh; background: #4b0c27; overflow: hidden }
+.front-logo { position: absolute; left: var(--edge); top: calc(18px + env(safe-area-inset-top)); z-index: 3 }
+
+.waking { position: relative; flex: 1 1 460px; min-height: 400px; container-type: size }
+.waking > svg { position: absolute; inset: 0; width: 100%; height: 100% }
+.waking-wide { display: none }
+.lid { opacity: 0; animation: blink 5s infinite }
+@keyframes blink { 0%, 96.5% { opacity: 0 } 97%, 99.5% { opacity: 1 } }
+
+.waking-ask { position: absolute; left: 14px; right: 14px; top: 48px; height: 128px; display: grid; align-items: center; padding: 22px 48px 6px 24px; animation: pop .45s both; transform-origin: 95% 0 }
+.waking-ask svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 9px 12px rgba(20, 0, 10, .5)) }
+.waking-ask .cray { position: relative; font-size: 32px; rotate: -1deg; text-wrap: balance }
+
+.waking-say {
+  position: absolute; padding: 9px 14px 7px; background: var(--cream); color: var(--plum); border-radius: 12px; font: 700 17px/1.1 var(--text);
+  box-shadow: 0 7px 14px rgba(20, 0, 10, .45); animation: pop .4s 1s both; white-space: nowrap; rotate: -2deg;
+}
+.waking-say::after { content: ""; position: absolute; left: 50%; top: -10px; border: solid transparent; border-width: 0 9px 13px; border-bottom-color: var(--cream) }
+
+.front-foot { position: relative; z-index: 2; margin-top: -16px; padding: 38px var(--edge) calc(20px + env(safe-area-inset-bottom)); display: grid; gap: 20px; background: radial-gradient(120% 90% at 50% 0, #7d1a3b 0, #4a0d27 62%, #2c0716 100%); clip-path: polygon(0 14px, 9% 6px, 24% 15px, 41% 5px, 58% 13px, 76% 4px, 90% 12px, 100% 5px, 100% 100%, 0 100%) }
+.front-foot h1 { font-size: 33px; color: #fffdf6 }
+.front-foot h1 span { display: block }
+.front-foot p { margin-top: 10px; color: var(--blush) }
+.front-doors { display: grid; gap: 12px }
+.front-doors nav { display: flex; justify-content: space-between; gap: 6px 18px }
+
+/* Under the chin of whoever speaks. */
+.at-teapot { right: 6%; top: 60% }
+.at-napkin { right: 4%; top: 80% }
+.at-omelette { left: 22%; top: 82% }
+.at-bread { left: 7%; top: 53% }
+
+@media (max-width: 359px), (max-height: 700px) and (max-aspect-ratio: 1/1) {
+  .waking { min-height: 330px }
+  .front-foot h1 { font-size: 28px }
+  .waking-ask { height: 108px } .waking-ask .cray { font-size: 27px }
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .waking-tall { display: none }
+  .waking-wide { display: block }
+  .waking { flex-basis: 300px; min-height: 260px }
+  .front-logo { top: 34px; font-size: 42px }
+  .waking-ask { left: 32.5%; right: auto; width: 39%; top: 5.5%; height: min(25cqh, 190px); padding: 2.2cqh 6% 0 3.6% }
+  .waking-ask .cray { font-size: clamp(24px, 3.3cqw, 52px) }
+  .waking-say { font-size: 21px; padding: 11px 18px 9px }
+  .at-teapot { right: 17%; top: 63% }
+  .at-napkin { right: 1.5%; top: 92% }
+  .at-omelette { left: 40%; top: 88% }
+  .at-bread { left: 32%; top: 55% }
+  .front-foot { grid-template-columns: 1fr auto; align-items: center; gap: 24px 40px; padding: 34px var(--edge) 22px }
+  .front-foot h1 { font-size: clamp(26px, 3vw, 46px) } .front-foot h1 span { display: inline }
+  .front-foot p { font-size: 20px; margin-top: 6px }
+  .front-doors { min-width: 360px }
+}

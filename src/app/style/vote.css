@@ -1,0 +1,12 @@
+.vote .wrap { display: grid; gap: 18px; padding-top: 8px }
+.vote-question { color: #ffd9e4 }
+.vote .big { font: 400 54px/1 var(--show); color: var(--sun); animation: pop .6s both }
+.vote.lost .big { color: #ff9db6 }
+.vote-name { display: grid; gap: 6px; font-weight: 700 }
+.vote-picks { display: grid; gap: 14px }
+.vote-picks .pick { min-height: 84px; font-size: 21px; padding-left: 14px }
+.vote-picks .pick > b { width: 52px; height: 52px; font-size: 30px; line-height: 54px }
+.vote-picks .right { background: #bfe8b4; box-shadow: 0 0 0 4px #fffdf6 }
+.vote-picks .right > b { background: #17633a; color: #fff }
+.vote-state { font-weight: 700; color: var(--sun); min-height: 24px }
+.vote-all { display: flex; flex-wrap: wrap; gap: 12px }

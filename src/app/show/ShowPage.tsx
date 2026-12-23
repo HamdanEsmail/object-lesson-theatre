@@ -1,0 +1,44 @@
+import { useEffect } from 'react';
+import { Lost } from '../App';
+import { go, linkTo } from '../route';
+import { luggage } from '../table';
+import { type ShowData, useLiveShow } from './data';
+import { Evening } from './Evening';
+import { type RecordedId, isRecorded, useRecordedShow } from './recorded';
+import '../style/show.css';
+
+/** One show, from the dressing room to the programme. The same address works on every phone and after a reload. */
+export default function ShowPage({ code }: { code: string }) {
+  return isRecorded(code) ? <Recorded id={code} /> : <Live code={code} />;
+}
+const Recorded = ({ id }: { id: RecordedId }) => <Page data={useRecordedShow(id)} />;
+const Live = ({ code }: { code: string }) => <Page data={useLiveShow(code)} />;
+
+function Page({ data }: { data: ShowData | null | undefined }) {
+  const title = data?.view.header?.title ?? data?.view.question;
+  useEffect(() => void (title && (document.title = `${title}. Object Lesson`)), [title]);
+  if (data === undefined) return <main className="page velvet" aria-busy="true"><p className="show-wait">Looking for your seats</p></main>;
+  if (data === null) return <Lost say="This show is not here any more. Photos and shows are deleted after a day." />;
+  const { status, problem, question } = data.view;
+  if (status === 'refused' || status === 'failed') return <NoShow say={problem?.say} refused={status === 'refused'} question={question} />;
+  return <Evening data={data} />;
+}
+
+function NoShow({ say, refused, question }: { say: string | undefined; refused: boolean; question: string }) {
+  const again = (words: string) => {
+    luggage.question = words;
+    go('/new');
+  };
+  return (
+    <main className="page velvet">
+      <header className="bar"><a className="logo" {...linkTo('/')}>Object Lesson</a></header>
+      <div className="wrap no-show">
+        <h1>{refused ? 'Not this one.' : 'No show tonight.'}</h1>
+        <p className="cray no-show-ask">{question}</p>
+        <p className="no-show-say">{say ?? 'The actors got lost on the way to the stage. Please ask again.'}</p>
+        <button className="btn" onClick={() => again(refused ? '' : question)}>{refused ? 'Ask something else' : 'Try it again'}</button>
+        <a className="btn plain" {...linkTo('/shows')}>Watch a recorded show</a>
+      </div>
+    </main>
+  );
+}

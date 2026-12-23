@@ -1,0 +1,14 @@
+.figure { overflow: visible }
+.figure-rim { filter: drop-shadow(0 8px 10px rgba(20, 0, 10, .45)) }
+.figure-sway { animation: sway 3.2s ease-in-out infinite alternate }
+@keyframes sway { from { rotate: -1.6deg; scale: 1 .985 } to { rotate: 1.6deg; scale: 1 1.015 } }
+.figure-look { animation: look 6.4s steps(1) infinite }
+@keyframes look { 0%, 100% { transform: translate(.05px, -.02px) } 22% { transform: translate(-.09px, .02px) } 40% { transform: translate(0, -.08px) } 63% { transform: translate(.1px, .03px) } 82% { transform: translate(0, .05px) } }
+.figure-blink { animation: figure-blink 4.7s infinite }
+@keyframes figure-blink { 0%, 95.8% { transform: translateY(-.7px) } 97%, 98.6% { transform: none } 100% { transform: translateY(-.7px) } }
+.figure-wave { animation: wave 1.1s ease-in-out infinite alternate }
+@keyframes wave { from { rotate: -7deg } to { rotate: 9deg } }
+.figure-hat { animation: hat .55s cubic-bezier(.3, 1.5, .5, 1) both }
+@keyframes hat { from { transform: translateY(-3.2px) rotate(-24deg) } }
+.figure-tear { animation: tear 1s linear infinite }
+@keyframes tear { to { transform: translateY(.5px); opacity: 0 } }

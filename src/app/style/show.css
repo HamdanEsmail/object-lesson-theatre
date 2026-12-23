@@ -1,0 +1,190 @@
+.show-wait { padding: 40vh 20px 0; text-align: center; font: 400 24px/1.2 var(--loud) }
+.evening { position: relative }
+.house { position: relative }
+.screen { position: relative; overflow: hidden; background: #1a0710 }
+.screen-canvas, .screen-canvas canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+.is-programme .screen { position: absolute; width: 320px; height: 180px; left: -9999px; visibility: hidden }
+
+/* ---------------------------------------------------------------- the dressing room */
+.is-dressing .screen { height: min(44svh, 104vw); min-height: 280px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), 88% calc(100% - 2px), 71% calc(100% - 11px), 54% calc(100% - 3px), 37% calc(100% - 10px), 19% calc(100% - 1px), 0 calc(100% - 8px)) }
+.over-table { position: absolute; left: 0; right: 0; top: 0; height: min(44svh, 104vw); min-height: 280px; pointer-events: none; overflow: hidden }
+.sleeping { width: 100%; height: 100%; object-fit: cover; animation: doze 2.6s ease-in-out infinite alternate }
+@keyframes doze { from { scale: 1.02 } to { scale: 1.08; filter: brightness(.86) } }
+.bubble {
+  position: absolute; width: max-content; max-width: min(270px, 74vw); padding: 11px 16px 9px; background: var(--cream); color: var(--plum); border-radius: 15px; font: 700 18px/1.18 var(--text);
+  box-shadow: 0 9px 16px rgba(20, 0, 10, .5); translate: var(--lean) -100%; animation: pop .3s both; text-wrap: balance; transition: left .15s linear, top .15s linear;
+}
+.bubble::after { content: ""; position: absolute; left: calc(-1 * var(--lean)); bottom: -13px; margin-left: -8px; border: solid transparent; border-width: 15px 14px 0 3px; border-top-color: var(--cream) }
+.bubble.under { translate: var(--lean) 0 }
+.bubble.under::after { bottom: auto; top: -13px; border-width: 0 14px 15px 3px; border-bottom-color: var(--cream) }
+.found { position: absolute; right: 8px; top: 8px; display: grid; justify-items: end }
+.found li { max-width: 170px; padding: 6px 10px 5px; margin-bottom: -6px; background: #fffef8; color: var(--teal); font: 700 14px/1.15 var(--text); border-radius: 3px; box-shadow: 0 5px 12px rgba(20, 0, 10, .45); animation: fly-in .8s cubic-bezier(.2, 1.1, .4, 1) both }
+.found li:nth-child(2) { animation-delay: .5s } .found li:nth-child(3) { animation-delay: 1s } .found li:nth-child(4) { animation-delay: 1.5s } .found li:nth-child(5) { animation-delay: 2s }
+.found li::before { content: ""; position: absolute; left: 50%; top: -4px; width: 11px; height: 11px; border-radius: 50%; background: #e0304a; box-shadow: 0 2px 3px rgba(0, 0, 0, .4) }
+.found span { display: block; font: 600 12px/1 var(--text); color: #7a5565 }
+@keyframes fly-in { from { translate: -70vw 60vh; rotate: -200deg; scale: 2 } }
+
+.behind { display: grid; gap: 26px; padding-top: 18px; padding-bottom: 20px }
+.behind h2 { font-size: 27px }
+.asked { color: #ffd9e4; font-size: 29px }
+.curtain-up { display: grid; gap: 16px; padding: 22px 20px 24px; border-radius: 18px; background: repeating-linear-gradient(90deg, #b01f3f 0 18px, #9a1836 18px 36px); box-shadow: 0 0 0 4px var(--sun), var(--lift); text-align: center; animation: pop .5s both }
+.curtain-up h1 { font: 400 34px/1.05 var(--show); color: var(--sun); text-shadow: 0 3px 0 #5a0a1e }
+.curtain-up i { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--plum); color: var(--sun); font: 400 18px/35px var(--loud); animation: pop .3s }
+.first-guess { display: grid; gap: 10px; animation: rise .5s both }
+.first-guess > p { color: var(--blush) }
+.first-guess > p:empty { display: none }
+
+.mirror-side { display: grid; gap: 12px; justify-items: center }
+.mirror-side h2 { justify-self: start }
+.mirror { position: relative; width: min(100%, 370px); aspect-ratio: 1 / .92; margin: 12px 0 0; padding: 0; border-radius: 34px; background: linear-gradient(#a4511a, #7a3410); box-shadow: 0 0 0 4px #ffc95c, 0 0 0 8px #fffaf0, 0 0 60px rgba(255, 176, 74, .45); overflow: visible }
+.mirror-glass { position: absolute; inset: 34px; border-radius: 22px; background: linear-gradient(115deg, #cfe3d6 0 22%, #e8f1e6 22.5% 33%, #b9d4c8 33.5% 70%, #cfe3d6 70.5%); box-shadow: inset 0 0 26px rgba(40, 20, 10, .5) }
+.mirror .figure { position: absolute; left: 10%; top: 2%; width: 80%; height: 80%; animation: pop .35s both }
+.mirror-say { position: absolute; left: 50%; bottom: -8px; translate: -50% 0; width: max-content; max-width: 96%; padding: 11px 18px 9px; border-radius: 14px; background: var(--cream); color: var(--plum); font: 700 18px/1.15 var(--text); box-shadow: 0 9px 16px rgba(20, 0, 10, .5); text-wrap: balance }
+.mirror-say::before { content: ""; position: absolute; left: 50%; top: -14px; margin-left: -12px; border: solid transparent; border-width: 0 12px 16px; border-bottom-color: var(--cream) }
+.bulbs { position: absolute; inset: 16px }
+.bulbs i { position: absolute; width: 23px; height: 23px; margin: -11.5px; border-radius: 50%; background: radial-gradient(circle, #fff 0 32%, #ffe2a0 60%, #ffb347); box-shadow: 0 0 15px 5px rgba(255, 190, 90, .75); animation: bulb 1.92s infinite }
+@keyframes bulb { 0%, 80%, 100% { opacity: .86 } 40% { opacity: 1; scale: 1.12 } }
+.mirror-name { margin-top: 6px; text-align: center; color: var(--blush) }
+.mirror-name b { display: block; font: 400 25px/1.1 var(--show); color: var(--sun) }
+.mirror-paper { text-align: center; color: var(--blush); font-size: 16px }
+
+.call-sheet { border-top: 2px dashed rgba(255, 217, 228, .35); padding-top: 18px }
+.call-sheet h2 { font-size: 21px; margin-bottom: 10px }
+.call-sheet ol { display: grid; gap: 7px }
+.call-sheet li { display: grid; grid-template-columns: 1fr auto; gap: 14px; color: var(--blush); font: 600 16px/1.3 var(--text); animation: rise .35s both }
+.call-sheet small { display: inline-block; padding: 1px 7px 0; border-radius: 6px; background: rgba(255, 223, 231, .16); font-size: 13px; color: #ffe9ef }
+.call-sheet b { font: 400 16px/1.3 var(--loud); color: #fff; font-variant-numeric: tabular-nums }
+.call-sheet .now, .call-sheet .now b { color: #ffe14d }
+
+/* ---------------------------------------------------------------- the film */
+.is-film { position: fixed; inset: 0; z-index: 10; padding: 0; background: #12040b; overflow: auto }
+.is-film .house, .is-film .screen { height: 100%; background: none }
+.is-film .screen-canvas { cursor: pointer }
+.film-button { position: absolute; z-index: 3; right: calc(12px + env(safe-area-inset-right)); top: calc(12px + env(safe-area-inset-top)); width: 46px; height: 46px; padding: 11px; border-radius: 50%; background: rgba(20, 32, 46, .72); color: #fff }
+.film-button.big { inset: 0; margin: auto; width: 108px; height: 108px; padding: 27px; background: var(--sun); color: var(--plum); box-shadow: 0 0 0 5px #fffdf6, var(--lift) }
+.film-late { position: absolute; z-index: 2; left: 50%; top: 40%; translate: -50% -50%; width: max-content; max-width: 84%; padding: 12px 20px 10px; border-radius: 14px; background: var(--cream); color: var(--plum); font: 700 19px/1.2 var(--text); text-align: center; box-shadow: var(--lift); rotate: -2deg; animation: pop .4s 1.2s both }
+.caption { position: absolute; z-index: 2; left: 14px; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); pointer-events: none; text-align: center; font: 800 clamp(20px, 2.7vw, 40px)/1.14 var(--text); color: #ffd9a8; -webkit-text-stroke: 8px rgba(6, 8, 24, .92); paint-order: stroke fill; text-wrap: balance }
+.turn { display: none }
+
+@media (max-aspect-ratio: 1/1) {
+  .is-film .screen-canvas { inset: 0 0 auto; height: min(66svh, 133vw); margin-top: calc((100svh - min(66svh, 133vw)) * .16) }
+  .caption { bottom: auto; top: calc(min(66svh, 133vw) + (100svh - min(66svh, 133vw)) * .16 + 20px); font-size: clamp(22px, 6.2vw, 34px); line-height: 1.2; -webkit-text-stroke: 0; color: #ffe3c2 }
+  .turn { display: block; position: absolute; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom)); text-align: center; color: #d9a9b8; font-weight: 700; animation: turn 7s 1s both }
+}
+@keyframes turn { from, to { opacity: 0 } 12%, 85% { opacity: 1 } }
+
+/* ---------------------------------------------------------------- the guess */
+.guess { position: absolute; inset: 0; z-index: 4; pointer-events: none }
+.guess > * { pointer-events: auto }
+.guess-ask { position: absolute; left: 74px; right: 74px; top: 12px; text-align: center; font: 400 clamp(30px, 4.6vw, 64px)/1 var(--show); color: var(--sun); -webkit-text-stroke: 9px #5a0a1e; paint-order: stroke fill; pointer-events: none; animation: pop .5s both }
+.ring { position: absolute; left: 22px; top: 14px; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--sun) calc(var(--left) * 100%), rgba(20, 32, 46, .55) 0) }
+.ring span { width: 44px; height: 44px; border-radius: 50%; background: var(--night); color: #fff; font: 400 24px/45px var(--loud); text-align: center }
+.guess-picks { position: absolute; left: 22px; right: 22px; bottom: 84px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: end }
+.guess-picks .pick { box-shadow: 0 8px 18px rgba(10, 14, 30, .45); font-size: 18px }
+.guess-picks .pick[aria-pressed=true] { box-shadow: 0 0 0 4px #fffdf6, 0 8px 18px rgba(10, 14, 30, .45) }
+.guess-names { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin-bottom: 14px }
+.guess-names .tag { animation: pop .35s both }
+.guess-go { position: absolute; right: 22px; bottom: 16px; width: auto; min-height: 52px; font-size: 20px; border-radius: 15px }
+.guess-side { position: absolute; left: 22px; bottom: 16px; right: 300px; display: flex; align-items: center; gap: 26px }
+.guess-side form { display: flex; align-items: center; gap: 12px }
+.guess-side label { white-space: nowrap; font: 400 18px/1 var(--loud); -webkit-text-stroke: 5px rgba(6, 8, 24, .8); paint-order: stroke fill }
+.guess-side .field { width: 170px }
+.guess-side .btn { min-height: 46px; white-space: nowrap }
+.guess-qr { position: absolute; left: 0; bottom: calc(100% + 190px); display: none }
+.guess-qr .qr { width: 120px }
+.guess-qr p { display: grid; line-height: 1.2 }
+.guess-qr b { font: 400 18px/1.2 var(--loud) }
+.guess-qr span { font-size: 15px; color: var(--blush); word-break: break-all }
+
+@media (min-aspect-ratio: 1/1) and (min-width: 900px) {
+  .guess-qr { display: grid; justify-items: center; gap: 8px; position: fixed; left: auto; right: 26px; top: 26px; bottom: auto; width: 176px; padding: 14px 14px 12px; border-radius: 16px; background: var(--cream); color: var(--plum); box-shadow: var(--lift); text-align: center }
+  .guess-qr .qr { width: 148px } .guess-qr span { color: #6d3b52 }
+  .guess-ask { left: 220px; right: 220px; top: 26px }
+  .ring { left: 34px; top: 30px; width: 104px; height: 104px } .ring span { width: 80px; height: 80px; font-size: 42px; line-height: 82px }
+  .guess-picks { left: 34px; right: 34px; bottom: 104px } .guess-picks .pick { font-size: 22px; min-height: 66px }
+  .guess-side { left: 34px; bottom: 26px } .guess-go { right: 34px; bottom: 24px; min-height: 58px }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 480px) {
+  .guess-picks { bottom: 74px }
+  .guess-qr { display: grid; justify-items: center; position: fixed; left: auto; right: 14px; top: 10px; bottom: auto }
+  .guess-qr .qr { width: 84px } .guess-qr p { display: none }
+}
+@media (max-aspect-ratio: 1/1) {
+  .is-guess .screen { height: auto; min-height: 100%; overflow: visible; padding-bottom: calc(22px + env(safe-area-inset-bottom)) }
+  .is-guess .screen-canvas { position: relative; margin-top: 0; height: min(52svh, 112vw) }
+  .guess { position: relative; inset: auto; display: grid; gap: 16px; padding: 0 var(--edge) }
+  .guess-ask { position: relative; inset: auto; margin-top: -26px; font-size: 36px }
+  .ring { position: fixed; left: 14px; top: calc(14px + env(safe-area-inset-top)); width: 74px; height: 74px } .ring span { width: 57px; height: 57px; font-size: 30px; line-height: 58px }
+  .guess-picks, .guess-side, .guess-go { position: static }
+  .guess-picks { grid-template-columns: 1fr; gap: 11px } .guess-picks > div { position: relative }
+  .guess-names { position: absolute; right: 6px; top: -12px; margin: 0; z-index: 1; pointer-events: none; gap: 7px } .guess-names .tag { font-size: 15px; padding: 5px 9px 4px }
+  .guess-side { display: grid; gap: 18px; order: 3 } .guess-side form { flex-wrap: wrap } .guess-side .field { flex: 1; width: auto; min-width: 130px }
+  .guess-side label { -webkit-text-stroke: 0 }
+  .guess-go { width: 100%; order: 2 }
+  .guess-qr { position: static; display: flex; align-items: center; gap: 16px; padding-top: 16px; border-top: 2px dashed rgba(255, 217, 228, .35) }
+  .guess-qr .qr { flex: none; width: 112px }
+}
+
+/* ---------------------------------------------------------------- the programme */
+.programme { display: grid; gap: 28px; max-width: 620px; margin: 0 auto; padding: 0 16px }
+.sheet { overflow: hidden; border-radius: 12px; animation: rise .6s both }
+.sheet-poster { position: relative; background: radial-gradient(90% 120% at 50% 20%, #c2355f, #5a0f2e 75%); min-height: 230px }
+.sheet-poster img { width: 100%; height: min(64vw, 400px); object-fit: cover; object-position: 50% 40% }
+.sheet-poster.drawn { display: flex; align-items: end; justify-content: center; gap: 2%; padding: 34px 12px 84px }
+.sheet-poster .figure { flex: 1 1 0; min-width: 0; max-height: 210px }
+.sheet-poster h1 { position: absolute; left: 14px; right: 14px; bottom: 10px; text-align: center; font: 400 clamp(32px, 9vw, 46px)/1 var(--show); color: var(--sun); -webkit-text-stroke: 9px #5a0a1e; paint-order: stroke fill }
+.sheet-text { display: grid; gap: 14px; padding: 16px 18px 22px }
+.sheet-cast { color: #6d3b52; font: 600 15.5px/1.3 var(--text) }
+.sheet-text h2.cray { font: 400 27px/1.05 var(--hand); margin-bottom: -4px }
+.sheet-answer { font: 700 19px/1.32 var(--text) }
+.sheet-hint { padding: 12px 14px; border-radius: 10px; background: #e4eee8; color: #1d3a3f; font-weight: 700 }
+.quotes { display: grid; gap: 10px }
+.quotes figure { background: var(--sand); border-radius: 10px; padding: 11px 13px 9px; font: 600 16px/1.32 var(--text) }
+.quotes figcaption { margin-top: 4px; color: var(--teal); font: 700 15px/1.2 var(--text) }
+.quotes a { text-underline-offset: 3px }
+.quotes .more { justify-self: start; padding: 6px 0; color: var(--teal); font-weight: 700; text-decoration: underline; text-underline-offset: 3px }
+.sheet-doubt { font: 600 16px/1.35 var(--text) }
+.sheet-doubt b { color: var(--berry); font-weight: 800 }
+.score { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px }
+.score p { padding: 10px 12px 8px; border-radius: 10px; background: #e4eee8; color: #1d3a3f; text-align: center; font: 600 15.5px/1.2 var(--text) }
+.score b { display: block; font: 400 29px/1.05 var(--loud) }
+.score .sun { background: var(--sun); color: var(--plum) }
+.score .why { grid-column: 1 / -1; background: none; color: var(--plum); padding: 0; text-align: left; font-size: 16px; line-height: 1.35 }
+.score .why b { font-size: 19px; color: var(--berry) }
+.aside { display: grid; gap: 28px }
+.explain { display: grid; gap: 10px; padding: 0 4px }
+.explain ol { display: grid; gap: 10px }
+.explain p { color: var(--blush) }
+.explain .wrong { animation: shake .3s 2 }
+@keyframes shake { 25% { translate: -7px } 75% { translate: 7px } }
+.try-it { padding: 16px 18px; background: #bfe8b4; rotate: -1deg }
+.try-it h2 { font-size: 23px; margin-bottom: 5px }
+.doors { display: grid; gap: 18px }
+.doors > div:first-of-type { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 14px }
+.doors .plain { font-size: 18px; padding: 6px 10px }
+.doors-links { display: flex; flex-wrap: wrap; gap: 2px 24px; justify-content: center }
+.made-in { text-align: center; color: var(--blush); font-size: 15px }
+
+.no-show { display: grid; gap: 20px; padding-top: 40px }
+.no-show h1 { font: 400 46px/1 var(--show); color: var(--sun) }
+.no-show-ask { color: #ffd9e4 }
+.no-show-say { font-size: 20px; font-weight: 700 }
+.read { display: grid; gap: 18px; padding-top: 10px }
+.read h1 { font: 400 40px/1.05 var(--show); color: var(--sun) }
+.read .paper { padding: 16px 18px; display: grid; gap: 10px }
+.read .paper b { color: var(--berry) }
+.read section:not(.paper) { display: grid; gap: 10px }
+
+@media (min-width: 900px) {
+  .is-dressing .house { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(400px, 1fr); max-width: 1500px; margin: 0 auto; padding: 0 var(--edge); gap: 0 44px; align-items: start }
+  .is-dressing .screen, .is-dressing .over-table { height: calc(100svh - 120px); min-height: 440px; clip-path: none; border-radius: 14px }
+  .is-dressing .screen { grid-column: 1; grid-row: 1; position: sticky; top: 24px }
+  .is-dressing .over-table { position: sticky; top: 24px; grid-column: 1; grid-row: 1 }
+  .behind { grid-column: 2; padding: 0; max-width: none }
+  .bubble { font-size: 23px; max-width: 340px; padding: 14px 20px 11px }
+  .found li { font-size: 17px; max-width: 220px; padding: 9px 14px 7px }
+  .programme { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); max-width: 1200px; gap: 44px; padding: 4px var(--edge) 20px; align-items: start }
+  .sheet-poster img { height: 340px } .sheet-poster .figure { max-height: 270px }
+  .sheet-poster h1 { font-size: 54px }
+  .sheet-text { padding: 22px 30px 28px }
+}

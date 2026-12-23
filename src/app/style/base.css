@@ -1,0 +1,105 @@
+@font-face { font-family: "Shrikhand"; src: url(../fonts/shrikhand.woff2) format("woff2"); font-display: swap }
+@font-face { font-family: "Lilita One"; src: url(../fonts/lilita-one.woff2) format("woff2"); font-display: swap }
+@font-face { font-family: "Gochi Hand"; src: url(../fonts/gochi-hand-latin-400-normal.woff2) format("woff2"); font-display: swap }
+@font-face { font-family: "Baloo 2"; font-weight: 600; src: url(../fonts/baloo-2-latin-600-normal.woff2) format("woff2"); font-display: swap }
+@font-face { font-family: "Baloo 2"; font-weight: 700; src: url(../fonts/baloo-2-latin-700-normal.woff2) format("woff2"); font-display: swap }
+@font-face { font-family: "Baloo 2"; font-weight: 800; src: url(../fonts/baloo-2-latin-800-normal.woff2) format("woff2"); font-display: swap }
+
+:root {
+  --plum: #43102a;
+  --berry: #8f1747;
+  --cream: #fffaf0;
+  --sand: #f4e3cd;
+  --sun: #ffd23f;
+  --teal: #0f5c66;
+  --night: #14202e;
+  --blush: #ffdfe7;
+  --pencil: #2f55c8;
+  --text: "Baloo 2", system-ui, sans-serif;
+  --loud: "Lilita One", "Baloo 2", system-ui, sans-serif;
+  --show: "Shrikhand", "Lilita One", Georgia, serif;
+  --hand: "Gochi Hand", "Comic Sans MS", cursive;
+  --lift: 0 14px 30px rgba(20, 0, 10, .4);
+  --edge: max(20px, env(safe-area-inset-left));
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0 }
+html { background: #2a0715; -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
+body {
+  min-height: 100svh; color: #fff3e2; font: 600 17px/1.35 var(--text); overflow-wrap: break-word;
+  background: #2a0715; -webkit-tap-highlight-color: transparent;
+}
+img, svg, canvas, video { display: block; max-width: 100% }
+button, input, textarea { font: inherit; color: inherit; border: 0; background: none; border-radius: 0 }
+button, label[for], summary { cursor: pointer }
+ul, ol { list-style: none }
+a { color: inherit }
+h1, h2, h3 { font: 400 30px/1.08 var(--loud); letter-spacing: .2px; text-wrap: balance }
+h1:focus, h2:focus, main:focus { outline: none }
+:focus-visible { outline: 4px solid #7fe3f0; outline-offset: 3px; border-radius: 12px }
+
+.velvet { background: radial-gradient(130% 760px at 50% 0, #8a1d42 0, #4c0e28 58%, #2a0715 100%) #2a0715 }
+.page { min-height: 100svh; padding-bottom: calc(28px + env(safe-area-inset-bottom)) }
+.wrap { width: 100%; max-width: 620px; margin: 0 auto; padding: 0 var(--edge) }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+
+.logo { font: 400 25px/1 var(--show); color: #ffd9e4; text-decoration: none; white-space: nowrap }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px var(--edge) 14px }
+
+.btn {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 62px; padding: 8px 24px;
+  border-radius: 18px; background: var(--sun); color: var(--plum); font: 400 22px/1.1 var(--loud); letter-spacing: .2px; text-align: center;
+  text-decoration: none; box-shadow: 0 0 0 4px #fffdf6, 0 12px 24px 2px rgba(20, 0, 10, .45); transition: transform .12s, background .12s; user-select: none;
+}
+.btn:hover { background: #ffdc66 }
+.btn:active { transform: translateY(3px) scale(.985) }
+.btn:disabled, .btn[aria-disabled=true] { background: #d9b9a6; color: #5b2f3f; cursor: default }
+.btn.plain { background: var(--cream); box-shadow: 0 12px 24px rgba(20, 0, 10, .45) }
+.btn.small { min-height: 48px; font-size: 18px; border-radius: 14px; padding: 6px 18px; width: auto }
+.btn input[type=file] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; font-size: 0 }
+.btn:has(input:focus-visible) { outline: 4px solid #7fe3f0; outline-offset: 7px }
+
+.lk {
+  display: inline-block; padding: 8px 0; font: 700 16px/1.3 var(--text); color: #ffe3ea; text-decoration: underline;
+  text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-color: #d9849d;
+}
+.lk:hover { text-decoration-color: currentColor }
+
+.paper { background: var(--cream); color: var(--plum); border-radius: 16px; box-shadow: var(--lift) }
+.cray { font: 400 31px/1.06 var(--hand); color: var(--pencil) }
+
+/* One of three answers. */
+.pick {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 8px 14px 8px 8px; text-align: left;
+  background: var(--cream); color: var(--plum); border-radius: 14px; font: 700 17px/1.15 var(--text); transition: transform .12s;
+}
+.pick > b { flex: none; width: 38px; height: 38px; border-radius: 11px; background: var(--night); color: #ffe14d; font: 400 22px/39px var(--loud); text-align: center }
+.pick > span { flex: 1 }
+button.pick:hover { background: #fff }
+button.pick:active { transform: scale(.98) }
+.pick[aria-pressed=true], .pick.on { background: var(--sun); box-shadow: 0 0 0 3px #fffdf6 }
+
+/* A name on a strip of paper. */
+.tag { display: inline-block; padding: 7px 12px 6px; border-radius: 9px; background: #ffe27a; color: #2a1020; font: 400 18px/1 var(--loud); box-shadow: 0 0 0 3px #fffdf6, 0 7px 14px rgba(10, 14, 30, .4); rotate: -2deg }
+.tag:nth-of-type(4n + 1) { background: #ffb1c8; rotate: 3deg }
+.tag:nth-of-type(4n + 2) { background: #a8dff0 }
+.tag:nth-of-type(4n + 3) { background: #bfe8b4; rotate: 2deg }
+
+.field { width: 100%; min-height: 52px; padding: 10px 16px; border-radius: 14px; background: var(--cream); color: var(--plum); font: 700 18px/1.2 var(--text) }
+.field::placeholder { color: #8b6474; opacity: 1 }
+
+/* A sentence when something did not work, always with a next step. */
+.oops { display: grid; gap: 12px; padding: 16px 18px; background: var(--cream); color: var(--plum); border-radius: 16px; box-shadow: 0 0 0 4px #f0566f, var(--lift); font-weight: 700 }
+.oops .btn { box-shadow: 0 0 0 3px #fffdf6, 0 6px 14px rgba(20, 0, 10, .25) }
+
+.offline { position: fixed; z-index: 50; left: 50%; top: calc(10px + env(safe-area-inset-top)); translate: -50% 0; padding: 9px 16px 7px; border-radius: 12px; background: var(--night); color: #fff; font-weight: 700; box-shadow: 0 0 0 3px #fffdf6, var(--lift); white-space: nowrap }
+
+@keyframes pop { from { scale: .6; opacity: 0 } 60% { scale: 1.06; opacity: 1 } }
+@keyframes rise { from { translate: 0 18px; opacity: 0 } }
+@media (min-width: 900px) {
+  :root { --edge: 44px }
+  .logo { font-size: 34px }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important }
+}

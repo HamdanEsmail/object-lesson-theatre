@@ -1,0 +1,81 @@
+import { ConvexProvider, useConvexConnectionState } from 'convex/react';
+import { Component, type ReactNode, Suspense, lazy, useEffect, useState } from 'react';
+import { backend } from './backend';
+import { report } from './errors';
+import { FrontPage } from './pages/FrontPage';
+import { linkTo, usePath } from './route';
+
+const NewPage = lazy(() => import('./pages/NewPage'));
+const ShowPage = lazy(() => import('./show/ShowPage'));
+const VotePage = lazy(() => import('./pages/VotePage'));
+const ShowsPage = lazy(() => import('./pages/ShowsPage'));
+const HowPage = lazy(() => import('./pages/HowPage'));
+
+export function App() {
+  const path = usePath();
+  return (
+    <ConvexProvider client={backend}>
+      <Net key={path}>
+        <Suspense fallback={<div className="page velvet" aria-busy="true" />}>{pageAt(path)}</Suspense>
+      </Net>
+      <Offline />
+    </ConvexProvider>
+  );
+}
+
+function pageAt(path: string): ReactNode {
+  const [first = '', code = ''] = path.split('/').filter(Boolean);
+  if (!first) return <FrontPage />;
+  if (first === 'new') return <NewPage />;
+  if (first === 's' && code) return <ShowPage key={code} code={code} />;
+  if (first === 'v' && code) return <VotePage code={code} />;
+  if (first === 'shows') return <ShowsPage />;
+  if (first === 'how') return <HowPage />;
+  return <Lost say="There is no stage at this address." />;
+}
+
+export function Lost({ say }: { say: string }) {
+  return (
+    <main className="page velvet">
+      <header className="bar"><a className="logo" {...linkTo('/')}>Object Lesson</a></header>
+      <div className="wrap" style={{ display: 'grid', gap: 22, paddingTop: 60 }}>
+        <h1>{say}</h1>
+        <p>The things on your table are still waiting for a question.</p>
+        <a className="btn" {...linkTo('/')}>Go to the front door</a>
+      </div>
+    </main>
+  );
+}
+
+/** Says so when the line is gone for longer than a moment. What is already here goes on playing. */
+function Offline() {
+  const { isWebSocketConnected, hasEverConnected } = useConvexConnectionState();
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    if (isWebSocketConnected) return setLong(false);
+    const timer = setTimeout(() => setLong(true), hasEverConnected ? 4000 : 9000);
+    return () => clearTimeout(timer);
+  }, [isWebSocketConnected, hasEverConnected]);
+  return <div role="status">{long && <div className="offline">No connection. I keep trying.</div>}</div>;
+}
+
+/** Catches what breaks while a page is drawn, so that nobody ever sees an empty screen. */
+class Net extends Component<{ children: ReactNode }, { broken: boolean }> {
+  override state = { broken: false };
+  static getDerivedStateFromError = () => ({ broken: true });
+  override componentDidCatch(error: unknown) {
+    report(error);
+  }
+  override render() {
+    if (!this.state.broken) return this.props.children;
+    return (
+      <main className="page velvet">
+        <div className="wrap" style={{ display: 'grid', gap: 22, paddingTop: 90 }}>
+          <h1>Something fell off the stage.</h1>
+          <p>It was our mistake, not yours. Loading the page again usually helps.</p>
+          <button className="btn" onClick={() => location.reload()}>Load it again</button>
+        </div>
+      </main>
+    );
+  }
+}

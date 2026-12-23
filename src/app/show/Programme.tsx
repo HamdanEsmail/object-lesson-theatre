@@ -1,0 +1,121 @@
+import type { Board, Programme as Facts } from '@shared/types';
+import { useState } from 'react';
+import { memo } from '../backend';
+import { report } from '../errors';
+import { Figure } from '../figure/Figure';
+import { go, linkTo } from '../route';
+import { luggage } from '../table';
+import type { ShowData } from './data';
+import { Explain } from './Explain';
+import { type Poster } from './poster';
+import { sharePoster } from './share';
+
+/** What stays when the curtain has fallen: the true answer, where it comes from, and who knew it. */
+export function Programme({ data, poster, again }: { data: ShowData; poster: Poster | null; again(): void }) {
+  const { view, board, vote, recorded } = data;
+  const { programme: p, header, photo } = view;
+  if (!p) return (
+    <div className="wrap no-show">
+      <h1>{view.yours ? 'Printing the programme' : 'That was the film.'}</h1>
+      {!view.yours && <p>The programme comes as soon as the phone that asked has seen the end.</p>}
+      <button className="btn" onClick={again}>Play it again</button>
+    </div>
+  );
+  const cast = header?.cast.flatMap((r) => photo.things.filter((t) => t.id === r.body).map((thing) => ({ role: r, thing }))) ?? [];
+  const next = (kind: 'same' | 'new') => {
+    Object.assign(luggage, { ours: view.photo.id.startsWith('table:'), question: kind === 'same' ? view.question : '' });
+    if (kind === 'same') memo.set('kind', view.kind === 'soap' ? 'detective' : 'soap');
+    go('/new');
+  };
+  return (
+    <div className="programme">
+      <article className="paper sheet">
+        <div className={`sheet-poster ${poster ? '' : 'drawn'}`}>
+          {poster ? <img src={poster.url} alt="A picture from the film" /> : photo.photoUrl && cast.slice(0, 3).map(({ role, thing }, i) => (
+            <Figure key={role.id} thing={thing} photo={{ url: photo.photoUrl!, width: photo.width, height: photo.height }} wears={role.wears} mood={(['proud', 'happy', 'sly'] as const)[i]!} late={i} />
+          ))}
+          {header && <h1>{header.title}</h1>}
+        </div>
+        <div className="sheet-text">
+          {cast.length > 0 && <p className="sheet-cast">Played by {listOf(cast.map(({ thing }) => `your ${thing.name}`))}</p>}
+          <h2 className="cray">{view.question}</h2>
+          <p className="sheet-answer">{p.answer}</p>
+          {view.hint && <p className="sheet-hint">{view.hint}</p>}
+          <Sources programme={p} />
+          {p.doubt && <p className="sheet-doubt"><b>Still argued about:</b> {p.doubt}</p>}
+          {p.right >= 0 && board && <Score board={board} programme={p} />}
+        </div>
+      </article>
+      <div className="aside">
+        {p.steps.length > 1 && <Explain steps={p.steps} known={(yes) => p.right >= 0 && yes && void vote(0, memo.get('name') ?? '', 'after', p.right)} />}
+        {p.tryIt && <section className="try-it paper"><h2>Try it at the table</h2><p>{p.tryIt}</p></section>}
+        <section className="doors">
+          <button className="btn" onClick={() => next('new')}>Ask the next one</button>
+          <div>
+            <Keep data={data} />
+            <button className="btn plain" onClick={() => void sharePoster(poster, header?.title ?? 'Object Lesson', view.question).catch(report)}>Share the poster</button>
+          </div>
+          <div className="doors-links">
+            <button className="lk" onClick={again}>Play it again</button>
+            <button className="lk" onClick={() => next('same')}>Same question as a {view.kind === 'soap' ? 'detective case' : 'soap opera'}</button>
+            <a className="lk" {...linkTo('/shows')}>Other shows</a>
+          </div>
+          {view.cost && !recorded && <p className="made-in">Made in {view.cost.seconds} seconds for {view.cost.cents} cents.</p>}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function Sources({ programme: { facts, sources } }: { programme: Facts }) {
+  const [all, setAll] = useState(false);
+  const solid = facts.filter((f) => sources[f.source]);
+  // One quote is enough to read; the rest is one tap away.
+  const order = [...solid].sort((a, b) => WEIGHT.indexOf(a.kind) - WEIGHT.indexOf(b.kind));
+  return (
+    <div className="quotes">
+      {(all ? order : order.slice(0, 1)).map((f) => {
+        const s = sources[f.source]!;
+        return (
+          <figure key={f.id}>
+            <blockquote>“{f.quote}”</blockquote>
+            <figcaption><a href={/^https?:/.test(s.url) ? s.url : undefined} target="_blank" rel="noreferrer noopener">{s.site}</a></figcaption>
+          </figure>
+        );
+      })}
+      {order.length > 1 && <button className="more" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Fewer quotes' : `${order.length - 1} more quotes, word for word`}</button>}
+    </div>
+  );
+}
+const WEIGHT = ['evidence', 'cause', 'step', 'number', 'myth', 'doubt'];
+
+function Score({ board, programme }: { board: Board; programme: Facts }) {
+  const count = (round: Board['votes'][number]['round']) => {
+    const all = board.votes.filter((v) => v.round === round);
+    return { right: all.filter((v) => v.choice === programme.right).length, all: all.length, names: all.filter((v) => v.choice === programme.right).map((v) => v.name) };
+  };
+  const before = count('before'), during = count('during'), after = count('after');
+  if (!before.all && !during.all) return null;
+  return (
+    <div className="score">
+      {before.all > 0 && <p><b>{before.right} of {before.all}</b>knew it before</p>}
+      {during.all > 0 && <p className="sun"><b>{during.right} of {during.all}</b>{during.right ? `guessed it: ${listOf([...new Set(during.names)].slice(0, 4))}` : 'guessed it'}</p>}
+      {after.right > 0 && <p className="sun"><b>{after.right}</b>can explain it now</p>}
+      <p className="why"><b>{board.choices[programme.right]?.text}</b>{programme.why[programme.right]}</p>
+    </div>
+  );
+}
+
+function Keep({ data }: { data: ShowData }) {
+  const [state, setState] = useState<'no' | 'yes' | 'failed'>('no');
+  if (data.recorded || !data.view.yours) return null;
+  const kept = data.view.keep || state === 'yes';
+  return (
+    <button className="btn plain" aria-disabled={kept} title="Photos and shows are deleted after 24 hours unless you keep them."
+      onClick={() => !kept && data.keep().then(() => setState('yes'), (e: unknown) => (report(e), setState('failed')))}>
+      {kept ? 'Kept for you' : state === 'failed' ? 'Try again' : 'Keep the film'}
+    </button>
+  );
+}
+
+const listOf = (all: string[]): string => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);

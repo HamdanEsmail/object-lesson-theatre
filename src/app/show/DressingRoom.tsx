@@ -1,0 +1,147 @@
+import { useEffect, useRef, useState } from 'react';
+import type { Theatre } from '../../stage/api';
+import { memo } from '../backend';
+import { desk } from '../desk';
+import { CallSheet } from './CallSheet';
+import { callSheet, placesIn } from './callsheet';
+import type { ShowData } from './data';
+import { type Remark, remarkAt, tickled } from './gossip';
+import { Mirror } from './Mirror';
+
+const SPEAK = 3400, BREATHE = 900, COUNT = 8;
+
+interface Props {
+  data: ShowData;
+  /** Once the table is laid. */
+  stage: Theatre | null;
+  ready: boolean;
+  touched: { thing: string } | null;
+  raise(): void;
+}
+
+/** A minute behind the stage. Everything the backend tells becomes something to look at. */
+export function DressingRoom({ data, stage, ready, touched, raise }: Props) {
+  const { view, recorded } = data;
+  const { photo } = view;
+  const steps = [...photo.steps, ...view.steps];
+  const places = placesIn(steps);
+  const left = useCountdown(ready && desk.state() === 'on' && !recorded);
+  useEffect(() => void (left === 0 && raise()), [left, raise]);
+
+  return (
+    <>
+      <div className="over-table">
+        {photo.status !== 'ready' && photo.photoUrl && <img className="sleeping" src={photo.photoUrl} alt="Your table, still asleep" />}
+        <Bubble view={view} stage={stage} touched={touched} />
+        <ul className="found" aria-label="Pages that were read">
+          {places.map((p, i) => <li key={p} style={{ rotate: `${[-5, 4, -2, 6, -4][i % 5]}deg` }}><span>We read</span>{p}</li>)}
+        </ul>
+      </div>
+      <div className="behind wrap">
+        <p className="cray asked">{view.question}</p>
+        {ready ? (
+          <section className="curtain-up" role="status">
+            <h1>{view.header?.title ?? 'Everybody is dressed.'}</h1>
+            <button className="btn" onClick={raise}>Raise the curtain{left !== null && left > 0 && <i key={left}>{left}</i>}</button>
+          </section>
+        ) : <h1 className="unseen">The dressing room</h1>}
+        {!recorded && <FirstGuess data={data} />}
+        <Mirror view={view} />
+        {!recorded && <CallSheet rows={callSheet(steps, view.last)} begun={steps.length > 0} />}
+      </div>
+    </>
+  );
+}
+
+function useCountdown(on: boolean): number | null {
+  const [left, setLeft] = useState<number | null>(null);
+  useEffect(() => {
+    if (!on) return setLeft(null);
+    setLeft(COUNT);
+    const timer = setInterval(() => setLeft((n) => Math.max(0, (n ?? COUNT) - 1)), 1000);
+    return () => clearInterval(timer);
+  }, [on]);
+  return left;
+}
+
+/** Wakes them one after the other, then lets them talk. The bubble follows the head of whoever speaks. */
+function Bubble({ view, stage, touched }: { view: ShowData['view']; stage: Theatre | null; touched: { thing: string } | null }) {
+  const [remark, setRemark] = useState<Remark | null>(null);
+  const [at, setAt] = useState<[number, number]>([0.5, 0.4]);
+  const now = useRef(view);
+  now.current = view;
+  const pokes = useRef(0), spoken = useRef(0), quietUntil = useRef(0);
+
+  useEffect(() => {
+    if (!stage) return;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const later = (ms: number, f: () => void) => void timers.push(setTimeout(f, ms));
+    const { things } = now.current.photo;
+    things.forEach((t, i) => later(500 + i * 650, () => stage.wake(t.id)));
+    const next = () => {
+      if (performance.now() < quietUntil.current) return later(500, next);
+      const r = remarkAt(spoken.current, now.current, now.current.photo.things);
+      if (!r) return later(2000, next);
+      spoken.current++;
+      stage.act(r.thing, r.mood, SPEAK / 1000);
+      const head = stage.where(r.thing);
+      stage.lookAt(head && spoken.current % 3 ? head : 'you');
+      setRemark(r);
+      later(SPEAK, () => (setRemark((old) => (old === r ? null : old)), later(BREATHE, next)));
+    };
+    later(1500 + Math.min(4, things.length) * 500, next);
+    return () => timers.forEach(clearTimeout);
+  }, [stage]);
+
+  useEffect(() => {
+    if (!stage || !touched) return;
+    const r = tickled(pokes.current++, touched.thing);
+    quietUntil.current = performance.now() + 2600;
+    stage.act(r.thing, r.mood, 2.4);
+    stage.lookAt('you');
+    setRemark(r);
+    const timer = setTimeout(() => setRemark((old) => (old === r ? null : old)), 2500);
+    return () => clearTimeout(timer);
+  }, [touched, stage]);
+
+  useEffect(() => {
+    if (!remark || !stage) return;
+    const follow = () => setAt((old) => stage.where(remark.thing) ?? old);
+    follow();
+    const timer = setInterval(follow, 120);
+    return () => clearInterval(timer);
+  }, [remark, stage]);
+
+  const name = remark && view.photo.things.find((t) => t.id === remark.thing)?.name;
+  const [x, y] = at, under = y < 0.42;
+  return (
+    <div className="talk" aria-live="polite">
+      {remark && (
+        <p key={remark.text} className={`bubble ${under ? 'under' : ''}`} style={{ left: `${x * 100}%`, top: `${(y + (under ? 0.11 : -0.1)) * 100}%`, '--lean': `${-12 - 76 * x}%` } as React.CSSProperties}>
+          <span className="unseen">The {name} says: </span>{remark.text}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** What does the visitor think before anybody has explained anything? */
+function FirstGuess({ data: { view, board, vote } }: { data: ShowData }) {
+  const [mine, setMine] = useState<number | null>(null);
+  if (!view.ask || view.choices.length < 2 || view.tone === 'gentle') return null;
+  const pick = (i: number) => {
+    setMine(i);
+    void vote(0, memo.get('name') ?? '', 'before', i);
+  };
+  const others = (board?.votes ?? []).filter((v) => v.round === 'before').length - (mine === null ? 0 : 1);
+  return (
+    <section className="first-guess">
+      <h2>While we dress: what do you think?</h2>
+      <p>{view.ask}</p>
+      {view.choices.map((c, i) => (
+        <button key={c.text} className="pick" aria-pressed={mine === i} onClick={() => pick(i)}><b>{i + 1}</b><span>{c.text}</span></button>
+      ))}
+      <p role="status">{mine !== null && `Good. Nobody tells you yet.${others > 0 ? ` ${others} more ${others === 1 ? 'guess' : 'guesses'} are in.` : ''}`}</p>
+    </section>
+  );
+}
