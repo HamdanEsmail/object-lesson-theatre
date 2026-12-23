@@ -76,8 +76,15 @@ const only = (process.env.ONLY ?? '').split(' ').filter(Boolean);
 const tables = JSON.parse(readFileSync('eval/tables.json', 'utf8')).filter((t) => !only.length || only.includes(t.id));
 const { snapshot } = JSON.parse(execFileSync('git', ['show', 'origin/notes/workshop:workshop.json'], { encoding: 'utf8' }));
 const results = [];
+/** Only this tool uses the label, and never two at a time, so whatever carries it is left over. */
+const tidy = async () => {
+  for (const w of await api.list(LABEL)) await api.remove(w.id);
+};
+// The account allows one cutter at a time (10 GiB in all), so one that was left behind would keep ours from starting.
+await tidy();
+let door;
 try {
-  const door = open(api, snapshot);
+  door = open(api, snapshot);
   door.catch(() => {}); // waited for below, after the first look
   let turn = Promise.resolve(); // the cutter takes one photo at a time
   const todo = [...tables];
@@ -106,7 +113,12 @@ try {
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
 } finally {
-  for (const w of await api.list(LABEL).catch(() => [])) await api.remove(w.id).catch(() => {});
+  // When every photo fails at once, the sandbox is still being made here, and would outlive a list asked for too early.
+  await door?.catch(() => {});
+  await tidy().catch((e) => {
+    console.log('the sandbox may still be there:', hide(e));
+    process.exitCode = 1;
+  });
   results.sort((a, b) => (a.id < b.id ? -1 : 1));
   const cents = Math.round((total.in * PRICE.in + total.out * PRICE.out) / 100) / 100;
   const clean = (r) => r.cut?.things.filter((t) => t.quality >= 0.5).length ?? 0;
