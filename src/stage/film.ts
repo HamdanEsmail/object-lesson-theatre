@@ -8,9 +8,8 @@ import { cutPicture, cutThing } from './cut';
 import { Front } from './hud';
 import { seedOf } from './math';
 import type { Film, SetId } from './pieces/api';
-import { placeholderPicture } from './placeholder/pictures';
+import { makeLabel, makeSprite, paperPicture } from './paper';
 import { placeholderRig } from './placeholder/rig';
-import { placeholderLabel, placeholderSprite } from './placeholder/sprite';
 import { Puppet } from './puppet/body';
 import { Petals } from './sets/burst';
 import type { StageSet } from './sets/kit';
@@ -37,10 +36,7 @@ export function produce(world: World, table: TablePhoto, o: { kind: FilmKind; he
   const things = new Map(table.things.map((t) => [t.id, t]));
   const hung = new Set<Object3D>();
 
-  const picture = (id: string): HTMLCanvasElement => {
-    const paper = papers.get(id);
-    return placeholderPicture(paper?.art ?? id, paper?.label ?? id);
-  };
+  const picture = (id: string): HTMLCanvasElement => paperPicture(id, papers.get(id));
 
   const actors = new Map<string, Puppet>();
   const asleep = new Map<string, Puppet>();
@@ -82,9 +78,9 @@ export function produce(world: World, table: TablePhoto, o: { kind: FilmKind; he
         art = body ? cutThing(table.photo, body, 360).front : picture(id);
         small.set(id, art);
       }
-      return placeholderSprite(art, { id, height });
+      return makeSprite(art, { id, height });
     },
-    label: (words) => placeholderLabel(papers.get(words)?.label ?? words),
+    label: (words) => makeLabel(papers.get(words)?.label ?? words),
     rig: () => placeholderRig,
     hang(thing) {
       hung.add(thing);
