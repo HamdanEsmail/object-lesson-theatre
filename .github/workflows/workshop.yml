@@ -1,0 +1,45 @@
+name: Build the workshop
+
+# Puts the cutter into a Daytona snapshot, tries it once and leaves the times on the branch notes/workshop.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - workshop/**
+      - '!workshop/README.md'
+      - '!workshop/tests/**'
+      - tools/snapshot.mjs
+      - .github/workflows/workshop.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daytona
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm install --prefix /tmp/sdk --no-audit --no-fund --silent @daytona/sdk@2.18.0
+      - run: node tools/snapshot.mjs
+        env:
+          SDK_DIR: /tmp/sdk
+          DAYTONA_API_KEY: ${{ secrets.DAYTONA_API_KEY }}
+      - name: Leave the times on their own branch
+        if: always()
+        run: |
+          mv workshop.json /tmp/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan notes/workshop
+          git rm -rfq --cached . && git clean -fdxq
+          mv /tmp/workshop.json .
+          git add workshop.json
+          git commit -qm "Times of the workshop"
+          git push -f origin notes/workshop
