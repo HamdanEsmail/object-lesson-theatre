@@ -118,4 +118,57 @@ narrator: Then this.
 * cross c2
 *! tick c3
 narrator: Done.` },
+  vein: { kind: 'soap', papers: 'PAPER: blood = blood | art=blood\nPAPER: oxygen = oxygen | art=oxygen', scene: `SCENE: inside | rig=flow | stuff=blood | tube=blood vessel | carry=oxygen | from=lungs | to=muscle
+narrator: Blood picks up oxygen.
+* load
+* run fast
+*! narrow nearly
+narrator: The vessel gets tight.
+* unload` },
+  pipe: { kind: 'detective', papers: 'PAPER: water = water | art=drop\nPAPER: hair = hair | art=hair', scene: `SCENE: inside | rig=flow | stuff=water | tube=drain pipe | gate=valve
+narrator: Water runs.
+* close
+* open
+*! block hair
+narrator: Now it waits.
+* leak
+* clear
+* drain` },
+  skin: { kind: 'detective', papers: 'PAPER: water = water | art=drop', scene: `SCENE: inside | rig=layers | l1=skin | l2=blood vessels | l3=fat | through=water
+narrator: The skin sits on a cushion.
+* pass down l1
+* point l2
+* shrink l2
+* pull l3
+*! fold l1
+narrator: Now it has nowhere to go but folds.
+* smooth l1` },
+  lake: { kind: 'soap', papers: 'PAPER: sun = sunlight | art=sun', scene: `SCENE: inside | rig=layers | l1=air | l2=ice | l3=water | l4=mud | through=sun
+narrator: A lake in winter.
+* cool l1
+* bounce l2
+* crack l2
+* slide l4 right
+* heat l3
+*! melt l2
+* pass down
+narrator: Spring.` },
+  sky: { kind: 'detective', papers: 'PAPER: sun = sun | art=sun\nPAPER: eye = your eye | art=eye\nPAPER: air = air | art=molecule', scene: `SCENE: inside | rig=wave | kind=light | from=sun | to=eye | through=air | stuff=air
+narrator: White light comes in.
+* send
+* split
+* send
+*! scatter blue
+* pass red
+narrator: Blue flies everywhere.
+* arrive` },
+  echo: { kind: 'soap', papers: 'PAPER: mouth = you | art=person\nPAPER: ear = your ear | art=ear', scene: `SCENE: inside | rig=wave | kind=sound | from=mouth | to=ear | through=tiled wall
+narrator: You sing.
+* send
+* loud
+*! bounce
+* arrive
+narrator: It comes back.
+* short
+* soak` },
 };

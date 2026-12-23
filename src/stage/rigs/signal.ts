@@ -198,7 +198,7 @@ export const signal: MakeRig = (ctx) => {
         s.halo.material.opacity = 0.6 * lit * (0.9 + 0.1 * Math.sin(u * 5 + i));
         const a = s.art, fit = (R * 1.42) / Math.max(a.w, a.h);
         a.set({ x: 0, y: (-a.h * fit) / 2, z: 0.1, k: fit * size ** 0.4, tint: dark > 0.02 ? '#1c1c44' : warm ? '#ff5a26' : '#ffffff', tintK: dark > 0.02 ? 0.72 * dark : warm ? 0.3 * lit : 0, glow: 0.22 * lit, squash: 0.35 * (1 - size) + 0.12 * bump, bend: 0.12 * shake }, u);
-        s.label.set({ x: s.x, y: s.y - R * (0.35 + 0.65 * size) - 0.26, z: 0.5, k: arrive * (n > 4 && !upright ? 0.85 : 1), lit: lit * 0.7 });
+        s.label.set({ x: s.x + (upright ? Math.sign(s.x) * 0.34 : 0), y: s.y - R * (0.35 + 0.65 * size) - 0.26, z: 0.5, k: arrive * (n > 4 && !upright ? 0.85 : 1), lit: lit * 0.7 });
       });
       const cam = eye.at(u);
       if (line) {
