@@ -1,0 +1,95 @@
+import { v } from 'convex/values';
+import {
+  type Gate, type Page, type RawPage, checkQuotes, enoughPages, gateAsk, grumbleAsk, isSolid, pickPages, searchFor, sheetAsk,
+  shuffleChoices,
+} from '../../writer';
+import type { Sheet } from '../../shared/types';
+import { internal } from '../_generated/api';
+import { internalAction } from '../_generated/server';
+import { expected } from '../lib/money';
+import { messageOf, report } from '../lib/report';
+import { Closed, Log } from '../lib/steps';
+import { type Crew, crewFor } from '../partners';
+
+const NO_SOURCES = 'I read what I could find and did not trust it enough for a play. Try to ask it in another way.';
+const CLOSED = 'The money for new shows is used up. The recorded shows still play.';
+const LOST = 'Something went wrong behind the curtain. Please ask again.';
+
+/** From the question to the answer sheet. The photo is not needed for that. */
+export const prepare = internalAction({
+  args: { show: v.id('shows') },
+  handler: async (ctx, { show }): Promise<void> => {
+    const row = await ctx.runQuery(internal.shows.row, { show });
+    if (!row) return;
+    const log = new Log(ctx, { show });
+    const crew = crewFor(ctx, row.kind);
+    try {
+      const gate = await log.run({ key: 'gate', label: 'Listening to the question', partner: 'Claude', reserve: expected('gate') }, () => crew.ask(gateAsk(row.asked)));
+      if (gate.verdict === 'no') {
+        return void (await ctx.runMutation(internal.shows.giveUp, { show, kind: gate.why ?? 'nonsense', say: gate.say ?? LOST, why: 'refused', refused: true }));
+      }
+      const gentle = gate.verdict === 'quiet';
+      await ctx.runMutation(internal.shows.passGate, { show, question: gate.question, gentle, hint: gentle ? gate.say : null });
+
+      const sheet = await answer(log, crew, gate, gentle);
+      if (!sheet) return void (await ctx.runMutation(internal.shows.giveUp, { show, kind: 'no-sources', say: NO_SOURCES, why: 'no good sources' }));
+      await ctx.runMutation(internal.shows.answered, { show, sheet: shuffleChoices(sheet, row.seed) });
+    } catch (error) {
+      report(error, 'preparing a show');
+      const closed = error instanceof Closed;
+      await ctx.runMutation(internal.shows.giveUp, { show, kind: closed ? 'closed' : 'error', say: closed ? CLOSED : LOST, why: messageOf(error) });
+    }
+  },
+});
+
+/** Reads pages and writes the answer sheet. When it is not solid it reads wider, once. null: nothing to trust. */
+async function answer(log: Log, crew: Crew, gate: Gate, gentle: boolean): Promise<Sheet | null> {
+  const raw: RawPage[] = [];
+  const read = async (wider: boolean): Promise<Page[]> => {
+    const label = wider ? 'Looking further afield' : 'Reading what museums and universities say';
+    const found = await log.run(
+      { key: wider ? 'search-2' : 'search', label, partner: 'Firecrawl' },
+      async () => ({ value: await crew.search(searchFor(gate, wider)), micros: 0 }),
+      (pages) => placesOf(pickPages(pages, gate.question)),
+    );
+    raw.push(...found);
+    return pickPages(raw, gate.question);
+  };
+  let wide = false;
+  let pages = await read(false).catch((error) => (report(error, 'search'), []));
+  if (!enoughPages(pages)) {
+    wide = true;
+    pages = await read(true).catch((error) => (report(error, 'search'), pages));
+  }
+  for (let round = 1; round <= 2 && pages.length; round++) {
+    const label = round === 1 ? 'Writing the answer, with proof for every sentence' : 'Checking every sentence again';
+    const sheet = await log.run(
+      { key: round === 1 ? 'sheet' : 'sheet-2', label, partner: 'Claude', reserve: expected('sheet') },
+      () => crew.ask(sheetAsk(gate.question, pages, gentle)),
+    );
+    const checked = sheet && checkQuotes(sheet, pages).sheet;
+    if (checked && isSolid(checked)) return checked;
+    if (round === 1 && !wide) pages = await read(true).catch(() => pages);
+  }
+  return null;
+}
+
+const placesOf = (pages: Page[]) => pages.map((p) => p.site).join(', ') || undefined;
+
+/** Remarks for the dressing room. If nobody says anything the show goes on. */
+export const grumble = internalAction({
+  args: { show: v.id('shows') },
+  handler: async (ctx, { show }): Promise<void> => {
+    const table = await ctx.runQuery(internal.shows.table, { show });
+    if (!table?.things.length) return;
+    try {
+      const grumbles = await new Log(ctx, { show }).run(
+        { key: 'grumble', label: 'Waking everybody up', partner: 'Claude', reserve: expected('grumble') },
+        () => crewFor(ctx, table.kind).ask(grumbleAsk(table.question, table.things, table.kind)),
+      );
+      await ctx.runMutation(internal.shows.grumbled, { show, grumbles });
+    } catch (error) {
+      report(error, 'grumbling');
+    }
+  },
+});

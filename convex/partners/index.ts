@@ -1,0 +1,30 @@
+import type { Ask, RawPage, Search } from '../../writer';
+import type { FilmKind } from '../../shared/types';
+import type { Voice } from '../../shared/words';
+import type { ActionCtx } from '../_generated/server';
+import type { Paid } from '../lib/steps';
+import { type CutJob, type CutResult, cutOut } from '../workshops';
+import { askClaude, streamClaude } from './claude';
+import { fakeCrew } from './fake';
+import { search } from './firecrawl';
+import { type Spoken, hear, speak } from './voices';
+
+/** Everybody outside of this house whom a show needs. */
+export interface Crew {
+  ask<T>(ask: Ask<T>): Promise<Paid<T>>;
+  /** `whole` is false when the text stops in the middle. */
+  stream(ask: Ask<string>, onText: (text: string) => void, stop: AbortSignal): Promise<Paid<{ text: string; whole: boolean }>>;
+  search(wish: Search): Promise<RawPage[]>;
+  /** null: nobody speaks, the line is a caption. */
+  speak(text: string, voice: Voice): Promise<Spoken | null>;
+  hear(audio: ArrayBuffer, type: string): Promise<string>;
+  cut(job: Promise<CutJob>): Promise<CutResult>;
+}
+
+export const isFake = () => process.env.PARTNERS === 'fake';
+
+/** With PARTNERS=fake the whole app works without a key: that is how it is built and tested. */
+export function crewFor(ctx: ActionCtx, kind: FilmKind = 'detective'): Crew {
+  if (isFake()) return fakeCrew(kind);
+  return { ask: askClaude, stream: streamClaude, search, speak, hear, cut: (job) => cutOut(ctx, job) };
+}

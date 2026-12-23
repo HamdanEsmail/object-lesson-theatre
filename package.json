@@ -10,7 +10,8 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "local": "tools/local.sh watch"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.25.0",
