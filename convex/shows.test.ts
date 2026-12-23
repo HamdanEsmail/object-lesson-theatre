@@ -103,7 +103,7 @@ describe('a show', () => {
     const { show } = await wholeShow(backend());
     expect(show.status).toBe('done');
     expect(asked).toEqual([expect.any(String), 'why does wind feed a fire']);
-    expect(show.steps.map((s) => s.label)).toContain('Looking for what is still missing');
+    expect(show.steps.map((s) => s.label)).toContain('Still missing, so looking up: why does wind feed a fire');
   });
 
   test('about something serious has no vote and says whom to talk to', async () => {

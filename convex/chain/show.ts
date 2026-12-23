@@ -50,10 +50,10 @@ async function answer(log: Log, crew: Crew, gate: Gate, gentle: boolean): Promis
   let about = [gate.question, ...gate.search].join(' ');
   const read = async (wider: boolean, lacks = ''): Promise<Page[]> => {
     about = `${about} ${lacks}`;
-    const label = lacks ? 'Looking for what is still missing' : wider ? 'Looking further afield' : 'Reading what museums and universities say';
+    const label = lacks ? `Still missing, so looking up: ${lacks}` : wider ? 'Looking further afield' : 'Reading what museums and universities say';
     const found = await log.run(
       { key: lacks ? 'search-3' : wider ? 'search-2' : 'search', label, partner: 'Firecrawl' },
-      async () => ({ value: await crew.search(searchesFor(gate, wider, lacks), about), micros: 0 }),
+      async () => ({ value: await crew.search(searchesFor(gate, wider, lacks), about, raw.map((r) => r.url)), micros: 0 }),
       (pages) => placesOf(pickPages(pages, about)),
     );
     raw.push(...found);

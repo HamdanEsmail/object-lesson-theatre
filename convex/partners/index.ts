@@ -16,8 +16,8 @@ export interface Crew {
   ask<T>(ask: Ask<T>): Promise<Paid<T>>;
   /** `whole` is false when the text stops in the middle. */
   stream(ask: Ask<string>, onText: (text: string) => void, stop: AbortSignal): Promise<Paid<{ text: string; whole: boolean }>>;
-  /** Finds pages about the question and reads the best of them. `about`: the words by which one knows a page that helps. */
-  search(wishes: Search[], about: string): Promise<RawPage[]>;
+  /** Finds pages about the question and reads the best of them. `about`: the words by which one knows a page that helps. `had`: addresses that were read before. */
+  search(wishes: Search[], about: string, had: string[]): Promise<RawPage[]>;
   /** null: nobody speaks, the line is a caption. After `until` it would come too late. */
   speak(text: string, voice: Voice, until: number): Promise<Spoken | null>;
   hear(audio: ArrayBuffer, type: string): Promise<string>;
@@ -31,8 +31,8 @@ export function crewFor(ctx: ActionCtx, kind: FilmKind = 'detective'): Crew {
   if (isFake()) return fakeCrew(kind);
   return {
     ask: askClaude, stream: streamClaude, speak, hear, cut: (job) => cutOut(ctx, job),
-    search: async (wishes, about) => {
-      const reader = { choose: (found: Found[], early: boolean) => whatToRead(found, about, early), enough: (pages: RawPage[]) => plentyOfPages(pickPages(pages, about)) };
+    search: async (wishes, about, had) => {
+      const reader = { choose: (found: Found[], early: boolean) => whatToRead(found.filter((f) => !had.includes(f.url)), about, early), enough: (pages: RawPage[]) => plentyOfPages(pickPages(pages, about)) };
       const pages = await search(wishes, reader).catch((error): RawPage[] => (report(error, 'search'), []));
       if (enoughPages(pickPages(pages, about))) return pages;
       return [...pages, ...(await encyclopedia(wishes.map((w) => w.query)).catch((error): RawPage[] => (report(error, 'encyclopedia'), [])))];

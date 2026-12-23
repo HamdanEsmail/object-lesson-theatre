@@ -140,9 +140,17 @@ describe('Firecrawl', () => {
     await expect(search(both, all)).rejects.toThrow('Firecrawl says 500');
   });
   test('when too many pages were read in a minute, one search brings the texts along', async () => {
-    const calls = firecrawl((what) => (what.startsWith('https') ? new Response('', { status: 429 }) : what === 'known' || calls.length < 3 ? list('https://a.edu') : Response.json({ data: { web: [{ url: 'https://a.edu', title: 'T', markdown: 'text' }, { url: 'https://b.edu' }] } })));
+    const calls = firecrawl((what) => (what.startsWith('https') ? new Response('', { status: 429 }) : calls.length < 4 ? list('https://a.edu') : Response.json({ data: { web: [{ url: 'https://a.edu', title: 'T', markdown: 'text' }, { url: 'https://b.edu' }] } })));
     expect(await search(both, all)).toEqual([{ url: 'https://a.edu', title: 'T', markdown: 'text' }]);
-    expect(calls.at(-1)!.body).toMatchObject({ query: 'web', limit: 5, scrapeOptions: { onlyMainContent: true } });
+    expect(calls.at(-1)!.body).toMatchObject({ query: 'known', limit: 5, scrapeOptions: { onlyMainContent: true } });
+  });
+  test('and it does the same when only some pages came through', async () => {
+    let searches = 0;
+    firecrawl((what) => {
+      if (what.startsWith('https')) return what === 'https://a.edu' ? page() : new Response('', { status: 429 });
+      return ++searches < 3 ? list('https://a.edu', 'https://b.edu') : Response.json({ data: { web: [{ url: 'https://c.edu', title: 'T', markdown: 'text' }] } });
+    });
+    expect((await search(both, all)).map((p) => p.url)).toEqual(['https://a.edu', 'https://c.edu']);
   });
 });
 

@@ -49,7 +49,7 @@ export async function search(wishes: Search[], { choose, enough }: Reader): Prom
   });
   if (failures.length === wishes.length) throw failures[0];
   // Ten pages a minute may be read one by one. A search that brings its texts along counts as one.
-  return !pages.length && tooMany ? searchWithTexts(wishes.at(-1)!) : pages;
+  return tooMany && !enough(pages) ? [...pages, ...(await searchWithTexts(wishes[0]!).catch((): RawPage[] => []))] : pages;
 }
 
 /** The first of every list, then the second of every list. */
