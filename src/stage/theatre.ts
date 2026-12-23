@@ -56,7 +56,7 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
     const next = loadVoices(scene).then((voices) => {
       const ready = stage(production, scene, voices);
       production.veil(); // what was tried out while preparing must not be seen
-      world.renderer.compile(world.scene, world.camera);
+      world.warm();
       return ready;
     });
     reels.set(n, next);
@@ -203,7 +203,7 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
       top?.dispose();
       film?.veil();
       top = new TableTop(world, table);
-      world.renderer.compile(world.scene, world.camera);
+      world.warm();
       awake();
     },
     wake: (thing) => top?.wake(desk.now(), thing),

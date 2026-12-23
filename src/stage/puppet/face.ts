@@ -74,7 +74,9 @@ export class FaceSkin {
     const key = keyOf(state, t);
     if (key === this.last) return false;
     this.last = key;
-    paintFace(inkOf(this.picture), this.size, this.style, state, t);
+    // Painted from the rounded numbers, so that a picture does not depend on which of two almost equal states came first.
+    for (const name in state) rounded[name as keyof FaceState] = round(state[name as keyof FaceState]);
+    paintFace(inkOf(this.picture), this.size, this.style, rounded, Math.floor(t * 12) / 12);
     this.texture.needsUpdate = true;
     return true;
   }
@@ -90,10 +92,13 @@ export class FaceSkin {
   }
 }
 
+const rounded = moodFace('calm');
+const round = (v: number) => Math.round(v * 24) / 24;
+
 /** Two states with the same key look the same. Tears, trembling and sweat move by themselves, twelve times a second. */
 function keyOf(s: FaceState, t: number): string {
   const moving = s.wobble > 0.05 || s.tear > 0.05 || s.sweat > 0.05 || s.vein > 0.05;
   let key = moving ? `${Math.floor(t * 12)}` : '';
-  for (const name in s) key += `,${Math.round(s[name as keyof FaceState] * 24)}`;
+  for (const name in s) key += `,${round(s[name as keyof FaceState])}`;
   return key;
 }

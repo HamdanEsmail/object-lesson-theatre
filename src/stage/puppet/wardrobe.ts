@@ -72,9 +72,9 @@ export function fit(wears: readonly Wear[], a: Anatomy, floor = 0.2): Place[] {
         break;
       }
       case 'cape': {
-        const w = Math.max(body * 1.3, a.width * 1.12), h = face.y + floor * 0.8, collar = Math.min(chest * 1.5, face.r * 3.3);
+        const w = Math.max(body * 1.3, a.width * 1.12), h = face.y + floor * 0.8, collar = Math.min(chest * 1.7, face.r * 4);
         out.push({ garment: 'cape', x: neck.x, y: face.y - h / 2, w, h, z: -0.16 });
-        out.push({ garment: 'collar', x: neck.x, y: chin + collar * 0.22, w: collar, z: 0.08 });
+        out.push({ garment: 'collar', x: neck.x, y: chin + collar * 0.05, w: collar, z: 0.08 });
         break;
       }
       case 'badge': out.push({ garment: 'badge', x: neck.x + chest * 0.36, y: neck.y - face.r * 0.12, w: face.r * 0.62, z: 0.08, turn: 0.15 }); break;

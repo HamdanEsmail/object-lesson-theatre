@@ -40,8 +40,11 @@ export const title: Piece = {
         const all = show.parts.map((p) => ({ ...subjectOf(p.puppet), feet: 0, x: p.x, top: p.puppet.tall + p.puppet.hat }));
         // the actors get the lower half, the words the upper one
         const top = Math.max(3, ...all.map((s) => s.top));
-        for (const s of all) s.top = top * (narrow ? 2.1 : 1.62);
-        const cam = frame(all, { size: 'full', aspect: world.aspect * (narrow ? 0.86 : 0.76), push: ramp(u, 0, length), yaw: 0.06 * Math.sin(u * 0.4) });
+        for (const s of all) s.top = top * (narrow ? 2.1 : 1.42);
+        const near = frame(all, { size: 'full', aspect: world.aspect * (narrow ? 0.86 : 0.76), push: ramp(u, 0, length), yaw: 0.06 * Math.sin(u * 0.4) });
+        // nobody needs so much floor under a title
+        const lift = narrow ? 0 : 0.055 * (near.p[2] - near.l[2]);
+        const cam: Cam = { ...near, p: [near.p[0], near.p[1] + lift, near.p[2]], l: [near.l[0], near.l[1] + lift, near.l[2]] };
         words.forEach((card, i) => {
           const k = ramp(u, land[i]!, 0.16, ease.in);
           const y = narrow ? 0.2 + i * 0.105 : 0.185 + i * 0.155;

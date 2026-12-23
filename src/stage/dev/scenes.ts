@@ -1,4 +1,5 @@
 import type { ReadyScene } from '@shared/types';
+import type { PieceId } from '@shared/words';
 import { bathScript, bathSheet } from '../../../shared/examples/bath';
 import { onionScript, onionSheet } from '../../../shared/examples/onion';
 import { isMove, readScript } from '../../../shared/script';
@@ -25,7 +26,7 @@ export function modelPlay(name: string) {
   return { kind: name === 'onion' ? 'soap' as const : 'detective' as const, header, scenes: ready };
 }
 
-interface Options { words?: string | undefined; aspect?: string | undefined; w?: string | undefined; columns?: string | undefined; table?: string | undefined; calm?: string | undefined }
+interface Options { words?: string | undefined; aspect?: string | undefined; w?: string | undefined; columns?: string | undefined; table?: string | undefined; calm?: string | undefined; as?: string | undefined; gentle?: string | undefined }
 
 /**
  * Stills of a scene: `bath meet 1,2.5,4`. Without seconds six pictures spread over the scene; `bath all` shows every
@@ -38,8 +39,13 @@ export async function sceneSheet(play: string, o: Options): Promise<HTMLCanvasEl
   const aspect = Number(o.aspect ?? 1.78), w = Number(o.w ?? (aspect < 1 ? 300 : 520));
   const world = new World(canvas(8, 8), { keep: true, shadows: 1024 });
   world.resize(w, Math.round(w / aspect), 1);
-  const film: Production = produce(world, await loadTable(o.table), { kind, header, seed: 3, gentle: false, calm: o.calm === 'yes' });
-  const chosen = which === 'all' ? scenes : scenes.filter((s) => s.piece === which || String(s.n) === which);
+  const film: Production = produce(world, await loadTable(o.table), { kind, header, seed: 3, gentle: o.gentle === 'yes', calm: o.calm === 'yes' });
+  const chosen = (which === 'all' ? scenes : scenes.filter((s) => s.piece === which || String(s.n) === which)).map((s): ReadyScene => {
+    if (!o.as) return s;
+    // the same words, played as another piece
+    const [a = '', b = ''] = [...new Set(s.beats.flatMap((x) => (isMove(x) || x.who === 'narrator' ? [] : [x.who])))];
+    return { ...s, piece: o.as as PieceId, opts: { who: a, a, b, ...s.opts } };
+  });
   const each = Number(o.columns ?? (aspect < 1 ? 8 : which === 'all' ? 5 : 4));
   const cells = chosen.flatMap((scene) => {
     let reel: Reel | null = null;

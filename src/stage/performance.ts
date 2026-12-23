@@ -3,13 +3,13 @@ import type { Mood } from '@shared/words';
 import { AUDIENCE } from '../../shared/words';
 import { isLine } from '../../shared/script';
 import type { Subject } from './camera';
-import { clamp, ramp, seedOf } from './math';
+import { clamp, hash, ramp, seedOf } from './math';
 import type { Film, PieceContext } from './pieces/api';
 import type { Puppet } from './puppet/body';
 import { speak } from './puppet/face';
 import { gesticulate } from './puppet/gestures';
 import { type FaceState, blink, mixFace, moodFace } from './puppet/moods';
-import { rest } from './puppet/pose';
+import { both, hold, rest } from './puppet/pose';
 import { strike } from './puppet/posture';
 import type { TimedBeat } from './timing';
 
@@ -18,6 +18,7 @@ const REACTIONS: Partial<Record<Mood, Mood>> = {
   angry: 'scared', shocked: 'shocked', crying: 'sad', loving: 'loving', scared: 'puzzled', sly: 'puzzled', smug: 'grumpy', stern: 'scared',
   happy: 'happy', hurt: 'sad', sad: 'sad', proud: 'calm',
 };
+const INSIGHTS: Mood[] = ['shocked', 'proud', 'happy', 'smug'];
 interface Mark { t: number; mood: Mood; strength: number }
 /** A place on stage; `y` for those who stand on something. */
 export interface Place { x: number; z: number; y?: number }
@@ -58,6 +59,13 @@ export class Performance {
       if (!isLine(beat)) continue;
       if (beat.who === id) {
         marks.push({ t: a - 0.14, mood: beat.mood, strength: 1 }, { t: b + 1.2, mood: beat.mood, strength: 0.7 });
+        continue;
+      }
+      if (!this.ctx.film.role(beat.who)) {
+        // Nobody listens to a narrator without a face: first they wonder, then they see.
+        if (this.ctx.film.gentle) continue;
+        const pick = hash(seedOf(id) + a * 3), seen = INSIGHTS[Math.floor(pick * INSIGHTS.length)]!;
+        marks.push({ t: a + 0.35 + pick * 0.5, mood: 'puzzled', strength: 0.7 }, { t: a + (b - a) * (0.55 + pick * 0.25), mood: seen, strength: 0.8 });
         continue;
       }
       const reaction = REACTIONS[beat.mood];
@@ -101,6 +109,7 @@ export class Performance {
     pose.squash += 0.013 * Math.sin(u * 2.3 + p.seed);
     pose.bend += 0.016 * Math.sin(u * 1.1 + p.seed);
 
+    if (mark.mood === 'calm') this.wait(p, u, k);
     const own = p.lines.findLast(({ timed }) => u >= timed.a - 0.15 && u <= timed.b + 0.6);
     const goal = own ? own.line.to ?? this.listener(p, own.timed) : speaker?.line.who;
     const target = goal && goal !== p.id && goal !== AUDIENCE ? this.byId.get(goal) : undefined;
@@ -116,6 +125,17 @@ export class Performance {
     this.look(p, pose.mask, target, to);
     pose.ry += to * (own ? 0.2 : 0.13);
     pose.mask.open *= blink(u, p.seed);
+  }
+
+  /** Nobody waits with hanging arms: hands on the hips, folded, or one at the chin, each in their own way. */
+  private wait({ puppet: { pose, build, seed } }: Part, u: number, k: number) {
+    const sway = 0.02 * Math.sin(u * 1.2 + seed);
+    if (seed % 4 === 0) both(pose, build, 'hip', 'fist', k, 1.1, 0.95, 0, sway);
+    else if (seed % 4 === 1) both(pose, build, 'clasped', 'fist', k, 0.25, 0.6, 0, sway);
+    else if (seed % 4 === 2) {
+      hold(pose, build, 0, 'hip', 'fist', k, 1.1, 0.95);
+      hold(pose, build, 1, 'chin', 'fist', k, 0.3, 0.6, 0, sway);
+    } else both(pose, build, 'side', 'hang', k, 0, 0.3, 2 * sway);
   }
 
   /** Without a word about it, one speaks to the one who spoke last or speaks next. */

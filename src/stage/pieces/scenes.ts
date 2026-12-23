@@ -1,6 +1,6 @@
 import type { Cue } from '../api';
 import { stampArt } from '../cards';
-import { frame } from '../camera';
+import { type ShotSize, between, frame } from '../camera';
 import { HudCard } from '../hud';
 import { LIGHTS, mixLight } from '../light';
 import { clamp, ease, hash, mix, pulse, ramp } from '../math';
@@ -20,15 +20,17 @@ export const meet: Piece = {
   make: (ctx) => talk(ctx, { tune: tuneOf(ctx, false) }),
 };
 
+const JUMPS = [1.6, 2, 2.4] as const;
+
 /** Thunder, darkness, a silhouette; then the light finds the newcomer. */
 export const entrance: Piece = {
-  gaps: { head: 2, tail: 0.7 },
+  gaps: { head: 3.1, tail: 0.7 },
   make(ctx) {
-    const who = ctx.scene.opts.who ?? '';
+    const { film } = ctx, who = ctx.scene.opts.who ?? '';
     const others = present(ctx).filter((id) => id !== who), ids = [...others.slice(0, 3), who];
     return talk(ctx, {
       cast: ids, light: soap(ctx) ? 'storm' : 'office', tune: tuneOf(ctx, true),
-      cues: [{ t: 0.15, noise: 'thunder' }, { t: 0.7, noise: 'door' }, { t: 1.5, noise: 'sting-shock' }],
+      cues: [{ t: 0.15, noise: 'thunder' }, { t: 0.7, noise: 'door' }, { t: JUMPS[0], noise: 'sting-shock' }],
       dress(u, { show, acts }) {
         const part = show.part(who);
         if (!part) return;
@@ -46,7 +48,16 @@ export const entrance: Piece = {
         acts.mood.storm = Math.max(acts.mood.storm, bolt);
         if (!ctx.film.calm) acts.mood.flash = Math.max(acts.mood.flash, 0.35 * bolt);
         acts.mood.shake += 0.08 * pulse(u, 1.45, 0.4);
-        show.attention = u < 2 ? { x: part.x, y: 2, k: ramp(u, 0.3, 0.3) } : null;
+        if (u > JUMPS[0] && u < 2.95 && !ctx.film.calm) for (const p of show.parts) if (p !== part) p.puppet.pose.x += Math.sign(p.x - part.x) * 4;
+        show.attention = u < 2.8 ? { x: part.x, y: 2, k: ramp(u, 0.3, 0.3) } : null;
+      },
+      camera(u, cam, { show }) {
+        // Three jumps closer to the face, the oldest trick of every soap opera. In a calm film it is one slow move.
+        const puppet = show.part(who)?.puppet;
+        if (!puppet || film.gentle || u < JUMPS[0] || u > 2.95) return cam;
+        const shot = (size: ShotSize) => frame([subjectOf(puppet)], { size, aspect: film.world.aspect, yaw: 0.1 });
+        if (film.calm) return between(cam, shot('close'), ramp(u, JUMPS[0], 1.4, ease.soft));
+        return shot(u < JUMPS[1] ? 'medium' : u < JUMPS[2] ? 'close' : 'tight');
       },
     });
   },
@@ -103,7 +114,16 @@ export const secret: Piece = {
 
 export const evidence: Piece = {
   gaps: { head: 0.6, tail: 0.7 },
-  make: (ctx) => talk(ctx, { tune: ctx.film.gentle ? 'gentle' : soap(ctx) ? 'soap-tension' : 'noir-office', cues: [{ t: 0.1, noise: 'sting-clue' }] }),
+  make: (ctx) => talk(ctx, {
+    tune: ctx.film.gentle ? 'gentle' : soap(ctx) ? 'soap-tension' : 'noir-office', cues: [{ t: 0.1, noise: 'sting-clue' }],
+    dress(u) {
+      if (!soap(ctx)) return;
+      // a letter read by candlelight: slow and uneven, never a flicker
+      const { light } = ctx.film.world, low = 0.5 + 0.06 * Math.sin(u * 2.3) + 0.04 * Math.sin(u * 5.1);
+      mixLight(light, LIGHTS.dark, low * 0.7, light);
+      light.left[3] = light.right[3] = 1.3 - low;
+    },
+  }),
 };
 
 /** Slow motion: the two of them run towards each other, or one runs and one follows. */
@@ -187,6 +207,11 @@ export const truth: Piece = {
         card.set({ x: 0.5, y: 0.69, w: world.aspect < 1 ? 0.9 : 0.56, tall: 0.34, alpha: k, k: mix(3.4, 1, k) * (1 + 0.05 * pulse(u, t + 0.16, 0.2)), rz: 0.1 });
         if (!film.calm) acts.mood.shake += 0.25 * pulse(u, t + 0.14, 0.4);
         for (const { puppet: { pose } } of show.parts) pose.squash += 0.14 * pulse(u, t + 0.14, 0.3);
+        const q = u - t - 0.16, at = show.parts[0];
+        for (let i = 0; i < 16 && q > 0 && q < 1.2; i++) {
+          const angle = (i / 16) * Math.PI * 2, far = 0.8 + 4.2 * (1 - Math.exp(-q * 3));
+          film.bits.add('star', Math.cos(angle) * far * (world.aspect < 1 ? 0.6 : 1.3), 1.7 + Math.sin(angle) * far * 0.7 - q * q, (at?.z ?? 0) + 0.9, 0.5 * (1 - ramp(q, 0.7, 0.5)), angle + q * 3);
+        }
       },
     });
   },

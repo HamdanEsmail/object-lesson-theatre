@@ -33,6 +33,7 @@ export class World {
   private readonly ambient = new THREE.AmbientLight();
   private readonly key = new THREE.DirectionalLight();
   private readonly points = [new THREE.PointLight(0xffffff, 0, 0, 0), new THREE.PointLight(0xffffff, 0, 0, 0)] as const;
+  private readonly sent = new WeakSet<THREE.Texture>();
   /** What hangs in front of the lens finds its place when the camera has found its own. */
   readonly afterAim = new Set<() => void>();
   readonly spot = new THREE.SpotLight(0xfff0cf, 0, 0, 0.26, 0.55, 0);
@@ -104,6 +105,18 @@ export class World {
     u.uAspect!.value = this.aspect;
     this.glass.visible = lens.vignette + lens.flash + lens.fade + lens.iris > 0.002;
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Sends new pictures and shaders to the graphics card now, so that no scene begins with a hitch. */
+  warm(): void {
+    this.renderer.compile(this.scene, this.camera);
+    this.scene.traverse((o) => {
+      const material = (o as THREE.Mesh).material as THREE.MeshBasicMaterial | THREE.MeshBasicMaterial[] | undefined;
+      const map = material && !Array.isArray(material) ? material.map : null;
+      if (!map || this.sent.has(map)) return;
+      this.sent.add(map);
+      this.renderer.initTexture(map);
+    });
   }
 
   dispose(): void {

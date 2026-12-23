@@ -22,9 +22,11 @@ import type { World } from '../world';
  *       set: ctx.film.kind === 'soap' ? 'villa' : 'office',
  *       light: 'warm',
  *       tighten: true,                                  // the camera comes closer with every line
- *       dress(u, stage) {                               // after the actors have been posed, before the picture is taken
- *         stage.fx.shake += 0.05 * pulse(u, lastLine.b, 0.5);
+ *       dress(u, { show, acts }) {                      // after the actors have been posed, before the picture is taken
+ *         acts.mood.shake += 0.05 * pulse(u, lastLine(ctx)!.b, 0.5);
+ *         show.part('mama')!.puppet.pose.y += 0.3 * pulse(u, 2, 0.5);
  *       },
+ *       camera: (u, cam) => cam,                        // may change what the coverage has chosen
  *     }),
  *   };
  *
