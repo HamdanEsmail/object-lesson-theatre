@@ -128,7 +128,8 @@ export function handView(ctx: RigContext): BodyView {
   return {
     group, cover, parts: { vessel, nerve, skin, finger: skin, hand: skin } as Partial<Record<Organ, OrganPart>>,
     order: ['vessel', 'nerve', 'skin'], whole: { x: 0, y: 2.85, w: 6.4, h: 6.3 }, board: { x: 0, y: 3.1, w: 8.4, h: 7.4 },
-    tags: { vessel: [2.95, 3.3], nerve: [-2.95, 1.2], skin: [-2.75, 5.0], finger: [2.6, 5.2], hand: [2.6, 5.2] },
+    // upright there is no room at the side: the name sits above the vessel then
+    tags: { vessel: ctx.aspect < 1 ? [1.1, 5.75] : [2.95, 3.3], nerve: [-2.95, 1.2], skin: [-2.75, 5.0], finger: [2.6, 5.2], hand: [2.6, 5.2] },
     aside: [[-3.35, 2.9], [3.35, 1.4], [3.35, 5.1]], route: (from, to) => (from === 'nerve' && to === 'vessel' ? NERVES[2]! : null),
   };
 }

@@ -44,7 +44,7 @@ interface Runner { draw(u: number): void }
 /** A paper person, open like a doll's house. Every organ keeps what has happened to it until something else happens. */
 export const body: MakeRig = (ctx) => {
   const group = new THREE.Group(), cues: Cue[] = [{ t: 0.45, noise: 'fold' }];
-  const view: BodyView = ctx.opts.view === 'hand' ? handView(ctx) : ctx.opts.view === 'head' ? headView() : ctx.opts.view === 'chest' || ctx.opts.view === 'belly' ? trunkView(ctx.opts.view) : wholeView();
+  const view: BodyView = ctx.opts.view === 'hand' ? handView(ctx) : ctx.opts.view === 'head' ? headView(ctx.aspect < 1) : ctx.opts.view === 'chest' || ctx.opts.view === 'belly' ? trunkView(ctx.opts.view) : wholeView();
   group.add(backdrop(ctx.kind, view.board.x, view.board.y, view.board.w, view.board.h), view.group);
 
   // The front swings open around its left edge.

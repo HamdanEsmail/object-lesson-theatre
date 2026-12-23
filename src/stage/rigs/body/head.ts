@@ -19,7 +19,7 @@ const JAW_PICTURE = `<path d="${JAW}" fill="#dd8464"/><path d="M136 216C160 224 
 const HAIR = 'M74 252C34 214 14 170 20 122C28 50 88 8 160 8C228 8 268 46 274 92C236 88 214 74 196 58C190 90 160 104 130 104C128 140 116 150 112 176C96 180 92 200 104 214C100 232 88 246 74 252Z';
 
 /** A head from the side, open: the brain in its room, eye, nose, mouth with a jaw that moves, throat. */
-export function headView(): BodyView {
+export function headView(upright: boolean): BodyView {
   const group = new THREE.Group(), parts: Partial<Record<Organ, OrganPart>> = {};
   const wide = 320 * K, sheetAt = (inside: string, z: number) => place(sheet(inside, 320, 345, wide, { pixels: 900 }), ...middle, z);
   const middle = [(160 - 158) * K, TOP - 172.5 * K] as const;
@@ -103,7 +103,7 @@ export function headView(): BodyView {
     <ellipse cx="248" cy="134" rx="9" ry="13" fill="#3a1330"/><path d="M232 112C242 102 256 104 264 110" fill="none" stroke="#5d3320" stroke-width="7" stroke-linecap="round"/><path d="M250 230C262 234 274 232 282 226" fill="none" stroke="#a63a55" stroke-width="7" stroke-linecap="round"/>`;
   return {
     group, parts, cover: sheetAt(cover, 0.75), order: [], whole: { x: 0.15, y: 3.0, w: 6.7, h: 6.5 }, board: { x: 0, y: 3.15, w: 8.8, h: 7.6 },
-    tags: { brain: [-2.6, 6.0], eye: [3.0, 4.7], ear: [-2.55, 2.2], nose: [3.35, 3.35], mouth: [3.2, 1.7], throat: [1.9, 0.5], nerve: [-2.4, 1.35], vessel: [2.7, 5.85] },
+    tags: { brain: [-2.6, 6.0], eye: [3.0, 4.7], ear: [-2.55, 2.2], nose: [3.35, upright ? 1.75 : 3.35], mouth: upright ? [2.2, 0.45] : [3.2, 1.7], throat: upright ? [-1.7, 0.45] : [1.9, 0.5], nerve: [-2.4, 1.35], vessel: [2.7, upright ? 6.5 : 5.85] },
     aside: [[2.75, 0.85], [-2.75, 0.9], [-3.2, 3.3]],
     route: (from, to) => {
       const front = ['nose', 'mouth'], down = ['lungs', 'stomach', 'gut', 'heart', 'diaphragm'];
