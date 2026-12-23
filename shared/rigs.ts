@@ -1,7 +1,7 @@
 import type { Verb } from './words';
 
 /**
- * Rigs are the paper models of the scene `inside`: twelve ways to show how something works.
+ * Rigs are the paper models of the scene `inside`: ways to show how something works.
  * Each has named parts, filled in by the writer, and its own few verbs.
  * Kinds of parts: paper = the id of a PAPER (or of a role), text = words for a label, n = a number, or listed words.
  */
@@ -61,6 +61,23 @@ export const RIGS = {
       colour: { args: 'who:a|b colour:colour', does: 'they take on this colour one after the other, for example brown' },
       press: { args: '', does: 'they push against the walls, the box bulges' },
       burst: { args: '', does: 'the box bursts open' },
+    },
+  },
+  threads: {
+    shows: 'Eight long strands seen from very near: a knotted heap or neat lines side by side. They fill the picture.',
+    goodFor: 'everything that is long and thin or made of fibres: cheese strings, dough, hair, wool, rubber, muscles, spider silk, spaghetti, paper',
+    parts: { strands: 'text', between: 'paper?', left: 'paper?', right: 'paper?' },
+    verbs: {
+      tangle: { args: '', does: 'the strands lie in a knotted heap' },
+      pull: { args: '', does: 'both ends are pulled: the heap opens and all strands lie side by side, long and straight' },
+      stretch: { args: '', does: 'the strands get longer and thinner' },
+      snap: { args: '', does: 'the strands tear in the middle one after the other, the torn ends spring back' },
+      curl: { args: '', does: 'the strands roll up into curls' },
+      link: { args: '', does: 'little bridges hold every strand to its neighbours' },
+      unlink: { args: '', does: 'the bridges are gone' },
+      slide: { args: '', does: 'the strands slip past each other, every second one the other way; bridges between them break' },
+      swell: { args: '', does: 'the strands get thick until they touch each other' },
+      shrink: { args: '', does: 'the strands get short and thick' },
     },
   },
   layers: {

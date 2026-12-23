@@ -54,6 +54,23 @@ narrator: The helper joins them.
 *! colour a brown
 narrator: New stuff, and at last it is brown.
 * turn a brown` },
+  cheese: { kind: 'soap', papers: 'PAPER: fat = drops of fat | art=fat\nPAPER: hand = your hand | art=hand', scene: `SCENE: inside | rig=threads | strands=milk protein | between=fat
+narrator: Inside warm cheese everything is one big tangle.
+* tangle
+narrator: Now somebody pulls.
+*! pull
+narrator: The long threads lie side by side. That is the string.
+* stretch
+* snap` },
+  fibres: { kind: 'detective', papers: 'PAPER: hand = your hand | art=hand\nPAPER: weight = the weight | art=weight', scene: `SCENE: inside | rig=threads | strands=hair | left=hand | right=weight
+narrator: Bridges hold the hair in shape.
+* link
+* slide
+* unlink
+* curl
+* swell
+* shrink
+*! pull` },
   spoon: { kind: 'detective', papers: 'PAPER: bit = metal bits | art=atom', scene: `SCENE: inside | rig=crowd | a=bit | na=24 | box=metal spoon | shell=closed
 narrator: In the metal the tiny bits stand in rows, side by side.
 * calm

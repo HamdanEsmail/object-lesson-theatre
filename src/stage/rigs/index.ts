@@ -11,7 +11,8 @@ import { layers } from './layers';
 import { lock } from './lock';
 import { orbit } from './orbit';
 import { signal } from './signal';
+import { threads } from './threads';
 import { wave } from './wave';
 
-/** The twelve paper models of the scene `inside`. */
-export const RIG_MAKERS: Record<RigId, MakeRig> = { balance, body, cards, count, crowd, fall, flow, layers, lock, orbit, signal, wave };
+/** The paper models of the scene `inside`. */
+export const RIG_MAKERS: Record<RigId, MakeRig> = { balance, body, cards, count, crowd, fall, flow, layers, lock, orbit, signal, threads, wave };
