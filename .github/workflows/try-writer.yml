@@ -31,7 +31,7 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
-        run: node tools/try-writer.mjs .github/try-writer.json /tmp/shows /tmp/plays
+        run: node tools/try-search.mjs .github/try-writer.json /tmp/plays && node tools/try-writer.mjs .github/try-writer.json /tmp/shows /tmp/plays
       - name: Leave it on its own branch
         if: always()
         run: if [ -d /tmp/plays ]; then tools/leave.sh notes/writer /tmp/plays "Plays to read" keep; fi

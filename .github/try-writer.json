@@ -1,4 +1,46 @@
 {
-  "name": "5-sheet-without-shops",
-  "sheets": [{ "question": "Why do my ears pop on a plane?", "query": "why do ears pop on a plane", "efforts": ["medium"] }]
+  "name": "6-where-to-search",
+  "known": [
+    "nih.gov",
+    "nhs.uk",
+    "mayoclinic.org",
+    "kidshealth.org",
+    "alz.org",
+    "exploratorium.edu",
+    "nasa.gov",
+    "noaa.gov",
+    "usgs.gov",
+    "si.edu",
+    "smithsonianmag.com",
+    "scientificamerican.com",
+    "britannica.com",
+    "wikipedia.org",
+    "nationalgeographic.com",
+    "livescience.com",
+    "theconversation.com",
+    "snexplores.org",
+    "loc.gov",
+    "physicsclassroom.com",
+    "acs.org",
+    "bbc.co.uk",
+    "howstuffworks.com"
+  ],
+  "searches": [
+    {
+      "question": "Why does Grandpa forget my name?",
+      "query": "why do grandparents forget names dementia explained for children"
+    },
+    {
+      "question": "Why does a metal spoon get hot, but a wooden one doesn't?",
+      "query": "why does a metal spoon get hot but a wooden spoon does not"
+    },
+    {
+      "question": "Why is the Great Wall visible from the Moon?",
+      "query": "is the Great Wall of China visible from the Moon"
+    },
+    {
+      "question": "Why do cats purr?",
+      "query": "why do cats purr"
+    }
+  ]
 }

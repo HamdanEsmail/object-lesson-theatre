@@ -9,6 +9,7 @@ import { build } from 'esbuild';
 
 const [wishes, shows, out] = process.argv.slice(2);
 const { name, plays = [], sheets = [] } = JSON.parse(readFileSync(wishes, 'utf8'));
+if (!plays.length && !sheets.length) process.exit(0);
 if (plays.length > 4 || sheets.length > 2) throw new Error('at most four plays and two questions in one run');
 
 await build({
