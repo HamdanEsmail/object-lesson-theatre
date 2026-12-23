@@ -141,12 +141,18 @@ export class TableView {
   }
 }
 
-const dimmed = (picture: HTMLCanvasElement) => painted(256, 192, (g) => {
-  g.imageSmoothingQuality = 'high';
-  g.drawImage(blurred(picture, 40), 0, 0, 256, 192);
+const dimmed = (picture: HTMLCanvasElement) => {
+  // Step by step, because one large step upwards leaves squares.
+  let soft = blurred(picture, 60);
+  for (let i = 0; i < 4; i++) {
+    const from = soft;
+    soft = painted(from.width * 2, from.height * 2, (g) => g.drawImage(from, 0, 0, from.width * 2, from.height * 2));
+  }
+  const g = inkOf(soft);
   g.fillStyle = 'rgba(20,6,14,.42)';
-  g.fillRect(0, 0, 256, 192);
-});
+  g.fillRect(0, 0, soft.width, soft.height);
+  return soft;
+};
 
 const lying = <T extends THREE.Mesh>(m: T, y: number): T => {
   m.rotation.x = -TAU / 4;
