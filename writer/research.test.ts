@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bathSheet } from '../shared/examples/bath';
 import { checkQuotes, isOnPage, isSolid, bare } from './quotes';
-import { type Page, type RawPage, enoughPages, pickPages, searchFor, tidy, trust } from './research';
+import { type Page, type RawPage, enoughPages, isShop, pickPages, searchFor, tidy, trust } from './research';
 
 const filler = (about: string, n: number) => Array.from({ length: n }, (_, i) => `Paragraph ${i} tells more about ${about} because researchers have looked at it for a long time.`).join('\n\n');
 const raw = (url: string, markdown: string, title = 'A page'): RawPage => ({ url, title, markdown });
@@ -23,6 +23,31 @@ describe('trust', () => {
     expect(trust('https://finger-facts.example.com/')).toBe(1);
     expect(trust('https://fakebbc.com/')).toBe(1);
     expect(trust('no address')).toBe(1);
+  });
+});
+
+describe('isShop', () => {
+  const about = filler('wrinkled fingers in the bath', 9);
+
+  it('knows a shop by its address or by its till', () => {
+    // Both got into a real show.
+    expect(isShop(raw('https://www.finchberry.com/blogs/finchberry/why-fingers-wrinkle-in-the-bath?srsltid=AY6', about))).toBe(true);
+    expect(isShop(raw('https://www.finchberry.com/blogs/finchberry/why-fingers-wrinkle-in-the-bath', about))).toBe(true);
+    expect(isShop(raw('https://www.earplanes.com/', `${about}\n\nYour Cart\n\nContinue to Checkout\n\nBuy Now`))).toBe(true);
+    expect(isShop(raw('https://www.earplanes.com/product/earplanes', about))).toBe(true);
+    expect(isShop(raw('https://soap-store.example.com/why', about))).toBe(true);
+  });
+
+  it('leaves alone who only has a shop, a blog or a word in common with one', () => {
+    expect(isShop(raw('https://www.exploratorium.edu/store/fingers', `${about} Add to cart. Free shipping.`))).toBe(false);
+    expect(isShop(raw('https://www.childrensmuseum.org/blog/why-do-my-ears-pop-when-im-in-an-airplane', about))).toBe(false);
+    expect(isShop(raw('https://hospital.example.org/blogs/why-fingers-wrinkle', about))).toBe(false);
+    expect(isShop(raw('https://history.example.com/how-people-store/onions', `${about} Buy now, pay later was new.`))).toBe(false);
+  });
+
+  it('keeps them away from the answer', () => {
+    const pages = [raw('https://www.finchberry.com/blogs/finchberry/why-fingers-wrinkle-in-the-bath', about), raw('https://www.utmb.edu/a', about)];
+    expect(pickPages(pages, question).map((p) => p.url)).toEqual(['https://www.utmb.edu/a']);
   });
 });
 

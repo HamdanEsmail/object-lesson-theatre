@@ -23,10 +23,10 @@ export interface Page {
   text: string;
 }
 
-/** Places where anybody writes anything, shops, and places that show no text without signing in. */
+/** Places where anybody writes anything, the big shops, and places that show no text without signing in. */
 const NOISE = [
   'reddit.com', 'quora.com', 'pinterest.com', 'youtube.com', 'tiktok.com', 'facebook.com', 'instagram.com', 'x.com',
-  'answers.com', 'brainly.com', 'chegg.com', 'coursehero.com', 'amazon.com', 'ebay.com', 'etsy.com', 'linkedin.com',
+  'stackexchange.com', 'answers.com', 'brainly.com', 'chegg.com', 'coursehero.com', 'amazon.com', 'ebay.com', 'etsy.com', 'linkedin.com',
 ];
 
 /** Museums, universities, journals and offices first, then good science desks, then everybody else. */
@@ -38,6 +38,18 @@ const TRUST: [number, RegExp][] = [
 export function trust(url: string): number {
   const host = hostOf(url);
   return TRUST.find(([, pattern]) => pattern.test(host))?.[0] ?? 1;
+}
+
+/** What a shop's address looks like. `srsltid` hangs on every page that Google knows as an offer; the blog is Shopify's. */
+const SHOP_HOST = /(^|[.-])(shop|store|myshopify)([.-]|$)/;
+const SHOP_PATH = /^\/(products?|collections|shop|store|cart|blogs\/[^/]+)\/[^/]|[?&]srsltid=/;
+const TILL = /\b(add to (cart|bag|basket)|your (cart|bag|basket)|(continue|proceed) to checkout|buy now|shop now|free shipping|money[- ]back guarantee)\b/gi;
+/** Whoever wants to sell something is no witness, however right the page may be. The gift shop of a museum does no harm. */
+export function isShop({ url, markdown }: RawPage): boolean {
+  if (trust(url) > 1) return false;
+  const host = hostOf(url);
+  if (SHOP_HOST.test(host) || SHOP_PATH.test(url.slice(url.indexOf(host) + host.length))) return true;
+  return new Set((markdown?.match(TILL) ?? []).map((w) => w.toLowerCase())).size >= 2;
 }
 const hostOf = (url: string) => {
   try {
@@ -66,7 +78,7 @@ export function pickPages(raw: RawPage[], question: string): Page[] {
   const wanted = stems(question);
   const pages = raw.flatMap((r, rank) => {
     const site = hostOf(r.url);
-    if (!site || !r.markdown || NOISE.some((n) => site === n || site.endsWith(`.${n}`))) return [];
+    if (!site || !r.markdown || NOISE.some((n) => site === n || site.endsWith(`.${n}`)) || isShop(r)) return [];
     const { text, hits } = passages(r.markdown, wanted, LETTERS_A_PAGE);
     if (text.length < FEWEST_LETTERS || hits < 2) return [];
     const title = tidy(r.title ?? site).slice(0, 160);

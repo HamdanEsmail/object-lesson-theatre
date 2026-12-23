@@ -73,11 +73,13 @@ function theTable(things: ScriptWish['things'], place = ''): string {
 function theTask(sheet: Sheet, kind: FilmKind, seed: number): string {
   if (sheet.tone === 'gentle') return 'Write the quiet play now, from TITLE on.';
   const [one, two] = sparks(seed);
+  // Said again at the very end: a slip in the header costs a whole second play while the family waits.
+  const mum = sheet.secret.length ? `Nowhere in the header and in no scene before the vote, whatever the pun: ${sheet.secret.join(', ')}.\n\n` : '';
   return `# The film\n\nA ${kind === 'soap' ? 'soap opera: too much love, too much thunder, dead serious about it' : 'detective case: rain, suspicion and very dry remarks'}.
 
 Two ideas from the script department. Take one if it fits the mechanism as if made for it, otherwise forget them:
 - ${one}
 - ${two}
 
-The curtain is waiting. Thinking makes the family wait and is only worth it for the story as a whole, never for single scenes or lines: settle who plays what, the big moment and the turn, then answer directly. Your answer begins with TITLE.`;
+${mum}The curtain is waiting. Thinking makes the family wait and is only worth it for the story as a whole, never for single scenes or lines: settle who plays what, the big moment and the turn, then answer directly. Your answer begins with TITLE.`;
 }

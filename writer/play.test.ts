@@ -39,6 +39,8 @@ describe('scriptAsk', () => {
     for (const c of bathSheet.choices) expect(user).toContain(c.text);
     expect(user.indexOf(bathSheet.choices[0]!.text)).toBeLessThan(user.indexOf(bathSheet.choices[2]!.text));
     expect(user).toContain(bathSheet.secret.join(', '));
+    // Once on the sheet, and once more in the last lines.
+    expect(user.split(bathSheet.secret.join(', '))).toHaveLength(3);
     expect(user).toContain(bathSheet.tryIt);
     expect(ask.system).toContain('The mechanism is the plot');
     expect(requestOf(ask).system[0]).toHaveProperty('cache_control');
@@ -54,7 +56,7 @@ describe('scriptAsk', () => {
 
   it('has no vote, no thunder and no ideas for a serious question', () => {
     const ask = scriptAsk({ ...wish, sheet: { ...bathSheet, tone: 'gentle', choices: [], secret: [], ask: '' } });
-    expect(all(ask)).not.toMatch(/The vote|Secret until|script department/);
+    expect(all(ask)).not.toMatch(/The vote|Secret until|Nowhere in the header|script department/);
     expect(ask.system).toContain('quiet conversation');
   });
 

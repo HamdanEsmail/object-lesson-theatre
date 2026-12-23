@@ -1,1 +1,8 @@
-{ "name": "3-only-the-story", "plays": [{ "code": "8q8xu8" }, { "code": "v4fmrd", "model": "claude-sonnet-5-6" }] }
+{
+  "name": "4-sheets-and-the-final-text",
+  "sheets": [
+    { "question": "Why do my ears pop on a plane?", "query": "why do ears pop on a plane", "efforts": ["medium", "low"] },
+    { "question": "Why do my fingers go wrinkly in the bath?", "query": "why fingers wrinkle in water", "efforts": ["medium", "low"] }
+  ],
+  "plays": [{ "code": "v4fmrd" }]
+}

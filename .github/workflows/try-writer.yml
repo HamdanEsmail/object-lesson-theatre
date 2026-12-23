@@ -1,6 +1,6 @@
 name: Try the writer
 
-# Costs money: 10 to 25 cents a play. Starts by hand, or when .github/try-writer.json changes. Leaves plays, times and
+# Costs money: 10 to 25 cents a play, 5 a sheet. Starts by hand, or when .github/try-writer.json changes. Leaves plays, times and
 # cents on the branch notes/writer.
 on:
   workflow_dispatch:
@@ -30,6 +30,7 @@ jobs:
       - name: Write
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
         run: node tools/try-writer.mjs .github/try-writer.json /tmp/shows /tmp/plays
       - name: Leave it on its own branch
         if: always()
