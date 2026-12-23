@@ -5,6 +5,7 @@ import { Chores, atOnce } from './chores';
 import { Clock } from './clock';
 import { type Production, producing } from './film';
 import { loadFonts } from './fonts';
+import { CARD_BEAT, type Freeze, introductions, passedOver } from './introductions';
 import { clamp } from './math';
 import { type Reel, type Voice, captionAt, project, rehearsing, stage, staging } from './reel';
 import { Sharpness } from './sharpness';
@@ -54,24 +55,38 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
 
   // ---------------------------------------------------------------- preparing
 
-  const loadVoices = async (scene: ReadyScene) => {
+  const loadVoices = async (scene: ReadyScene, cards: readonly Freeze[]) => {
     const late = new Promise<null>((done) => setTimeout(done, PATIENCE * 1000, null));
-    const found = await Promise.all(scene.clips.map(async (c): Promise<[number, Voice] | null> => {
-      const beat = scene.beats[c.beat], mood = beat && isLine(beat) ? beat.mood : undefined;
+    const spoken = [
+      ...scene.clips.map((clip) => ({ clip, index: clip.beat, beat: scene.beats[clip.beat] })),
+      ...cards.flatMap(({ clip, card, line }) => (clip ? [{ clip, index: CARD_BEAT + card, beat: line }] : [])),
+    ];
+    const found = await Promise.all(spoken.map(async ({ clip: c, index, beat }): Promise<[number, Voice] | null> => {
+      const mood = beat && isLine(beat) ? beat.mood : undefined;
       const voice = await Promise.race([desk.voice(c.url, { part: c.voice, mood, seconds: c.seconds }).catch(() => null), late]);
-      return voice && [c.beat, voice];
+      return voice && [index, voice];
     }));
     return new Map(found.filter((v) => v !== null));
   };
+  const unplayed = (n: number): boolean => {
+    const scene = scenes.get(n);
+    return !!scene && passedOver(scene, film?.gentle ?? false);
+  };
+  /** Null while something is missing: the scene itself, or one before it, because then nobody knows who has been introduced. */
   const prepare = (n: number): Promise<Reel> | null => {
     const scene = scenes.get(n), made = reels.get(n);
-    if (made || !scene || !film || scene.skip) return made ?? null;
-    const production = film;
-    const next = loadVoices(scene).then((voices) => chores.do(n, staging(production, scene, voices)));
+    if (made || !scene || !film || unplayed(n)) return made ?? null;
+    const production = film, cards = film.gentle ? [] : introductions(n, scenes, film.header.cast, (piece) => STAGINGS[piece].gaps);
+    if (!cards) return null;
+    const next = loadVoices(scene, cards).then((voices) => chores.do(n, staging(production, scene, { voices, cards })));
     reels.set(n, next);
     // A scene that is waited for begins without a rehearsal.
     void next.then((r) => chores.do(n, rehearsing(production, r, () => wanted < n && painting()))).catch(() => {}); // whatever is wrong with it will show when it plays
     return next;
+  };
+  /** The next two scenes that will be played, as far as they have arrived. */
+  const ahead = () => {
+    for (let n = wanted + 1, two = 0; two < 2 && n <= wanted + 4; n++) if (!unplayed(n)) two++, prepare(n);
   };
   /** The scenes before this one are over. They are made again when somebody wants to see the film again. */
   const strike = (n: number) => {
@@ -118,7 +133,7 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
     for (const again of [0, 1]) prepare(again); // for whoever wants to see it once more
   };
   const go = (n: number) => {
-    while (scenes.get(n)?.skip) n++;
+    while (unplayed(n)) n++;
     wanted = n;
     if (n > end) return finish();
     const next = prepare(n);
@@ -135,7 +150,7 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
       events.scene(n, r.scene.piece);
       roll(r, 0);
       strike(n);
-      for (const ahead of [n + 1, n + 2]) prepare(ahead);
+      ahead();
     }).catch((e: unknown) => {
       // One broken scene must not end the evening.
       console.error('scene', n, e);
@@ -212,7 +227,18 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
     if (shutSince !== null || !reel) return SPARE.shut;
     return playing && reel.length - clock.u < 3 ? SPARE.soon : SPARE.playing;
   };
-  const resize = () => world.resize(size().w, size().h, sharpness.ratio);
+  let fitted = size();
+  const resize = () => {
+    fitted = size();
+    world.resize(fitted.w, fitted.h, sharpness.ratio);
+  };
+  /** A canvas is empty after it got another size: the picture is painted again at once, or the stage is black for a moment. */
+  const refit = () => {
+    const { w, h } = size();
+    if (!open || (w === fitted.w && h === fitted.h)) return;
+    resize();
+    draw();
+  };
   const awake = () => {
     if (!frame && open) frame = requestAnimationFrame(loop);
   };
@@ -265,7 +291,8 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
     add(scene) {
       if (scenes.has(scene.n)) return;
       scenes.set(scene.n, scene);
-      if (scene.n <= wanted + 2) prepare(scene.n);
+      prepare(wanted);
+      ahead();
       if (playing && scene.n === wanted && (!reel || shutSince !== null)) go(scene.n);
     },
     last(n) {
@@ -310,16 +337,16 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
 
     still(n, u) {
       const scene = scenes.get(n);
-      if (!film || !scene || scene.skip) return;
+      if (!film || !scene || unplayed(n)) return;
       const once = stage(film, scene);
       project(film, once, u);
       film.strike(once.props);
     },
     lengthOf(n) {
       const scene = scenes.get(n);
-      return scene && !scene.skip ? timeBeats(scene, STAGINGS[scene.piece].gaps).length : 0;
+      return scene && !unplayed(n) ? timeBeats(scene, STAGINGS[scene.piece].gaps).length : 0;
     },
-    resize,
+    resize: refit,
     close() {
       open = false;
       chores.drop();

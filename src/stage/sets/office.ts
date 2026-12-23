@@ -95,7 +95,7 @@ const planks = (table: SetStuff['table']) => painted(1600, 700, (g) => {
   for (let i = 0; i < 9; i++) g.fillRect(0, i * 80, 1600, 5);
 });
 
-function neon(word: string, glow: boolean) {
+export function neon(word: string, glow: boolean) {
   return painted(1000, 420, (g) => {
     g.translate(500, 210);
     g.shadowColor = '#ff3f86';

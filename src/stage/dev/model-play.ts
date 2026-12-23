@@ -28,3 +28,13 @@ export function modelPlay(name: string, table?: TablePhoto, cast?: string) {
   }));
   return { kind: name === 'onion' ? 'soap' as const : 'detective' as const, header, scenes: ready };
 }
+
+/** What a sheet can wish from its play: another table or cast, another place, hour or weather. */
+export type PlayOptions = Record<string, string | undefined>;
+
+/** One of the two model plays, or `real`: a show that was made by the app and lies as play.json beside the photo of its table. */
+export async function findPlay(name: string, table: TablePhoto, o: PlayOptions): Promise<ReturnType<typeof modelPlay>> {
+  const play = name === 'real' ? await (await fetch(`/tables/${o.table}/play.json`)).json() : modelPlay(name, table, o.cast);
+  for (const what of ['place', 'time', 'weather']) if (o[what]) play.header.set[what] = o[what];
+  return play;
+}

@@ -9,10 +9,10 @@ import { at, flat, glowPicture, wood } from './kit';
 /** Everybody who sits at the desk has to look over it. */
 export const DESK = 1.05;
 
-/** The desk of the detective, made of the visitor's own table: it hides the legs and fills the empty floor. */
-export function desk(table: TablePhoto): THREE.Group {
+/** The desk of the detective, made of the visitor's own table: it hides the legs and fills the empty floor. Out of doors a cloth hangs over it. */
+export function desk(table: TablePhoto, cloth?: HTMLCanvasElement): THREE.Group {
   const group = new THREE.Group(), w = 8.4, d = 1.5;
-  const front = painted(1300, 170, (g) => {
+  const front = cloth ?? painted(1300, 170, (g) => {
     g.drawImage(wood(table, { from: 0, to: 0.22, w: 1300, h: 170, warm: 'rgba(120,52,20,.42)' }), 0, 0);
     g.strokeStyle = 'rgba(20,8,0,.55)';
     g.lineWidth = 7;
@@ -21,7 +21,7 @@ export function desk(table: TablePhoto): THREE.Group {
     g.fillRect(0, 0, 1300, 8);
   });
   const top = painted(1024, 180, (g) => g.drawImage(wood(table, { from: 0, to: 0.25, w: 1024, h: 180, warm: 'rgba(196,110,50,.42)' }), 0, 0));
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(w, DESK), new THREE.MeshLambertMaterial({ map: textureOf(front) }));
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(w, DESK), new THREE.MeshLambertMaterial({ map: textureOf(front), ...(cloth ? { alphaTest: 0.5 } : {}) }));
   const lid = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshLambertMaterial({ map: textureOf(top) }));
   lid.rotation.x = -Math.PI / 2;
   lid.receiveShadow = face.receiveShadow = true;

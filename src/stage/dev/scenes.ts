@@ -9,7 +9,7 @@ import { loadFonts } from '../fonts';
 import { type Reel, project, stage } from '../reel';
 import { TableTop } from '../tabletop';
 import { World } from '../world';
-import { modelPlay as written } from './model-play';
+import { type PlayOptions, findPlay, modelPlay as written } from './model-play';
 import { contactSheet, loadTable } from './sheets';
 
 /** Where all sheets take their play from. Tools outside of the clone put real shows in its place. */
@@ -23,10 +23,10 @@ interface Options { words?: string | undefined; aspect?: string | undefined; w?:
  * Stills of a scene. A play without a vote is a gentle one: `bath meet 1,2.5,4`. Without seconds six pictures spread over the scene; `bath all` shows every
  * scene in a row of its own.
  */
-export async function sceneSheet(play: string, o: Options): Promise<HTMLCanvasElement> {
+export async function sceneSheet(play: string, o: Options & PlayOptions): Promise<HTMLCanvasElement> {
   const [which = 'all', times] = (o.words ?? '').split(' ');
   await loadFonts();
-  const table = await loadTable(o.table), { kind, header, scenes } = modelPlay(play, table, o.cast);
+  const table = await loadTable(o.table), { kind, header, scenes } = await findPlay(play, table, o);
   const aspect = Number(o.aspect ?? 1.78), w = Number(o.w ?? (aspect < 1 ? 300 : 520));
   const world = new World(canvas(8, 8), { keep: true, shadows: 1024 });
   world.resize(w, Math.round(w / aspect), 1);

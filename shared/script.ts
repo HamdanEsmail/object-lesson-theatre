@@ -1,7 +1,7 @@
 import { type RigId, ORGANS, RIGS } from './rigs';
 import type { Beat, Choice, Header, Line, Move, Paper, Role, Scene, Script, SetDress, Sheet } from './types';
 import {
-  ACTS, ARTS, AUDIENCE, AUTOMATIC, COLOURS, EFFECTS, GESTURES, MOODS, NARRATOR, PIECES, SHADOW, TIMES, VOICES, WEARS,
+  ACTS, ARTS, AUDIENCE, AUTOMATIC, COLOURS, EFFECTS, GESTURES, MOODS, NARRATOR, PIECES, PLACES, SHADOW, TIMES, VOICES, WEARS,
   WEATHERS,
   type Art, type Gesture, type Mood, type PieceId, type TimeOfDay, type Verb, type Voice, type Wear, type Weather,
 } from './words';
@@ -139,12 +139,14 @@ export class ScriptReader {
   }
 
   private setDress(value: string): SetDress {
-    const { named } = bars(value);
+    const { named } = bars(value), place = (named.place ?? '').toLowerCase();
+    if (place && !has(PLACES, place)) this.note('dropped', `there is no place "${place}"; known: ${Object.keys(PLACES).join(', ')}`);
     return {
       neon: (named.neon ?? '').slice(0, 16),
       weather: oneOf<Weather>(named.weather, WEATHERS, 'clear'),
       time: oneOf<TimeOfDay>(named.time, TIMES, 'evening'),
       props: (named.props ?? '').split(',').map(slug).filter(Boolean).slice(0, 3),
+      ...(has(PLACES, place) ? { place } : {}),
     };
   }
 

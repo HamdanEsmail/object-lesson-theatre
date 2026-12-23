@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { gold, halo, painted, shade } from '../canvas';
 import { TAU } from '../math';
 import { type SetStuff, type StageSet, at, flat, floor, glowPicture, wall, wood } from './kit';
+import { questionMark } from './question';
 
 /** The evening gala of the soap opera, where the family votes: velvet, a golden arch of bulbs, three pools of light. */
 export function gala({ table }: SetStuff): StageSet {
@@ -38,10 +39,12 @@ export function gala({ table }: SetStuff): StageSet {
     dummy.updateMatrix();
     bulb.setMatrixAt(i, dummy.matrix);
   }
-  group.add(bulb);
+  const ask = questionMark('#ffe98a', '#ff9a2e');
+  group.add(bulb, ask.mesh);
   return {
     group, half: 8,
     draw(t) {
+      ask.draw(t);
       // the light runs along the arch, slowly
       for (let i = 0; i < 26; i++) bulb.setColorAt(i, tone.setScalar(0.45 + 0.75 * Math.max(0, Math.sin((i / 26) * TAU * 3 - t * 3))));
       bulb.instanceColor!.needsUpdate = true;

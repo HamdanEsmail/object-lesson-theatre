@@ -1,5 +1,6 @@
 import { auditSheet } from './audit';
 import { costSheet } from './cost';
+import { cardsSheet } from './introductions';
 import { actSheet, effectSheet, sceneSheet, tableSheet, thenSheet } from './scenes';
 import { rehearsal, steady } from './rehearsal';
 import { artSheet, spriteSheet } from './papers';
@@ -12,8 +13,10 @@ type Options = Record<string, string | undefined>;
 const sheets: Record<string, (o: Options) => HTMLCanvasElement | Promise<HTMLCanvasElement>> = {
   bath: (o) => sceneSheet('bath', o),
   onion: (o) => sceneSheet('onion', o),
+  real: (o) => sceneSheet('real', o),
+  cards: (o) => cardsSheet(o),
   rehearse: (o) => rehearsal(o.words || 'bath', Number(o.rate ?? 8)),
-  steady: (o) => steady(o.words || 'bath'),
+  steady: (o) => steady(o),
   cost: (o) => costSheet(o),
   programs: () => programSheet(),
   acts: (o) => actSheet(o),

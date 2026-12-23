@@ -10,6 +10,13 @@ describe('the reader', () => {
     expect(readScript(text).problems).toEqual([]);
   });
 
+  it('knows where the story lives, and drops a place that nobody has built', () => {
+    const at = (place: string) => readScript(bathScript.replace('SET: ', `SET: place=${place} | `));
+    expect(at('Kitchen').script.header.set).toMatchObject({ place: 'kitchen', neon: 'BATHS' });
+    expect(at('moon').script.header.set).not.toHaveProperty('place');
+    expect(at('moon').problems.map((p) => p.level)).toEqual(['dropped']);
+  });
+
   it('understands header, lines, moves and choices', () => {
     const { header, scenes } = readScript(bathScript).script;
     expect(header.title).toBe('The Big Soak');

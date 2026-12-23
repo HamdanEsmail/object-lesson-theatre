@@ -31,10 +31,13 @@ const FX_SECONDS: Record<string, number> = { open: 2.2, out: 1.9 };
 /** Moves of a paper model take a little longer: one has to see what happens. */
 const RIG_SECONDS = 1.7;
 
+/** Silence before the first and after the last beat of a scene, in seconds. */
+export interface Gaps { head: number; tail: number }
+
 export const moveSeconds = (m: Pick<Move, 'verb' | 'big'> & Partial<Pick<Move, 'args'>>, inside = false): number =>
   m.big ? BIG_SECONDS : inside && m.verb !== 'wait' ? RIG_SECONDS : ((m.verb === 'fx' && FX_SECONDS[m.args?.[1] ?? '']) || (MOVE_SECONDS[m.verb] ?? 1.2));
 
-export function timeBeats(scene: ReadyScene, gaps: { head: number; tail: number }): { beats: TimedBeat[]; length: number } {
+export function timeBeats(scene: ReadyScene, gaps: Gaps): { beats: TimedBeat[]; length: number } {
   const clips = new Map(scene.clips.map((c) => [c.beat, c.seconds]));
   const beats: TimedBeat[] = [];
   let next = gaps.head; // when the next line may begin

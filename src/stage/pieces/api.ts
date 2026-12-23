@@ -46,6 +46,8 @@ export interface Piece {
 export interface Staging {
   /** Puts everything in its place for second `u` of the scene and says where the camera stands. */
   draw(u: number): Cam;
+  /** A second picture over the first one, which stays as its ground: the star cards. null when there is none. */
+  over?(u: number): Cam | null;
   readonly cues: Cue[];
   /** What `make` would take too long for. Done in steps before the first `draw`. */
   settle?(): Steps<void>;
@@ -92,6 +94,8 @@ export interface Film {
   rig(id: string): MakeRig;
   /** Hangs something into the world that belongs to one scene. Everything is hidden before each picture. */
   hang<T extends THREE.Object3D>(o: T): T;
+  /** Takes everything off the stage; every picture begins with that. */
+  veil(): void;
 }
 
 export type Pieces = Record<PieceId, Piece>;

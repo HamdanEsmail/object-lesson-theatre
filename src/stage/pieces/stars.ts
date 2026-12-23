@@ -1,77 +1,93 @@
-import type { Line } from '@shared/types';
 import type { Cam, Cue } from '../api';
+import { between, frame, project } from '../camera';
 import { starText } from '../cards';
 import { parse } from '../colour';
-import { frame } from '../camera';
-import { HudCard } from '../hud';
-import { policeFile } from '../police-file';
-import { LIGHTS, mixLight } from '../light';
-import { clamp, ease, hash, pulse, ramp } from '../math';
-import { Performance, subjectOf } from '../performance';
-import { burst } from '../sets/burst';
 import { poseOf } from '../character';
-import type { Piece } from './api';
+import { flatten } from '../flatten';
+import { HudCard } from '../hud';
+import { type Freeze, delayed, momentOf } from '../introductions';
+import { LIGHTS, mixLight } from '../light';
+import { clamp, ease, mix, pulse, ramp } from '../math';
+import { Performance, subjectOf } from '../performance';
+import { policeFile } from '../police-file';
+import { moodFace } from '../puppet/moods';
+import type { Piece, PieceContext, Staging } from './api';
 import { quietStars } from './quiet';
 
-/** Things on a table are mostly brown and white, so the light behind them brings the colour. */
-const VELVETS = ['#e02a5f', '#0f9aa8', '#7a35c8', '#f0a01c', '#2f7fd8', '#d8431f'];
+/** Only a gentle film shows its cast in a scene of its own. In all others they are introduced one by one: see `introducing`. */
+export const stars: Piece = { gaps: { head: 0.55, tail: 0.6 }, make: quietStars };
+
+/** Things on a table are mostly brown and white, so the paper behind them brings the colour. */
+const VELVETS = ['#e02a5f', '#0f9aa8', '#7a35c8', '#d98208', '#2f7fd8', '#d8431f'], NIGHTS = ['#1d6fa8', '#a3264a', '#18806a', '#b5601a', '#5b46b4', '#2f7d2f'];
+/** The next colour of the row that is not the one of the star. */
+const contrast = (row: readonly string[], card: number, own = '#ffffff'): string => {
+  const [r, g, b] = parse(own), turned = row.map((_, i) => row[(card + i) % row.length]!);
+  return turned.find((c) => {
+    const [x, y, z] = parse(c);
+    return Math.hypot(r - x, g - y, b - z) > 95;
+  }) ?? turned[0]!;
+};
+/** The star jumps out of the picture, lands, and the card slams in beside the face. At the end all of it snaps back. */
+const JUMP = 0.17, SLAM = 0.13, BACK = 0.15;
 
 /**
- * One card for each star: they jump into the light, take a pose, and the narrator says who they are. In a detective case
- * they stand before the wall of the police, a camera flashes, and their file drops beside them.
+ * Lays the cards over a scene. While one is shown the scene stands still: its picture goes flat, and in front of it the
+ * newcomer holds a pose, with the star lettering or the file of the police beside them.
  */
-export const stars: Piece = {
-  gaps: { head: 0.55, tail: 0.6 },
-  make(ctx) {
-    if (ctx.film.gentle) return quietStars(ctx);
-    const { film, beats, length } = ctx, { world } = film;
-    const police = film.kind === 'detective', FLASH = 0.95;
-    const things = new Map(film.table.things.map((t) => [t.id, t]));
-    // The narrator reads one line for each role, in the order of the cast.
-    const cards = film.header.cast.slice(0, beats.length).flatMap((role, i) => {
-      const actor = film.actor(role.id), beat = beats[i]!;
-      if (!actor) return [];
-      const thing = things.get(role.body);
-      const set = police ? null : burst(parse(VELVETS[i % VELVETS.length]!));
-      if (set) film.hang(set.group);
-      const as = thing ? `The ${thing.name}` : `A paper ${film.header.papers.find((p) => `paper:${p.id}` === role.body)?.label ?? role.body.replace('paper:', '')}`;
-      return [{ role, set, beat, words: new HudCard(world, police ? policeFile(i + 1, as, role.name, role.part) : starText(as, role.name, role.part, film.kind)), show: new Performance(ctx, [role.id], [{ x: 0, z: 0 }], (id) => poseOf(film, id)), a: i ? beat.a - 0.5 : 0, line: beat.beat as Line }];
-    });
-    const cues: Cue[] = cards.flatMap(({ a }): Cue[] => [{ t: a, noise: 'whoosh' }, { t: a + 0.42, noise: 'pop' }, ...(police ? [{ t: a + FLASH, noise: 'click' as const }] : [])]);
-    return {
-      cues,
-      draw(u): Cam {
-        const i = Math.max(0, cards.findLastIndex((c) => u >= c.a)), card = cards[i];
-        if (!card) return { p: [0, 2, 9], l: [0, 2, 0], f: 30 };
-        const { show, set, words, a } = card, end = cards[i + 1]?.a ?? length, q = u - a, narrow = world.aspect < 1, side = i % 2 ? 1 : -1;
-        if (set) {
-          set.group.visible = true;
-          set.draw(u, { storm: 0 });
-        } else film.set('lineup').draw(u);
-        show.attention = null;
-        show.pose(u);
-        const { puppet } = show.parts[0]!, { pose } = puppet;
-        const land = 0.42;
-        pose.y += 5 * (1 - ramp(q, 0.05, land - 0.05, ease.in));
-        pose.squash += 0.24 * pulse(q, land, 0.24) - 0.1 * pulse(q, land + 0.24, 0.24);
-        pose.ry += side * -0.16 + 0.5 * pulse(q, land + 0.35, 0.8) * (hash(i) > 0.5 ? 1 : -1);
-        show.draw(u);
-        const s = { ...subjectOf(puppet), feet: 0, x: 0, top: puppet.tall + puppet.hat };
-        let cam: Cam;
-        if (narrow) {
-          s.top *= police ? 2 : 1.75;
-          cam = frame([s], { size: 'full', aspect: world.aspect, push: clamp(q / (end - a)) });
-        } else cam = frame([s], { size: 'full', aspect: world.aspect, push: clamp(q / (end - a)), lead: side });
-        const k = police ? 1 : ramp(q, 0.5, 0.35, ease.back), drop = police ? 1.3 * (1 - ramp(q, 0.5, 0.4, ease.back)) : 0;
-        words.set({ x: narrow ? 0.5 : side < 0 ? 0.3 : 0.7, y: (narrow ? (police ? 0.225 : 0.24) : 0.44) + 0.004 * Math.sin(u * 2) - drop, w: narrow ? 0.88 : 0.47, tall: narrow ? 0.4 : 0.68, k, rz: -0.03 });
-        mixLight(LIGHTS.burst, LIGHTS.burst, 0, world.light);
-        world.lens.vignette = world.light.vignette;
-        // a short white wipe between two cards, or the lamp of the photographer
-        const lamp = police ? 0.75 * Math.exp(-Math.max(0, q - FLASH) * 6) * (q > FLASH ? 1 : 0) : i ? 0.35 * (1 - ramp(q, 0, 0.18)) : 0;
-        world.lens.flash = film.calm ? 0 : lamp;
-        film.front.draw(u, 0, 1 - ramp(u, 0, 0.5));
-        return cam;
-      },
-    };
-  },
-};
+export function introducing(ctx: PieceContext, scene: Staging, freezes: readonly Freeze[]): Staging {
+  const { film } = ctx, { world, header } = film, police = film.kind === 'detective', ground = flatten(world, police);
+  const things = new Map(film.table.things.map((t) => [t.id, t]));
+  const cards = new Map(freezes.map((freeze) => {
+    const role = film.role(freeze.role)!, thing = things.get(role.body), paper = role.body.replace('paper:', '');
+    const as = thing ? `The ${thing.name}` : `A paper ${header.papers.find((p) => p.id === paper)?.label ?? paper}`;
+    return [freeze, {
+      words: new HudCard(world, police ? policeFile(freeze.card + 1, as, role.name, role.part) : starText(as, role.name, role.part, film.kind)),
+      show: new Performance({ ...ctx, beats: [] }, [role.id], [{ x: 0, z: 0 }], (id) => poseOf(film, id)),
+      mood: moodFace(poseOf(film, role.id)), colour: contrast(police ? NIGHTS : VELVETS, freeze.card, thing?.colour), side: freeze.card % 2 ? 1 : -1,
+    }];
+  }));
+  const cues = freezes.flatMap((f): Cue[] => {
+    const from = delayed(freezes, f.at) - f.long;
+    return [{ t: from, noise: police ? 'flashbulb' : 'whoosh' }, { t: from + JUMP + SLAM, noise: police ? 'stamp' : 'pop' }, { t: from + f.long - BACK, noise: 'whoosh', gain: 0.7 }];
+  });
+  let behind: Cam;
+  return {
+    ...(scene.settle ? { settle: scene.settle } : {}),
+    cues: [...scene.cues.map((c) => ({ ...c, t: delayed(freezes, c.t) })), ...cues].sort((a, b) => a.t - b.t),
+    draw: (t) => (behind = scene.draw(momentOf(freezes, t).u)),
+    over(t) {
+      const { freeze, q } = momentOf(freezes, t), card = freeze && cards.get(freeze);
+      if (!freeze || !card) return null;
+      const { show, words, side } = card, { puppet } = show.parts[0]!, { pose } = puppet, left = freeze.long - q;
+      const was = { x: pose.x, y: pose.y, z: pose.z, scale: pose.scale }, face = subjectOf(puppet), [sx] = project(behind, world.aspect, [face.faceX, face.faceY, face.z]);
+      const seen = !pose.hidden && sx > 0.02 && sx < 0.98;
+      film.veil();
+      const out = Math.min(ramp(q, 0, JUMP, ease.out), ramp(left, 0, BACK, ease.out)), narrow = world.aspect < 1;
+      show.attention = null;
+      show.pose(HELD);
+      Object.assign(pose.mask, { open: card.mood.open, lookX: 0, lookY: 0 });
+      pose.ry += side * -0.14;
+      if (seen) for (const k of ['x', 'y', 'z', 'scale'] as const) pose[k] = mix(was[k], pose[k], out);
+      else pose.y -= 5 * (1 - out); // somebody else is in the picture: up like a jack-in-the-box
+      pose.squash += 0.2 * pulse(q, JUMP - 0.04, 0.2) - 0.08 * pulse(q, JUMP + 0.16, 0.2);
+      const star = { ...subjectOf(puppet), x: 0, z: 0, feet: 0, top: puppet.tall + puppet.hat, faceX: puppet.build.face.x };
+      if (narrow) star.top *= police ? 1.78 : 1.66;
+      const at = frame([star], { size: narrow ? 'full' : 'medium', aspect: world.aspect, push: clamp(q / freeze.long), lead: narrow ? 0 : side });
+      show.draw(HELD);
+
+      const slam = ramp(q, JUMP, SLAM, ease.in), away = 1 - ramp(left, 0, BACK * 0.8, ease.out);
+      words.set({
+        x: (narrow ? 0.5 : side < 0 ? 0.275 : 0.725) + away * side * -0.7, y: narrow ? (police ? 0.225 : 0.24) : 0.44, w: narrow ? 0.88 : 0.46, tall: narrow ? 0.4 : 0.7,
+        alpha: ramp(q, JUMP, SLAM * 0.5), k: mix(2.4, 1, slam) * (1 - 0.06 * pulse(q, JUMP + SLAM, 0.16)), rz: mix(-0.22, -0.03, slam),
+      });
+      ground.set({ colour: card.colour, k: film.calm ? 1 : out, x: narrow ? 0 : side * -0.42, y: narrow ? -0.35 : 0.05, turn: 0.05 * q });
+      mixLight(LIGHTS.burst, LIGHTS.burst, 0, world.light);
+      world.lens.vignette = 0.12;
+      world.lens.flash = film.calm ? 0 : (police ? 0.8 : 0.55) * Math.exp(-q * 11) + 0.25 * Math.exp(-left * 16);
+      const cam = seen ? between(behind, at, out) : at, shake = film.calm ? 0 : 0.07 * pulse(q, JUMP + SLAM, 0.2);
+      return { ...cam, p: [cam.p[0], cam.p[1] + shake * Math.sin(q * 70), cam.p[2]] };
+    },
+  };
+}
+/** The second of their pose: nobody blinks in a photograph. */
+const HELD = 1.32;
