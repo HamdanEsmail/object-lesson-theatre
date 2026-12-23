@@ -57,7 +57,7 @@ export const RIGS = {
       mix: { args: '', does: 'the two kinds mingle' },
       sort: { args: '', does: 'the two kinds separate' },
       pair: { args: '', does: 'every b takes hold of an a and stays with it (as many b as a: then nobody is left over)' },
-      turn: { args: 'who:a|b into:paper', does: 'they change into something else: into the picture of this paper, whatever its name says' },
+      turn: { args: 'who:a|b into:paper', does: 'they change into the picture of this paper, whatever its name says' },
       colour: { args: 'who:a|b colour:colour', does: 'they take on this colour one after the other, for example brown' },
       press: { args: '', does: 'they push against the walls, the box bulges' },
       burst: { args: '', does: 'the box bursts open' },
@@ -65,7 +65,7 @@ export const RIGS = {
   },
   threads: {
     shows: 'Eight long strands seen from very near: a knotted heap or neat lines side by side. They fill the picture.',
-    goodFor: 'everything that is long and thin or made of fibres: cheese strings, dough, hair, wool, rubber, muscles, spider silk, spaghetti, paper',
+    goodFor: 'all that is long and thin: cheese strings, dough, hair, wool, rubber, muscles, spider silk, spaghetti, paper',
     parts: { strands: 'text', between: 'paper?', left: 'paper?', right: 'paper?' },
     verbs: {
       tangle: { args: '', does: 'the strands lie in a knotted heap' },
@@ -103,7 +103,7 @@ export const RIGS = {
     },
   },
   signal: {
-    shows: 'Two to five stations in a row, joined by a line. Something runs along it. Three are the clearest: with five nobody can read the name tags on a phone.',
+    shows: 'Two to five stations in a row, joined by a line. Something runs along it. Three are the clearest; five are too small on a phone.',
     goodFor: 'nerves, orders in the body, the internet, phones, chains of cause and effect',
     parts: { s1: 'paper', s2: 'paper', s3: 'paper?', s4: 'paper?', s5: 'paper?', line: 'text', pulse: 'paper?' },
     verbs: {
@@ -124,17 +124,17 @@ export const RIGS = {
     verbs: {
       send: { args: 'colour?:colour', does: 'a new wave goes out as far as the middle, white light when no colour is named; the old one is gone' },
       split: { args: '', does: 'white light fans out into its colours' },
-      scatter: { args: 'colour:colour', does: 'this colour is thrown in all directions; after thicken this happens all along the way' },
+      scatter: { args: 'colour:colour', does: 'this colour is thrown in all directions; after thicken all along the way' },
       pass: { args: 'colour?:colour', does: 'it goes straight through to the other side' },
-      weaken: { args: '', does: 'the thing in the middle lets only part of it through: behind it the wave is a third as high, in front of it as high as before' },
+      weaken: { args: '', does: 'the thing in the middle lets only part of it through: behind it the wave is a third as high' },
       thicken: { args: '', does: 'the thing in the middle becomes three times as wide, so the way through it is long' },
       bounce: { args: '', does: 'it is thrown back' },
       bend: { args: '', does: 'it changes direction' },
       soak: { args: 'colour?:colour', does: 'it is swallowed, what swallows it warms up' },
       long: { args: '', does: 'the wave gets longer' },
       short: { args: '', does: 'the wave gets shorter' },
-      loud: { args: '', does: 'the whole wave gets higher, in front of the middle and behind it' },
-      quiet: { args: '', does: 'the whole wave gets lower, in front of the middle and behind it; for a wall that lets only part through take weaken' },
+      loud: { args: '', does: 'the whole wave gets higher' },
+      quiet: { args: '', does: 'the whole wave gets lower; for a wall that lets only part through take weaken' },
       arrive: { args: '', does: 'it reaches the other thing, which reacts' },
     },
   },
@@ -156,7 +156,7 @@ export const RIGS = {
     },
   },
   fall: {
-    shows: 'A thing seen from the side, on an edge above the ground or above water: from=the table, a bridge, a tower; without from= it stands on the ground or lies in the water. It moves the way real things do.',
+    shows: 'A thing seen from the side, on an edge above the ground or above water: from=the table, a bridge, a tower; without from= it stands on the ground or lies in the water.',
     goodFor: 'falling, tipping over, bouncing, rolling, floating and sinking, flying, weight, pushing and pulling',
     parts: { thing: 'paper', other: 'paper?', from: 'text?', ground: 'text' },
     verbs: {
