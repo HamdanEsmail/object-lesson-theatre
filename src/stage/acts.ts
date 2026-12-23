@@ -9,20 +9,20 @@ import type { Subject } from './camera';
 import { HOLD, hitOf } from './coverage';
 import { textureOf } from './canvas';
 import { touch } from './contact';
-import { AMOUNT, BURST, FEELING, type Fire, type Shape, affect, burn, clean, flyOff } from './effects';
+import { AMOUNT, BURST, FEELING, type Fire, type Shape, affect, burn, clean } from './effects';
 import { bigMoment } from './big-moment';
 import { HudCard } from './hud';
 import { type Lasting, lasting } from './lasting';
 import { type LightName, LIGHTS, mixLight, type Light } from './light';
 import { clamp, ease, mix, pulse, ramp } from './math';
 import { sheetOf } from './paper';
-import { inLimelight, plainPaper } from './paper-material';
 import type { Performance } from './performance';
 import type { PieceContext } from './pieces/api';
 import { mixFace, moodFace } from './puppet/moods';
 import { type Beside, type Prop, drawProp, makeProp, resetProp } from './prop';
 import { both, hold } from './puppet/pose';
 import { Pinboard, type Pinned, type Thread } from './sets/pinboard';
+import { Swarm } from './swarm';
 import type { TimedBeat } from './timing';
 
 /** What the whole stage does at this moment, apart from the actors. Set back before every picture. */
@@ -36,8 +36,7 @@ export interface Mood {
 
 /** A move with its time, the way the acts need it. */
 export interface Doing { verb: string; args: string[]; text: string; big: boolean; a: number; b: number; index: number }
-const COPIES = 46;
-const state = moodFace('calm'), point = new THREE.Vector3(), flight = { x: 0, y: 0, z: 0, turn: 0, size: 0 }, dummy = new THREE.Object3D();
+const state = moodFace('calm'), point = new THREE.Vector3();
 
 const NOISE: Partial<Record<Act, Cue['noise']>> = {
   enter: 'whoosh', leave: 'whoosh', jump: 'boing', faint: 'thud', slap: 'slap', show: 'pop', hide: 'flap', sign: 'pop', thunder: 'thunder', spot: 'lamp',
@@ -67,7 +66,7 @@ export class Acts {
   private readonly cards = new Map<number, HudCard>();
   private readonly signs = new Map<number, THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>>();
   /** The many small ones into which a body bursts. */
-  private readonly copies = new Map<number, THREE.InstancedMesh>();
+  private readonly copies = new Map<number, Swarm>();
   private readonly threads = new Map<number, THREE.Mesh>();
   /** What was done to somebody in an earlier scene and has not ended with it. */
   private readonly before: Lasting[];
@@ -137,14 +136,9 @@ export class Acts {
   }
 
   private copy(d: Doing) {
-    const id = d.args[0] ?? '', part = this.show.part(id), sprite = this.props.get(id)?.sprite;
-    const map = part ? part.puppet.material.map : sprite && sheetOf(sprite)?.front;
-    if (!map) return;
-    const [w, h] = part ? [part.puppet.build.width, part.puppet.build.height] : [sprite!.w, sprite!.h];
-    const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(w, h), inLimelight(plainPaper(map), true), COPIES);
-    mesh.frustumCulled = false;
-    mesh.castShadow = true;
-    this.copies.set(d.index, this.ctx.film.hang(mesh));
+    const id = d.args[0] ?? '', body = this.show.part(id)?.puppet, sprite = this.props.get(id)?.sprite, { film } = this.ctx;
+    const map = body ? body.material.map : sprite && sheetOf(sprite)?.front;
+    if (map) this.copies.set(d.index, new Swarm((m) => film.hang(m), map, body ? body.build : { width: sprite!.w, height: sprite!.h }, body, film.world.aspect < 1));
   }
 
   private prop(id: string, d: Doing) {
@@ -174,6 +168,8 @@ export class Acts {
       const s = this.show.subject(id);
       if (s && this.doing.some((d) => d.verb === 'arrest' && d.args[0] === id && this.now >= d.a)) return { ...s, half: s.half + 0.6, top: Math.max(s.top, 0.9 + this.show.part(id)!.puppet.tall) };
       if (!s) return s;
+      const swarm = this.doing.find((d) => d.verb === 'fx' && d.args[0] === id && d.args[1] === 'multiply' && this.now >= hitOf(d) + 0.4);
+      if (swarm) return this.copies.get(swarm.index)!.subject(s);
       // words, a flame or smoke above the head: they belong into the picture
       const above = this.signed(id, this.now) ? 0.95 : this.smokes(id) ? 0.85 : 0;
       return above ? { ...s, top: s.top + above, sign: true } : s;
@@ -423,23 +419,12 @@ export class Acts {
       s.squash += 0.09 * tense;
     }
     affect(effect, s, { k: k * amount, u, since, colour, fire: this.fireOf(d.args[0]!) }, film.bits);
-    const part = this.show.part(d.args[0]!), feeling = FEELING[effect];
+    const part = this.show.part(d.args[0]!), feeling = FEELING[effect], talks = !!part?.lines.some(({ timed }) => u > timed.a && u < timed.b);
     if (part && feeling && !film.gentle) {
       const much = ramp(u, d.a, 0.3) * (1 - ramp(u, d.b + 0.8, 0.5)) * 0.9;
       if (much > 0) mixFace(part.puppet.pose.mask, moodFace(d.big && u < hit ? 'scared' : feeling, state), much, part.puppet.pose.mask);
     }
-    const copies = this.copies.get(d.index), q = since - BURST;
-    if (!copies) return;
-    copies.visible = q > 0;
-    for (let i = 0; i < COPIES && q > 0; i++) {
-      flyOff(i, q, s, flight);
-      dummy.position.set(flight.x, flight.y, flight.z);
-      dummy.rotation.z = flight.turn;
-      dummy.scale.setScalar(flight.size * amount);
-      dummy.updateMatrix();
-      copies.setMatrixAt(i, dummy.matrix);
-    }
-    copies.instanceMatrix.needsUpdate = true;
+    this.copies.get(d.index)?.draw(since - BURST, u, s, amount, talks);
   }
 
   /** Red thread from one body to another. */

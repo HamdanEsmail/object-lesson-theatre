@@ -7,7 +7,9 @@ import type { PaperSprite, TablePhoto } from './api';
 import { Bits } from './bits';
 import { type Steps, atOnce } from './chores';
 import { cutPicture, cutThing } from './cut';
+import { clean, stay } from './effects';
 import { Front } from './front';
+import { doneBefore } from './lasting';
 import { seedOf } from './math';
 import type { Film, SetId } from './pieces/api';
 import { makeLabel, makeSprite, paperPicture, sheetFrom } from './paper';
@@ -27,6 +29,8 @@ import { type World, scrap } from './world';
 export type Props = Set<Object3D>;
 
 export interface Production extends Film {
+  /** The number of the scene that is being drawn. `veil` gives everybody the looks that they have by then. */
+  now: number;
   /** Papers that were drawn while the film was already running. */
   learn(papers: readonly Paper[]): void;
   /** Cuts out a paper that will be needed. Words that are no paper cost nothing. */
@@ -98,7 +102,7 @@ export function* producing(world: World, table: TablePhoto, o: FilmOptions): Ste
   const small = new Map<string, HTMLCanvasElement>();
 
   const film: Production = {
-    kind, header, gentle: o.gentle, calm: o.calm, seed: o.seed, world, table, view, front, bits, petals, confetti,
+    now: 0, kind, header, gentle: o.gentle, calm: o.calm, seed: o.seed, world, table, view, front, bits, petals, confetti,
     role: (id) => roles.get(id),
     actor: (id) => actors.get(id),
     set(id) {
@@ -125,7 +129,14 @@ export function* producing(world: World, table: TablePhoto, o: FilmOptions): Ste
       return thing;
     },
     veil() {
-      for (const a of actors.values()) a.group.visible = false;
+      for (const a of actors.values()) {
+        a.group.visible = false;
+        clean(a.material.surface);
+      }
+      for (const l of doneBefore(film, film.now)) {
+        const a = actors.get(l.who);
+        if (a) stay(a.material.surface, l, a.flame);
+      }
       for (const n of view.naps) n.puppet.group.visible = false;
       for (const h of hung) h.visible = false;
       for (const c of world.camera.children) c.visible = false;

@@ -34,10 +34,10 @@ export function isVital(scene: Scene, header: Header, sheet: Sheet): boolean {
 
 const wordsOf = (beat: Beat): string[] => (isLine(beat) ? [beat.who, beat.to ?? ''] : beat.args);
 
-/** Ids of the papers that can be seen in a scene. The bodies of the cast are on the star cards at the latest. */
+/** Ids of the papers that can be seen in a scene. The whole cast stands under the title. */
 export function papersIn(scene: Scene, header: Header): string[] {
   const bodyOf = (id: string) => header.cast.find((r) => r.id === id)?.body ?? '';
-  const ids = scene.piece === 'title' ? header.set.props : scene.piece === 'stars' ? header.cast.map((r) => r.id) : [
+  const ids = scene.piece === 'title' ? [...header.set.props, ...header.cast.map((r) => r.id)] : [
     ...scene.beats.flatMap(wordsOf), ...Object.values(scene.opts), ...(scene.choices ?? []).map((c) => c.who),
   ];
   const names = ids.flatMap((id) => [id, bodyOf(id).replace(/^paper:/, '')]);

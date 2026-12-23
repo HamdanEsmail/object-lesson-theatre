@@ -94,6 +94,7 @@ function babble(q: number, long: number, seed: number): number {
 
 /** Draws second `u` of a scene. `shut` closes the curtain in front of it, because the next scene is late. */
 export function project(film: Production, reel: Reel, u: number, shut = 0): void {
+  film.now = reel.scene.n;
   film.veil();
   const cam = film.during(reel.props, () => reel.staging.draw(u));
   if (shut > 0) film.front.draw(u, shut, shut);

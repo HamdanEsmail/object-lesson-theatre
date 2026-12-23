@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Bits } from './bits';
 import { TAU, clamp, ease, hash, mix, pulse, ramp } from './math';
 import type { Flame } from './flame';
+import type { Lasting } from './lasting';
 import { type Surface, WHOLE } from './paper-material';
 
 /**
@@ -41,6 +42,20 @@ export function clean(s: Surface): void {
   s.crop.value = WHOLE;
   s.frost.value = s.wrinkle.value = s.crack.value = s.vanish.value = s.glow.value = s.half.value = s.gap.value = 0;
 }
+
+/** What stays with a body from the scenes before, on its bare picture: also where nothing else happens to it. */
+export function stay(s: Surface, { effect, colour: name, amount }: Lasting, flame: { base: number } | null): void {
+  if (effect === 'out' && flame) s.crop.value = flame.base;
+  if (effect === 'lit') s.crop.value = WHOLE;
+  if (effect !== 'open') return;
+  if (s.inside.value.w < 0.01) return paint(s.inside.value, name ?? 'cream', 1);
+  settled(s);
+  paint(s.turn.value, name ?? 'brown', amount);
+}
+/** The colour that crept over the flesh is the colour of the flesh now. */
+const settled = (s: Surface) => {
+  if (s.turn.value.w > 0) s.inside.value.lerp(s.turn.value, s.turn.value.w).setW(1);
+};
 
 /** Little, half, full. */
 export const AMOUNT: Record<string, number> = { little: 0.4, half: 0.7, full: 1 };
@@ -142,7 +157,7 @@ export function affect(effect: Effect, s: Shape, m: Moment, bits: Bits): void {
         break;
       }
       // cut already: the new colour creeps over the flesh, slower than the move itself
-      if (turn.value.w > 0) inside.value.lerp(turn.value, turn.value.w).setW(1);
+      settled(f);
       paint(turn.value, m.colour ?? 'brown', k * ramp(since, 0.4, 2.4, ease.soft));
       break;
     }
@@ -190,7 +205,7 @@ export function affect(effect: Effect, s: Shape, m: Moment, bits: Bits): void {
       break;
     }
     case 'multiply': {
-      // it swells, bursts, and is everywhere: the copies are made by acts.ts, which knows the picture
+      // it swells, bursts, and is everywhere: the copies are in swarm.ts, which knows the picture
       const gone = Math.max(0, since - BURST);
       s.scale *= 1 + 0.5 * Math.min(1, since / BURST) ** 2;
       s.x += 0.06 * Math.sin(u * 60) * Math.min(1, since / BURST) * (gone ? 0 : 1);
@@ -277,15 +292,4 @@ export function ring(s: Pick<Shape, 'x' | 'y' | 'z' | 'height'>, bits: Bits, q: 
     const a = (i / n) * TAU + 0.2, far = 0.6 + reach * (1 - Math.exp(-q * 4));
     bits.add('star', s.x + Math.cos(a) * far, s.y + s.height * 0.5 + Math.sin(a) * far * 0.8, s.z + 0.5, 0.55 * (1 - ramp(q, 0.45, 0.45)), a + q * 5);
   }
-}
-
-/** Where copy number `i` of a body is, `q` seconds after it burst: up, out, some of them right at the audience, and down. */
-export function flyOff(i: number, q: number, s: Pick<Shape, 'x' | 'y' | 'z' | 'height' | 'width'>, into: { x: number; y: number; z: number; turn: number; size: number }): void {
-  const a = Math.PI * (0.06 + 0.88 * hash(i + 3)), far = 2.2 + 3.6 * hash(i + 7), v = 1 - Math.exp(-q * 2.1), low = 0.16;
-  const high = s.y + s.height * 0.45 + Math.sin(a) * far * v * 1.05 - 2.1 * q * q * (0.35 + hash(i + 11));
-  into.x = s.x + Math.cos(a) * far * v * 1.25;
-  into.y = high > low ? high : low + 0.12 * Math.abs(Math.sin(q * 9 + i)) * Math.exp(-q * 0.5);
-  into.z = s.z + (hash(i + 5) - 0.25) * 3.4 * v;
-  into.turn = high > low ? (hash(i) - 0.5) * 7 * q : (hash(i) - 0.5) * 0.6;
-  into.size = 0.2 + 0.2 * hash(i + 13);
 }

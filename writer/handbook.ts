@@ -38,7 +38,7 @@ The family is sitting in front of the curtain and waits for your first line. Dec
 
 # Show it
 
-The audience believes what it SEES. Before you write a move, imagine the picture before it and the picture after it, exactly as the table of moves describes them. Is that what the line beside it says: the same thing, the same colour, the same side, more or less, up or down? If not, take another move or change the line. A wrong picture is worse than none, above all at *!.
+The audience believes what it SEES. What a move shows, exactly as the table of moves describes it, is what the line beside it says: the same thing, the same colour, the same side, more or less, up or down. A wrong picture is worse than none, above all at *!.
 - What happens to somebody happens ON them. Cut an apple with "* fx apple open cream", and after the line "* fx apple open brown" lets the cut side go brown while the peel stays. "* fx candle out" blows a candle out, "* fx candle lit" lights it again. Whoever yawns has the gesture yawn.
 - Take the paper model in which the thing itself lies or moves: threads for cheese strings, dough and hair; wave with weaken for a wall that lets only a part through, and with thicken for a longer way through the air; orbit with circle nearly and catchup for the leap day.
 - A PAPER is something one can cut out and recognise without its name: a nail, a fan, a drop. Never a word, an idea or an invisible thing with a label on it, like "gene", "energy" or "test paper". Then show who has it, or what it does.

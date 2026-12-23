@@ -11,5 +11,8 @@ export function lasting(film: Film, n: number, now: readonly Lasting[]): Lasting
   let scenes = films.get(film);
   if (!scenes) films.set(film, (scenes = new Map()));
   scenes.set(n, now.filter((l) => LASTS.has(l.effect)));
-  return [...scenes].filter(([m]) => m < n).toSorted(([a], [b]) => a - b).flatMap(([, list]) => list);
+  return doneBefore(film, n);
 }
+/** What has happened for good in the scenes before scene `n`. */
+export const doneBefore = (film: Film, n: number): Lasting[] =>
+  [...(films.get(film) ?? [])].filter(([m]) => m < n).toSorted(([a], [b]) => a - b).flatMap(([, list]) => list);

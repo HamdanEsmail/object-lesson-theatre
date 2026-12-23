@@ -165,10 +165,10 @@ export const keep = mutation({
 
 export const row = internalQuery({ args: { show: v.id('shows') }, handler: (ctx, { show }) => ctx.db.get(show) });
 
-/** What the writer of the play needs. The cast was frozen by `advance`. */
 /** So many films back a name is still in the family's ears. */
 const LATELY = 12;
 
+/** What the writer of the play needs. The cast was frozen by `advance`. */
 export const job = internalQuery({
   args: { show: v.id('shows') },
   handler: async (ctx, { show: id }) => {
@@ -179,7 +179,8 @@ export const job = internalQuery({
     const all = show.photo ? ((await ctx.db.get(show.photo))?.things ?? []) : table.things;
     const lately = await ctx.db.query('shows').order('desc').take(LATELY);
     const used = lately.flatMap(({ header }) => (header ? [header.title, ...header.cast.map((r) => r.name)] : []));
-    return { sheet: show.sheet, kind: show.kind, seed: show.seed, place: table.place, used: [...new Set(used)], things: all.filter((t) => show.cast!.includes(t.id)) };
+    const often = lately.some((s) => s._id !== id && s.kind === show.kind && s.header && show._creationTime - s._creationTime < 55 * MINUTE);
+    return { sheet: show.sheet, kind: show.kind, seed: show.seed, place: table.place, used: [...new Set(used)], often, things: all.filter((t) => show.cast!.includes(t.id)) };
   },
 });
 

@@ -44,7 +44,6 @@ describe('scriptAsk', () => {
     expect(user.split(bathSheet.secret.join(', '))).toHaveLength(3);
     expect(user).toContain(bathSheet.tryIt);
     expect(ask.system).toContain('The mechanism is the plot');
-    expect(requestOf(ask).system[0]).toHaveProperty('cache_control');
     // Nothing of this visitor may stand in the part that is kept for all.
     expect(ask.system).not.toContain('an old napkin');
   });
@@ -63,6 +62,11 @@ describe('scriptAsk', () => {
     const right = Array.from({ length: 1000 }, (_, i) => stranger(i * 7919)).filter((s) => s.endsWith('for the right choice.'));
     expect(right.length).toBeGreaterThan(150);
     expect(right.length).toBeLessThan(250);
+  });
+
+  it('keeps the handbook for an hour only when films are made one after the other', () => {
+    expect(requestOf(scriptAsk({ ...wish, often: true })).system[0]).toMatchObject({ cache_control: { ttl: '1h' } });
+    expect(requestOf(scriptAsk(wish)).system[0]).not.toHaveProperty('cache_control');
   });
 
   it('asks for the whole play again with everything that was wrong', () => {

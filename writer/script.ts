@@ -15,12 +15,14 @@ export interface ScriptWish {
   /** Titles and names from the last films, so that the next one sounds different. */
   used?: string[];
   effort?: Effort;
+  /** Another film of this kind was made within the hour, so more will follow. */
+  often?: boolean;
   /** The first try and what was wrong with it. */
   again?: { text: string; problems: Problem[] };
 }
 
 /** The play. Its answer is read while it is still being written, so `read` only hands the text through. */
-export function scriptAsk({ sheet, things, kind, place, seed, used = [], effort = 'low', again }: ScriptWish): Ask<string> {
+export function scriptAsk({ sheet, things, kind, place, seed, used = [], effort = 'low', often = false, again }: ScriptWish): Ask<string> {
   const user = [text(theSheet(sheet)), text(theTable(things, place)), text(theTask(sheet, kind, seed, used))];
   if (again) {
     user.push(
@@ -33,8 +35,8 @@ export function scriptAsk({ sheet, things, kind, place, seed, used = [], effort 
     effort,
     maxTokens: 16_000,
     system: handbook(kind, sheet.tone),
-    // The handbook is long. Whoever makes one show makes another one after it.
-    often: '1h',
+    // The handbook is long. Keeping it for an hour costs as much as reading it twice: too much for a single visitor.
+    ...(often && { often: '1h' as const }),
     user,
     read: (answer) => {
       const start = answer.search(/^[ *#`]*TITLE\s*:/m);

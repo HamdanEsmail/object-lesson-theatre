@@ -70,7 +70,8 @@ export class Puppet {
   private readonly front: Sheet;
   private readonly mask: Sheet;
   private readonly cloth: Sheet[] = [];
-  private readonly skin: FaceSkin;
+  /** The face, painted anew for every picture. The small copies of a body wear it too. */
+  readonly skin: FaceSkin;
   private readonly limbs: Limbs;
   private readonly chunk: number;
   private readonly gentle: boolean;
@@ -182,8 +183,8 @@ export class Puppet {
     this.shape(this.front, 1, t);
     this.front.geometry.computeVertexNormals();
     this.mask.mesh.visible = p.face > 0.02;
-    if (this.mask.mesh.visible) {
-      this.shape(this.mask, p.face, t);
+    if (this.mask.mesh.visible) this.shape(this.mask, p.face, t);
+    if (this.mask.mesh.visible || gone > 0) {
       if (this.gentle) tender(p.mask);
       this.skin.paint(p.mask, t, this.crowd ? 6 : 12);
     }
