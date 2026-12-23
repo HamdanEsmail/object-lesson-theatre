@@ -1,6 +1,7 @@
 // Asks each partner whether its key works and what it is allowed to do. Prints verdicts only, never a key or a part of one.
 // Costs: one word from each of the three Claude models (well under a cent) and one short spoken sentence.
 import { writeFileSync } from 'node:fs';
+import { build } from 'esbuild';
 
 const out = [];
 const say = (line) => {
@@ -96,5 +97,13 @@ await check('ASSEMBLYAI_API_KEY', async (key) => {
   const bytes = (await s.arrayBuffer()).byteLength;
   say(`ASSEMBLYAI_API_KEY: ${s.status === 200 ? `speaks (${s.headers.get('X-TTS-Audio-Duration-Ms')} ms of speech in ${Date.now() - t0} ms, ${bytes} bytes)` : `speaking REFUSED (${s.status})`}`);
 });
+
+// The one without a key: does it find the right articles for a question the way children ask it?
+await build({ entryPoints: ['convex/partners/wikipedia.ts'], bundle: true, format: 'esm', outfile: '/tmp/wikipedia.mjs', logLevel: 'error' });
+const { encyclopedia } = await import('/tmp/wikipedia.mjs');
+for (const question of [['why leap years are needed', 'leap year tropical year calendar drift'], ['why blowing puts out a candle but feeds a campfire', 'flame blowout airflow combustion oxygen'], ['why adults cannot remember being a baby', 'childhood amnesia hippocampus memory']]) {
+  const t0 = Date.now(), pages = await encyclopedia(question).catch((e) => say(`Wikipedia: ${e.message}`));
+  if (pages) say(`Wikipedia: ${Date.now() - t0} ms for "${question[0]}": ${pages.map((p) => `${p.title} (${p.markdown.length})`).join(', ')}`);
+}
 
 writeFileSync('key-check.txt', out.join('\n') + '\n');

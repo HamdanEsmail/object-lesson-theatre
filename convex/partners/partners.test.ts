@@ -5,6 +5,7 @@ import { costOf } from '../lib/money';
 import { Costly } from '../lib/steps';
 import { askClaude, streamClaude } from './claude';
 import { search } from './firecrawl';
+import { encyclopedia } from './wikipedia';
 import { VOICE_IDS, hear, narratorOf, speak } from './voices';
 
 const KEY = 'a-very-secret-key';
@@ -142,6 +143,30 @@ describe('Firecrawl', () => {
     const calls = firecrawl((what) => (what.startsWith('https') ? new Response('', { status: 429 }) : what === 'known' || calls.length < 3 ? list('https://a.edu') : Response.json({ data: { web: [{ url: 'https://a.edu', title: 'T', markdown: 'text' }, { url: 'https://b.edu' }] } })));
     expect(await search(both, all)).toEqual([{ url: 'https://a.edu', title: 'T', markdown: 'text' }]);
     expect(calls.at(-1)!.body).toMatchObject({ query: 'web', limit: 5, scrapeOptions: { onlyMainContent: true } });
+  });
+});
+
+describe('Wikipedia', () => {
+  function wikipedia(articles: Record<string, string>, finds: (words: string) => string[]) {
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) => {
+      const q = new URL(url).searchParams, words = q.get('srsearch'), title = q.get('titles') ?? '';
+      if (words === null) return Response.json({ query: { pages: [{ title, ...(articles[title] && { extract: articles[title] }) }] } });
+      asked.push(words);
+      return Response.json({ query: { search: finds(words).map((t) => ({ title: t })) } });
+    });
+    return asked;
+  }
+  test('brings the best articles of all searches, with a gap between their paragraphs', async () => {
+    wikipedia({ 'Leap year': 'One.\nTwo.', Calendar: 'Three.' }, (w) => (w === 'a' ? ['Leap year', 'Gone'] : ['Leap year', 'Calendar']));
+    expect(await encyclopedia(['a', 'b'])).toEqual([
+      { url: 'https://en.wikipedia.org/wiki/Leap_year', title: 'Leap year', markdown: 'One.\n\nTwo.' }, { url: 'https://en.wikipedia.org/wiki/Calendar', title: 'Calendar', markdown: 'Three.' },
+    ]);
+  });
+  test('no article has all the words of a long question, so any of them will do', async () => {
+    const asked = wikipedia({ Candle: 'Wax.' }, (w) => (w.includes(' OR ') ? ['Candle'] : []));
+    expect(await encyclopedia(['why is a candle hot'])).toHaveLength(1);
+    expect(asked).toEqual(['why is a candle hot', 'why OR candle OR hot']);
   });
 });
 

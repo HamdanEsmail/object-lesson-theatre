@@ -12,6 +12,7 @@ import { Closed, Log } from '../lib/steps';
 import { type Crew, crewFor } from '../partners';
 
 const NO_SOURCES = 'I read what I could find and did not trust it enough for a play. Try to ask it in another way.';
+const NO_ANSWER = 'The library does not answer right now. Please ask again in a minute.';
 const CLOSED = 'The money for new shows is used up. The recorded shows still play.';
 const LOST = 'Something went wrong behind the curtain. Please ask again.';
 
@@ -31,8 +32,8 @@ export const prepare = internalAction({
       const gentle = gate.verdict === 'quiet';
       await ctx.runMutation(internal.shows.passGate, { show, question: gate.question, gentle, hint: gentle ? gate.say : null });
 
-      const sheet = await answer(log, crew, gate, gentle);
-      if (!sheet) return void (await ctx.runMutation(internal.shows.giveUp, { show, kind: 'no-sources', say: NO_SOURCES, why: 'no good sources' }));
+      const { sheet, read } = await answer(log, crew, gate, gentle);
+      if (!sheet) return void (await ctx.runMutation(internal.shows.giveUp, { show, kind: 'no-sources', say: read ? NO_SOURCES : NO_ANSWER, why: read ? 'no good sources' : 'no pages at all' }));
       await ctx.runMutation(internal.shows.answered, { show, sheet: shuffleChoices(sheet, row.seed) });
     } catch (error) {
       report(error, 'preparing a show');
@@ -42,8 +43,8 @@ export const prepare = internalAction({
   },
 });
 
-/** Reads pages and writes the answer sheet. When it is not solid it reads wider, once. null: nothing to trust. */
-async function answer(log: Log, crew: Crew, gate: Gate, gentle: boolean): Promise<Sheet | null> {
+/** Reads pages and writes the answer sheet. When it is not solid it reads wider, once. No sheet: nothing to trust among the pages that were `read`. */
+async function answer(log: Log, crew: Crew, gate: Gate, gentle: boolean): Promise<{ sheet: Sheet | null; read: number }> {
   const raw: RawPage[] = [];
   // A page about dementia does not say "Grandpa": the words of the searches know it too.
   const about = [gate.question, ...gate.search].join(' ');
@@ -70,10 +71,10 @@ async function answer(log: Log, crew: Crew, gate: Gate, gentle: boolean): Promis
       () => crew.ask(sheetAsk(gate.question, pages, gentle)),
     );
     const checked = sheet && checkQuotes(sheet, pages).sheet;
-    if (checked && isSolid(checked)) return checked;
+    if (checked && isSolid(checked)) return { sheet: checked, read: raw.length };
     if (round === 1 && !wide) pages = await read(true).catch(() => pages);
   }
-  return null;
+  return { sheet: null, read: raw.length };
 }
 
 const placesOf = (pages: Page[]) => pages.map((p) => p.site).join(', ') || undefined;

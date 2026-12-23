@@ -1,21 +1,22 @@
-import { type Ask, type RawPage, type Search, pickPages, plentyOfPages, whatToRead } from '../../writer';
+import { type Ask, type Found, type RawPage, type Search, enoughPages, pickPages, plentyOfPages, whatToRead } from '../../writer';
 import type { FilmKind } from '../../shared/types';
 import type { Voice } from '../../shared/words';
 import type { ActionCtx } from '../_generated/server';
+import { report } from '../lib/report';
 import type { Paid } from '../lib/steps';
 import { type CutJob, type CutResult, cutOut } from '../workshops';
 import { askClaude, streamClaude } from './claude';
 import { fakeCrew } from './fake';
 import { search } from './firecrawl';
 import { type Spoken, hear, speak } from './voices';
+import { encyclopedia } from './wikipedia';
 
 /** Everybody outside of this house whom a show needs. */
 export interface Crew {
   ask<T>(ask: Ask<T>): Promise<Paid<T>>;
   /** `whole` is false when the text stops in the middle. */
   stream(ask: Ask<string>, onText: (text: string) => void, stop: AbortSignal): Promise<Paid<{ text: string; whole: boolean }>>;
-  /** Finds pages about the question and reads the best of them. */
-  /** `about`: the words by which one knows a page that helps. */
+  /** Finds pages about the question and reads the best of them. `about`: the words by which one knows a page that helps. */
   search(wishes: Search[], about: string): Promise<RawPage[]>;
   /** null: nobody speaks, the line is a caption. After `until` it would come too late. */
   speak(text: string, voice: Voice, until: number): Promise<Spoken | null>;
@@ -30,6 +31,11 @@ export function crewFor(ctx: ActionCtx, kind: FilmKind = 'detective'): Crew {
   if (isFake()) return fakeCrew(kind);
   return {
     ask: askClaude, stream: streamClaude, speak, hear, cut: (job) => cutOut(ctx, job),
-    search: (wishes, about) => search(wishes, { choose: (found, early) => whatToRead(found, about, early), enough: (pages) => plentyOfPages(pickPages(pages, about)) }),
+    search: async (wishes, about) => {
+      const reader = { choose: (found: Found[], early: boolean) => whatToRead(found, about, early), enough: (pages: RawPage[]) => plentyOfPages(pickPages(pages, about)) };
+      const pages = await search(wishes, reader).catch((error): RawPage[] => (report(error, 'search'), []));
+      if (enoughPages(pickPages(pages, about))) return pages;
+      return [...pages, ...(await encyclopedia(wishes.map((w) => w.query)).catch((error): RawPage[] => (report(error, 'encyclopedia'), [])))];
+    },
   };
 }

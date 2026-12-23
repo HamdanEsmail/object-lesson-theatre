@@ -119,7 +119,11 @@ export function pickPages(raw: RawPage[], question: string): Page[] {
   let left = LETTERS_IN_ALL;
   return pages
     .sort((a, b) => b.worth - a.worth)
-    .filter(({ page }) => !seen.has(page.site) && seen.add(page.site))
+    .filter(({ page: { url, site } }) => {
+      // every article of the encyclopedia has its own subject and its own authors
+      const place = site === 'Wikipedia' ? url : site;
+      return !seen.has(place) && seen.add(place);
+    })
     .slice(0, MOST_PAGES)
     .flatMap(({ page }) => {
       if (left < FEWEST_LETTERS) return [];
