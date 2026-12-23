@@ -29,8 +29,15 @@ const check = async (name, run) => {
 
 say(`checked ${new Date().toISOString()}`);
 
+/** The shape of a text that should have been a key: only words that are no secret, everything else as a length. */
+const shape = (text) =>
+  text.replace(/[A-Za-z0-9_=+/]+/g, (w) =>
+    /^(prod|dev|preview|project|CONVEX_DEPLOY_KEY=?|https?|convex|cloud|site|aromatic|llama|220|npx|deploy|github)$/.test(w) ? w : `<${w.length}>`,
+  );
+
 await check('CONVEX_DEPLOY_KEY', async (key) => {
   const [head] = key.split('|');
+  if (!key.includes('|')) say(`CONVEX_DEPLOY_KEY: does not look like a deploy key, its shape is ${shape(key)}`);
   say(`CONVEX_DEPLOY_KEY: is for ${/^(prod|dev|preview|project):[a-z0-9:-]*$/i.test(head) ? (head.includes('aromatic-llama-220') ? 'the right project (production)' : 'ANOTHER deployment') : 'an unknown place'}`);
   const r = await get('https://aromatic-llama-220.convex.cloud/api/query', {
     method: 'POST',
