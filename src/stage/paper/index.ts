@@ -9,7 +9,7 @@ import { readSvg } from './svg';
 export { artSvg } from './arts';
 export { drawSvg } from './ink';
 export { makeLabel } from './label';
-export { type Sheet, makeSprite, sheetOf, surfaceOf } from './sprite';
+export { type Sheet, makeSprite, sheetFrom, sheetOf, surfaceOf } from './sprite';
 
 const PIXELS = 420;
 const pictures = new Map<string, HTMLCanvasElement>();

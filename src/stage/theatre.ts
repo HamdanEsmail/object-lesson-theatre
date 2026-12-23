@@ -1,11 +1,13 @@
 import type { ReadyScene } from '@shared/types';
 import { isLine } from '../../shared/script';
 import type { SoundDesk, StageEvents, Theatre } from './api';
+import { Chores, atOnce } from './chores';
 import { Clock } from './clock';
-import { type Production, produce } from './film';
+import { type Production, producing } from './film';
 import { loadFonts } from './fonts';
 import { clamp } from './math';
-import { type Reel, type Voice, captionAt, project, stage } from './reel';
+import { type Reel, type Voice, captionAt, project, rehearsing, stage, staging } from './reel';
+import { Sharpness } from './sharpness';
 import { TableTop } from './tabletop';
 import { timeBeats } from './timing';
 import { STAGINGS } from './pieces';
@@ -17,6 +19,12 @@ const SOON = 0.06;
 const SHUT = 0.7;
 /** A voice that has not arrived after this time is replaced by its caption. */
 const PATIENCE = 9;
+/** Milliseconds before each picture for what comes later: while something plays, shortly before it is needed, and behind the curtain. */
+const SPARE = { playing: 4, soon: 9, shut: 24 };
+/** Shorter than this only screens with 120 pictures a second ask for one; sixty are enough and leave the phone cool. */
+const FASTEST = 10;
+/** Real pixels that a phone and a computer can be expected to paint. */
+const PIXELS = { phone: 2.6e6, computer: 5e6 };
 
 /**
  * The theatre: shows the table, then plays the film. Scenes come one by one while the writer is still at work; they are
@@ -27,6 +35,7 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
   const clock = new Clock(() => desk.now());
   const scenes = new Map<number, ReadyScene>();
   const reels = new Map<number, Promise<Reel>>();
+  const chores = new Chores();
   let top: TableTop | null = null;
   let film: Production | null = null;
   let reel: Reel | null = null;
@@ -57,15 +66,23 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
     const scene = scenes.get(n), made = reels.get(n);
     if (made || !scene || !film || scene.skip) return made ?? null;
     const production = film;
-    const next = loadVoices(scene).then((voices) => {
-      const ready = stage(production, scene, voices);
-      production.veil(); // what was tried out while preparing must not be seen
-      world.warm();
-      return ready;
-    });
+    const next = loadVoices(scene).then((voices) => chores.do(n, staging(production, scene, voices)));
     reels.set(n, next);
+    // A scene that is waited for begins without a rehearsal.
+    void next.then((r) => chores.do(n, rehearsing(production, r, () => wanted < n && painting()))).catch(() => {}); // whatever is wrong with it will show when it plays
     return next;
   };
+  /** The scenes before this one are over. They are made again when somebody wants to see the film again. */
+  const strike = (n: number) => {
+    for (const [m, old] of reels) {
+      if (m >= n || !film) continue;
+      const production = film;
+      reels.delete(m);
+      void old.then((r) => production.strike(r.props), () => {});
+    }
+  };
+  /** Whether a picture follows at once, so that nobody sees what was drawn before it. */
+  const painting = () => top !== null || (film !== null && reel !== null);
 
   // ---------------------------------------------------------------- playing
 
@@ -97,6 +114,7 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
     clock.hold();
     caption(null);
     events.end();
+    for (const again of [0, 1]) prepare(again); // for whoever wants to see it once more
   };
   const go = (n: number) => {
     while (scenes.get(n)?.skip) n++;
@@ -115,6 +133,7 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
       reel = r;
       events.scene(n, r.scene.piece);
       roll(r, 0);
+      strike(n);
       for (const ahead of [n + 1, n + 2]) prepare(ahead);
     }).catch((e: unknown) => {
       // One broken scene must not end the evening.
@@ -172,26 +191,27 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
 
   // ---------------------------------------------------------------- the loop
 
-  let ratio = Math.min(2, globalThis.devicePixelRatio || 1);
-  let slow = 0, last = 0, frame = 0;
+  const size = () => ({ w: canvas.clientWidth || 960, h: canvas.clientHeight || 540 });
+  const sharpness = new Sharpness(globalThis.devicePixelRatio || 1, size().w * size().h, matchMedia('(pointer: coarse)').matches ? PIXELS.phone : PIXELS.computer);
+  let last = 0, frame = 0, busy = 0;
   const loop = (now: number) => {
     if (!open) return;
     frame = requestAnimationFrame(loop);
     const took = now - last;
+    if (took < FASTEST) return;
     last = now;
-    // A phone that cannot keep up gets fewer pixels, not fewer pictures.
-    if (took < 400) slow = slow * 0.95 + took * 0.05;
-    if (slow > 27 && ratio > 1) {
-      ratio = Math.max(1, ratio - 0.25);
-      slow = 16;
-      resize();
-    }
+    // Pictures that had to wait for a chore say nothing about the phone.
+    if (chores.idle && busy === 0 && sharpness.saw(took)) resize();
+    // Every third picture is late anyway? Then the chores have to wait a little, but never for long.
+    if (chores.idle) busy = 0;
+    else if (took < 25 || busy++ % 3 === 0) chores.work(spare());
     draw();
   };
-  const resize = () => {
-    const w = canvas.clientWidth || 960, h = canvas.clientHeight || 540;
-    world.resize(w, h, ratio);
+  const spare = (): number => {
+    if (shutSince !== null || !reel) return SPARE.shut;
+    return playing && reel.length - clock.u < 3 ? SPARE.soon : SPARE.playing;
   };
+  const resize = () => world.resize(size().w, size().h, sharpness.ratio);
   const awake = () => {
     if (!frame && open) frame = requestAnimationFrame(loop);
   };
@@ -217,7 +237,7 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
       top?.dispose();
       film?.veil();
       top = new TableTop(world, table);
-      world.warm();
+      atOnce(world.warming([world.scene]));
       awake();
     },
     wake: (thing) => top?.wake(wall(), thing),
@@ -229,16 +249,17 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
       const table = top?.view.table;
       if (!table) throw new Error('open: showTable has to come first');
       await loadFonts();
+      chores.drop();
       film?.dispose();
-      film = produce(world, table, { kind, header, seed, gentle, calm: o.calm });
-      reel = null;
+      film = reel = null;
       voting = false;
       shutSince = null;
       reels.clear();
       scenes.clear();
       end = header.plan.length + 1;
       wanted = 0;
-      film.veil();
+      film = await chores.do(-1, producing(world, table, { kind, header, seed, gentle, calm: o.calm }));
+      void chores.do(-1, world.warming([world.scene]));
     },
     add(scene) {
       if (scenes.has(scene.n)) return;
@@ -288,7 +309,10 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
 
     still(n, u) {
       const scene = scenes.get(n);
-      if (film && scene && !scene.skip) project(film, stage(film, scene), u);
+      if (!film || !scene || scene.skip) return;
+      const once = stage(film, scene);
+      project(film, once, u);
+      film.strike(once.props);
     },
     lengthOf(n) {
       const scene = scenes.get(n);
@@ -297,6 +321,7 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
     resize,
     close() {
       open = false;
+      chores.drop();
       cancelAnimationFrame(frame);
       document.removeEventListener('visibilitychange', hidden);
       canvas.removeEventListener('pointerdown', tapped);

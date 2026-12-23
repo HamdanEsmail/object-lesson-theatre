@@ -23,6 +23,7 @@ export class HudCard {
     world.camera.add(this.mesh);
     world.afterAim.add(this.place);
     this.mesh.visible = false;
+    this.mesh.userData.leave = () => world.afterAim.delete(this.place);
   }
   /** `w` is a share of the width; the card gets smaller when it would be higher than `tall` (a share of the height). */
   set(o: CardPlace): void {

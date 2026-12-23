@@ -2,14 +2,15 @@ import type { Object3D } from 'three';
 import type { Header, Paper } from '@shared/types';
 import type { FilmKind } from '@shared/words';
 import type { RigId } from '../../shared/rigs';
-import { SHADOW } from '../../shared/words';
+import { ARTS, SHADOW } from '../../shared/words';
 import type { PaperSprite, TablePhoto } from './api';
 import { Bits } from './bits';
+import { type Steps, atOnce } from './chores';
 import { cutPicture, cutThing } from './cut';
 import { Front } from './front';
 import { seedOf } from './math';
 import type { Film, SetId } from './pieces/api';
-import { makeLabel, makeSprite, paperPicture } from './paper';
+import { makeLabel, makeSprite, paperPicture, sheetFrom } from './paper';
 import { RIG_MAKERS } from './rigs';
 import { Puppet } from './puppet/body';
 import { Petals } from './sets/burst';
@@ -22,21 +23,34 @@ import { villa } from './sets/villa';
 import { TableView } from './table';
 import { type World, scrap } from './world';
 
+/** Everything that was hung up for one scene. */
+export type Props = Set<Object3D>;
+
 export interface Production extends Film {
   /** Takes everything off the stage; every picture begins with that. */
   veil(): void;
   /** Papers that were drawn while the film was already running. */
   learn(papers: readonly Paper[]): void;
+  /** Cuts out a paper that will be needed. Words that are no paper cost nothing. */
+  cut(id: string): void;
+  /** Does something, and whatever is hung up meanwhile belongs to `props`. */
+  during<T>(props: Props, job: () => T): T;
+  /** The scene is over: its props leave the stage and the memory. */
+  strike(props: Props): void;
   dispose(): void;
 }
 
+export interface FilmOptions { kind: FilmKind; header: Header; seed: number; gentle: boolean; calm: boolean }
+export const produce = (world: World, table: TablePhoto, o: FilmOptions): Production => atOnce(producing(world, table, o));
+
 /** Makes everything that lives as long as the film: actors with costumes, sets, curtain, and the table they come from. */
-export function produce(world: World, table: TablePhoto, o: { kind: FilmKind; header: Header; seed: number; gentle: boolean; calm: boolean }): Production {
+export function* producing(world: World, table: TablePhoto, o: FilmOptions): Steps<Production> {
   const { header, kind } = o;
   const papers = new Map(header.papers.map((p) => [p.id, p]));
   const roles = new Map(header.cast.map((r) => [r.id, r]));
   const things = new Map(table.things.map((t) => [t.id, t]));
-  const hung = new Set<Object3D>();
+  const hung: Props = new Set();
+  let mine: Props | null = null;
 
   const picture = (id: string): HTMLCanvasElement => paperPicture(id, papers.get(id));
 
@@ -47,19 +61,28 @@ export function produce(world: World, table: TablePhoto, o: { kind: FilmKind; he
     const actor = thing
       ? new Puppet(cutThing(table.photo, thing), { wears: role.wears, cm: thing.cm, seed, gentle: o.gentle })
       : new Puppet(cutPicture(picture(role.body.replace('paper:', ''))), { wears: role.wears, height: 2.4, seed, gentle: o.gentle });
+    actor.group.visible = false;
     actors.set(role.id, actor);
     if (thing) asleep.set(thing.id, actor);
+    yield;
   }
   actors.set(SHADOW, new Puppet(cutPicture(picture('shadow')), { wears: ['fedora'], height: 2.7, seed: 5 }));
   for (const a of actors.values()) world.scene.add(a.group);
-
+  yield;
   const view = new TableView(world, table, asleep);
+  view.hide();
+  for (const n of view.naps) n.puppet.group.visible = false;
+  yield;
   const stuff = { table, dress: header.set };
-  const sets = new Map<SetId, StageSet>([
-    ['tunnel', tunnel(stuff, kind)],
-    ...(kind === 'soap' ? [['gala', gala(stuff)], ['villa', villa(stuff)]] as const : [['lineup', lineup(stuff)], ['office', office(stuff)]] as const),
-  ]);
-  for (const s of sets.values()) world.scene.add(s.group);
+  const sets = new Map<SetId, StageSet>();
+  const makers: [SetId, () => StageSet][] = kind === 'soap' ? [['gala', () => gala(stuff)], ['villa', () => villa(stuff)]] : [['lineup', () => lineup(stuff)], ['office', () => office(stuff)]];
+  for (const [id, make] of [['tunnel', () => tunnel(stuff, kind)] as const, ...makers]) {
+    const s = make();
+    s.group.visible = false;
+    sets.set(id, s);
+    world.scene.add(s.group);
+    yield;
+  }
   const bits = new Bits(), petals = new Petals(60), confetti = new Petals(130, true);
   world.scene.add(bits.group, petals.mesh, confetti.mesh);
   const front = new Front(world, kind);
@@ -88,6 +111,7 @@ export function produce(world: World, table: TablePhoto, o: { kind: FilmKind; he
     rig: (id) => RIG_MAKERS[id as RigId],
     hang(thing) {
       hung.add(thing);
+      mine?.add(thing);
       world.scene.add(thing);
       return thing;
     },
@@ -106,6 +130,25 @@ export function produce(world: World, table: TablePhoto, o: { kind: FilmKind; he
     },
     learn(drawn) {
       for (const p of drawn) papers.set(p.id, p);
+    },
+    cut(id) {
+      if (papers.has(id) || roles.has(id) || id in ARTS) sheetFrom(film.picture(id));
+    },
+    during(props, job) {
+      const before = mine, cards = world.camera.children.length;
+      mine = props;
+      try {
+        return job();
+      } finally {
+        mine = before;
+        const { children } = world.camera;
+        for (let i = cards; i < children.length; i++) if (!children[i]!.userData.stays) props.add(children[i]!);
+      }
+    },
+    strike(props) {
+      for (const p of props) hung.delete(p);
+      world.strike(props);
+      props.clear();
     },
     dispose() {
       for (const a of actors.values()) a.dispose();

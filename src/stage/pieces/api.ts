@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { Header, ReadyScene, Role } from '@shared/types';
 import type { FilmKind, PieceId } from '@shared/words';
+import type { Steps } from '../chores';
 import type { Cam, Cue, Label, MakeRig, PaperSprite, TablePhoto } from '../api';
 import type { Bits } from '../bits';
 import type { Front } from '../front';
@@ -46,6 +47,8 @@ export interface Staging {
   /** Puts everything in its place for second `u` of the scene and says where the camera stands. */
   draw(u: number): Cam;
   readonly cues: Cue[];
+  /** What `make` would take too long for. Done in steps before the first `draw`. */
+  settle?(): Steps<void>;
 }
 
 export interface PieceContext {

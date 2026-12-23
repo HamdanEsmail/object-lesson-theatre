@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Line } from '@shared/types';
 import { isLine } from '../../../shared/script';
 import type { Cam, Cue, Label, PaperSprite, Rig, TimedMove } from '../api';
+import type { Steps } from '../chores';
 import { project } from '../camera';
 import { LIGHTS, mixLight } from '../light';
 import { TAU, ease, ramp } from '../math';
@@ -38,10 +39,15 @@ export const inside: Piece = {
     const lines = beats.filter((b) => isLine(b.beat) && speakers.includes((b.beat as Line).who));
     // How long somebody stands there: into the pause after the line, when the model moves.
     const stands = lines.map((l, i) => ({ who: (l.beat as Line).who, a: l.a, b: Math.min(lines[i + 1]?.a ?? length, l.b + 0.8) }));
-    const places = placesOf(stands, rig, labels, papers, world.aspect), sides = places.map((p) => p.side), small = places.some((p) => p.tight);
+    let sides: Stand['side'][] = stands.map(() => 1), small = false;
     const cues: Cue[] = [{ t: 0, tune: film.gentle ? 'gentle' : 'inside' }, { t: 0.1, noise: 'fold' }, ...rig.cues];
     return {
       cues,
+      *settle() {
+        const places = yield* placesOf(stands, rig, labels, papers, world.aspect);
+        sides = places.map((p) => p.side);
+        small = places.some((p) => p.tight);
+      },
       draw(u): Cam {
         film.set('tunnel').draw(u);
         rig.group.visible = true;
@@ -100,11 +106,12 @@ const speakerRoom = (aspect: number, small: boolean): [number, number] => (aspec
 interface Stand { side: 1 | -1; /** Something of the model would be hidden even on the better side. */ tight: boolean }
 
 /** The rig is played through once in advance: whoever explains comes in on the side where they cover the least. 1 is left. */
-function placesOf(lines: readonly { who: string; a: number; b: number }[], rig: Rig, labels: readonly Label[], papers: readonly PaperSprite[], aspect: number): Stand[] {
+function* placesOf(lines: readonly { who: string; a: number; b: number }[], rig: Rig, labels: readonly Label[], papers: readonly PaperSprite[], aspect: number): Steps<Stand[]> {
   const point = new THREE.Vector3(), usual = new Map<string, 1 | -1>(), places: Stand[] = [], [wide, high] = speakerRoom(aspect, false);
-  lines.forEach((l, i) => {
+  for (const [i, l] of lines.entries()) {
     const covered = { 1: 0, [-1]: 0 }, hidden = { 1: 0, [-1]: 0 };
     for (const share of [0.1, 0.4, 0.7, 0.97]) {
+      yield;
       const cam = rig.draw(l.a + (l.b - l.a) * share);
       rig.group.updateMatrixWorld(true);
       for (const side of [1, -1] as const) {
@@ -133,7 +140,7 @@ function placesOf(lines: readonly { who: string; a: number; b: number }[], rig: 
     const side = covered[habit]! + hidden[habit]! > covered[other]! + hidden[other]! + 0.5 ? other : habit;
     usual.set(l.who, side);
     places.push({ side, tight: hidden[side]! > 0 });
-  });
+  }
   return places;
 }
 const shown = (o: THREE.Object3D | null): boolean => !o || (o.visible && shown(o.parent));

@@ -2,7 +2,8 @@ import type { ReadyScene } from '@shared/types';
 import { isLine } from '../../shared/script';
 import type { Caption } from './api';
 import { hash, seedOf } from './math';
-import type { Production } from './film';
+import { type Steps, atOnce } from './chores';
+import type { Production, Props } from './film';
 import type { Staging } from './pieces/api';
 import { STAGINGS } from './pieces';
 import { type TimedBeat, timeBeats } from './timing';
@@ -20,13 +21,23 @@ export interface Reel {
   beats: TimedBeat[];
   length: number;
   voices: ReadonlyMap<number, Voice>;
+  props: Props;
 }
 
-export function stage(film: Production, scene: ReadyScene, voices: ReadonlyMap<number, Voice> = new Map()): Reel {
+export const stage = (film: Production, scene: ReadyScene, voices?: ReadonlyMap<number, Voice>): Reel => atOnce(staging(film, scene, voices));
+
+/** Everything that a scene needs, in steps. */
+export function* staging(film: Production, scene: ReadyScene, voices: ReadonlyMap<number, Voice> = new Map()): Steps<Reel> {
   film.learn(scene.drawn);
+  // The papers first, one by one: cutting them out takes the longest.
+  for (const word of new Set([...Object.values(scene.opts), ...scene.beats.flatMap((b) => (isLine(b) ? [] : b.args))])) {
+    if (!word) continue;
+    film.cut(word);
+    yield;
+  }
   const piece = STAGINGS[scene.piece], { beats, length } = timeBeats(scene, piece.gaps);
   const timed = new Map(beats.map((b) => [b.index, b]));
-  const staging = piece.make({
+  const props: Props = new Set(), made = film.during(props, () => piece.make({
     film, scene, beats, length, seed: film.seed + scene.n * 17 + seedOf(scene.piece),
     loudness(beat, u) {
       const t = timed.get(beat);
@@ -34,9 +45,24 @@ export function stage(film: Production, scene: ReadyScene, voices: ReadonlyMap<n
       const voice = voices.get(beat);
       return voice ? (voice.loudness[Math.floor((u - t.a) * 50)] ?? 0) : babble(u - t.a, t.b - t.a, beat + scene.n * 9);
     },
-  });
-  return { scene, staging, beats, length, voices };
+  }));
+  yield;
+  if (made.settle) yield* made.settle();
+  film.veil(); // what was tried out while preparing must not be seen
+  return { scene, staging: made, beats, length, voices, props };
 }
+
+/** Everything of a reel goes to the graphics card, and then it is played in front of nobody: that finds what is missing. */
+export function* rehearsing(film: Production, reel: Reel, may: () => boolean): Steps<void> {
+  yield* film.world.warming(reel.props);
+  for (const [i, k] of REHEARSED.entries()) {
+    if (!may()) return;
+    film.world.unseen(() => project(film, reel, reel.length * k), i < 2);
+    film.veil();
+    yield;
+  }
+}
+const REHEARSED = [0.04, 0.5, 0.2, 0.35, 0.65, 0.8, 0.96];
 
 /** Without a voice the mouth moves in syllables, five a second, some louder than others. */
 function babble(q: number, long: number, seed: number): number {
@@ -48,7 +74,7 @@ function babble(q: number, long: number, seed: number): number {
 /** Draws second `u` of a scene. `shut` closes the curtain in front of it, because the next scene is late. */
 export function project(film: Production, reel: Reel, u: number, shut = 0): void {
   film.veil();
-  const cam = reel.staging.draw(u);
+  const cam = film.during(reel.props, () => reel.staging.draw(u));
   if (shut > 0) film.front.draw(u, shut, shut);
   film.world.aim(cam);
   film.world.shoot();

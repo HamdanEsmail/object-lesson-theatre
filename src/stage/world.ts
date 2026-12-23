@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Cam } from './api';
+import type { Steps } from './chores';
 import { LIGHTS, copyLight } from './light';
 import { limelight } from './paper-material';
 
@@ -39,6 +40,8 @@ export class World {
   private readonly key = new THREE.DirectionalLight();
   private readonly points = [new THREE.PointLight(0xffffff, 0, 0, 0), new THREE.PointLight(0xffffff, 0, 0, 0)] as const;
   private readonly sent = new WeakSet<THREE.Texture>();
+  private readonly forget = (e: { target: THREE.Texture }): void => void this.sent.delete(e.target);
+  private size = { w: 1, h: 1 };
   /** What hangs in front of the lens finds its place when the camera has found its own. */
   readonly afterAim = new Set<() => void>();
   readonly spot = new THREE.SpotLight(0xfff0cf, 0, 0, 0.26, 0.55, 0);
@@ -49,6 +52,9 @@ export class World {
     const wish = { alpha: false, antialias: true, preserveDrawingBuffer: o.keep ?? false, powerPreference: 'high-performance' as const };
     const context = canvas.getContext('webgl2', wish) as WebGL2RenderingContext | null;
     const r = (this.renderer = new THREE.WebGLRenderer({ canvas, ...wish, ...(context ? { context } : {}) }));
+    // Asking for the errors of a shader makes the browser wait until it is ready. The contact sheets ask, the show does not.
+    r.debug.checkShaderErrors = o.keep ?? false;
+    this.scene.matrixWorldAutoUpdate = false; // see shoot
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFShadowMap;
     r.toneMapping = THREE.CustomToneMapping;
@@ -70,6 +76,7 @@ export class World {
     this.aspect = width / Math.max(1, height);
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(width, height, false);
+    this.size = { w: width, h: height };
     this.camera.aspect = this.aspect;
     this.camera.updateProjectionMatrix();
   }
@@ -112,24 +119,71 @@ export class World {
     u.uLens!.value.set(lens.vignette, lens.flash, lens.fade, lens.iris);
     u.uAspect!.value.set(this.aspect, ...lens.eye);
     this.glass.visible = lens.vignette + lens.flash + lens.fade + lens.iris > 0.002;
+    // Most of what hangs here is hidden, and what is hidden need not know where it is.
+    for (const o of this.scene.children) if (o.visible) o.updateMatrixWorld();
     this.renderer.render(this.scene, this.camera);
   }
 
-  /** Sends new pictures and shaders to the graphics card now, so that no scene begins with a hitch. */
-  warm(): void {
-    this.renderer.compile(this.scene, this.camera);
-    this.scene.traverse((o) => {
-      const material = (o as THREE.Mesh).material as THREE.MeshBasicMaterial | THREE.MeshBasicMaterial[] | undefined;
-      const map = material && !Array.isArray(material) ? material.map : null;
-      if (!map || this.sent.has(map)) return;
+  /**
+   * Draws pictures that nobody sees, a few pixels large, so that everything in them is already on the graphics card when it
+   * is needed. The real picture has to follow before the browser shows the canvas.
+   */
+  unseen(draw: () => void, shadows: boolean): void {
+    const { renderer: r, size } = this;
+    r.shadowMap.autoUpdate = shadows;
+    r.setViewport(0, 0, 8, 8);
+    try {
+      draw();
+    } finally {
+      r.setViewport(0, 0, size.w, size.h);
+      r.shadowMap.autoUpdate = true;
+    }
+  }
+
+  /** Sends the pictures and shaders of these things to the graphics card, one after the other. */
+  *warming(things: Iterable<THREE.Object3D>): Steps<void> {
+    const all = [...things];
+    for (const o of all) this.renderer.compile(o, this.camera, this.scene);
+    yield;
+    for (const map of mapsOf(all)) {
+      if (this.sent.has(map)) continue;
       this.sent.add(map);
+      map.addEventListener('dispose', this.forget);
       this.renderer.initTexture(map);
-    });
+      yield;
+    }
+  }
+
+  /** Takes things out of the world and frees their memory, except pictures that something else in the world still shows. */
+  strike(things: Iterable<THREE.Object3D>): void {
+    const gone = [...things];
+    for (const o of gone) {
+      (o.userData.leave as (() => void) | undefined)?.();
+      o.removeFromParent();
+    }
+    const used = mapsOf([this.scene]);
+    for (const map of mapsOf(gone)) if (!used.has(map)) map.dispose();
+    // The materials stay with their shaders: the next scene needs the same ones, and they are small.
+    for (const o of gone) o.traverse((part) => (part as THREE.Mesh).geometry?.dispose());
   }
 
   dispose(): void {
     this.renderer.dispose();
   }
+}
+
+function mapsOf(things: Iterable<THREE.Object3D>): Set<THREE.Texture> {
+  const maps = new Set<THREE.Texture>();
+  for (const thing of things) {
+    thing.traverse((o) => {
+      const { material } = o as THREE.Mesh;
+      for (const m of material ? [material].flat() : []) {
+        const { map } = m as THREE.MeshBasicMaterial;
+        if (map) maps.add(map);
+      }
+    });
+  }
+  return maps;
 }
 
 const lit = (lamp: THREE.Light, [r, g, b, strength]: [number, number, number, number]) => {

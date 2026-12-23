@@ -50,6 +50,7 @@ export class Front {
     this.blinds.frustumCulled = false;
     this.blinds.visible = false;
     world.camera.add(this.blinds);
+    this.archway();
   }
 
   /** `shut`: 0 open, 1 closed. `arch`: 0 away, 1 in place. */
@@ -71,7 +72,9 @@ export class Front {
     if (this.arch && Math.abs(this.aspect - world.aspect) < 0.01) return this.arch;
     this.arch?.dispose();
     this.aspect = world.aspect;
-    return (this.arch = new HudCard(world, archPicture(world.aspect, this.kind), 610));
+    this.arch = new HudCard(world, archPicture(world.aspect, this.kind), 610);
+    this.arch.mesh.userData.stays = true; // although a scene may be the first to need it
+    return this.arch;
   }
   private readonly place = (): void => {
     const { world, want: { t, shut, arch } } = this;
