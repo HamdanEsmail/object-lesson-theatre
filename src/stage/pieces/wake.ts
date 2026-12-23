@@ -24,7 +24,10 @@ export const wake: Piece = {
     const { film, beats, length } = ctx, { view, world } = film;
     const spoken = beats.filter((b) => isLine(b.beat)), first = (spoken[0]?.beat as Line | undefined)?.who;
     const cast = film.header.cast.filter((r) => film.actor(r.id));
-    const ids = cast.map((r) => r.id).slice(0, world.aspect < 1 ? 3 : 5);
+    // Those who speak have to be there; the others as far as there is room.
+    const says = new Set(spoken.map((b) => (b.beat as Line).who));
+    const chosen = new Set([...cast.filter((r) => says.has(r.id)), ...cast.filter((r) => !says.has(r.id))].slice(0, world.aspect < 1 ? 3 : 5));
+    const ids = cast.filter((r) => chosen.has(r)).map((r) => r.id);
     const stand = lineUp(film, ids);
     const show = new Performance(ctx, ids, stand);
     const roleOf = new Map(cast.map((r) => [r.body, r.id]));

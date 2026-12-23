@@ -19,7 +19,9 @@ const REACTIONS: Partial<Record<Mood, Mood>> = {
   happy: 'happy', hurt: 'sad', sad: 'sad', proud: 'calm',
 };
 interface Mark { t: number; mood: Mood; strength: number }
-interface Part { id: string; puppet: Puppet; x: number; z: number; marks: Mark[]; lines: { timed: TimedBeat; line: Line }[]; seed: number }
+/** A place on stage; `y` for those who stand on something. */
+export interface Place { x: number; z: number; y?: number }
+interface Part extends Required<Place> { id: string; puppet: Puppet; marks: Mark[]; lines: { timed: TimedBeat; line: Line }[]; seed: number }
 
 const before = moodFace('calm'), now = moodFace('calm');
 
@@ -33,10 +35,10 @@ export class Performance {
   /** Overrules where somebody looks: a point in the world. */
   attention: { x: number; y: number; k: number } | null = null;
 
-  constructor(private readonly ctx: PieceContext, ids: readonly string[], places: readonly { x: number; z: number }[]) {
+  constructor(private readonly ctx: PieceContext, ids: readonly string[], places: readonly Place[]) {
     this.parts = ids.flatMap((id, i) => {
       const puppet = ctx.film.actor(id);
-      return puppet ? [{ id, puppet, x: places[i]!.x, z: places[i]!.z, marks: this.score(id), lines: this.linesOf(id), seed: seedOf(id) }] : [];
+      return puppet ? [{ id, puppet, y: 0, ...places[i]!, marks: this.score(id), lines: this.linesOf(id), seed: seedOf(id) }] : [];
     });
     this.byId = new Map(this.parts.map((p) => [p.id, p]));
   }
@@ -83,6 +85,7 @@ export class Performance {
     rest(pose, build);
     pose.x = p.x;
     pose.z = p.z;
+    pose.y = p.y;
     let i = p.marks.length - 1;
     while (i > 0 && p.marks[i]!.t > u) i--;
     const mark = p.marks[i]!, last = p.marks[i - 1];
@@ -161,7 +164,7 @@ export function subjectOf(puppet: Puppet): Subject {
 }
 
 /** Side by side with a little air; on upright phones closer together and in two rows. */
-export function lineUp(film: Film, ids: readonly string[], air = 0.55): { x: number; z: number }[] {
+export function lineUp(film: Film, ids: readonly string[], air = 0.55): Place[] {
   const narrow = film.world.aspect < 1;
   const widths = ids.map((id) => film.actor(id)?.build.width ?? 2);
   const gap = narrow ? air * 0.1 : air;

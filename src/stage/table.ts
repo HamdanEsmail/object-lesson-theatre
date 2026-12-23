@@ -47,9 +47,9 @@ export class TableView {
     // Beyond the edge the table goes on, out of focus.
     const mirrored = textureOf(dimmed(empty.image as HTMLCanvasElement));
     mirrored.wrapS = mirrored.wrapT = THREE.MirroredRepeatWrapping;
-    mirrored.repeat.set(3, 3);
-    mirrored.offset.set(-1, -1);
-    this.around = lying(new THREE.Mesh(new THREE.PlaneGeometry(WIDE * 3, high * 3), lit(mirrored)), 0);
+    mirrored.repeat.set(5, 5);
+    mirrored.offset.set(-2, -2);
+    this.around = lying(new THREE.Mesh(new THREE.PlaneGeometry(WIDE * 5, high * 5), lit(mirrored)), 0);
     const half = (from: number) => {
       const g = new THREE.PlaneGeometry(WIDE, high / 2), uv = g.attributes.uv!;
       for (let i = 0; i < uv.count; i++) uv.setY(i, from + uv.getY(i) / 2);

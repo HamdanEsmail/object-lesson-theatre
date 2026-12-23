@@ -51,7 +51,7 @@ export const title: Piece = {
           });
         });
         const under = land.at(-1)! + 0.45;
-        line.set({ x: 0.5, y: (narrow ? 0.2 : 0.21) + words.length * (narrow ? 0.095 : 0.15), w: narrow ? 0.84 : 0.56, tall: 0.07, alpha: ramp(u, under, 0.3), k: ramp(u, under, 0.4, ease.back) });
+        line.set({ x: 0.5, y: (narrow ? 0.2 : 0.21) + words.length * (narrow ? 0.095 : 0.15), w: narrow ? 0.72 : 0.56, tall: 0.07, alpha: ramp(u, under, 0.3), k: ramp(u, under, 0.4, ease.back) });
         mixLight(lit, lit, 0, world.light);
         // the neon tube flickers on, two short winks only
         if (!film.calm && kind === 'detective' && u < 1.4) world.light.ambient[3] *= hash(Math.floor(u * 5)) > 0.4 ? 1 : 0.8;

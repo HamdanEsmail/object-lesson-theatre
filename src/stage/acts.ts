@@ -95,7 +95,8 @@ export class Acts {
     const people = this.show.parts, right = Math.max(0, ...people.map((p) => p.x + p.puppet.build.width / 2));
     this.props.set(id, {
       id, sprite, at, size, from: d.verb === 'fx' ? d.a - 0.5 : d.a, until: Infinity,
-      x: people.length ? right + 0.5 + sprite.w / 2 : 0, y: people.length ? 0.35 : 0.6,
+      // beside the people; on an upright phone above them
+      ...(film.world.aspect < 1 && people.length ? { x: 0, y: Math.max(...people.map((p) => p.puppet.tall + p.puppet.hat)) + 0.35 } : { x: people.length ? right + 0.5 + sprite.w / 2 : 0, y: people.length ? 0.35 : 0.6 }),
       shape: { x: 0, y: 0, z: 0, ry: 0, rz: 0, scale: 1, squash: 0, bend: 0, curl: 0, puff: 0, ripple: 0, width: sprite.w, height: sprite.h, surface },
     });
   }

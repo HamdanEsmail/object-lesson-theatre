@@ -4,8 +4,9 @@ import { frame } from '../camera';
 import { HudCard } from '../hud';
 import { LIGHTS, mixLight } from '../light';
 import { clamp, ease, hash, mix, pulse, ramp } from '../math';
-import { lineUp, subjectOf } from '../performance';
+import { type Place, lineUp, subjectOf } from '../performance';
 import { both } from '../puppet/pose';
+import { crate } from '../sets/kit';
 import type { Piece, PieceContext } from './api';
 import { lastLine, present, talk } from './talk';
 
@@ -70,7 +71,7 @@ export const grill: Piece = {
       cast: ids, tighten: false, light: 'office', tune: tuneOf(ctx, true), cues: [{ t: 0.1, noise: 'lamp' }],
       dress(u, { show, acts }) {
         const part = show.part(who), { world } = ctx.film;
-        mixLight(world.light, LIGHTS.dark, 0.45, world.light);
+        mixLight(world.light, LIGHTS.dark, 0.32, world.light);
         const x = part?.x ?? 0;
         acts.mood.spot ??= { x: x + 0.7 * Math.sin(u * 1.7), y: 1.5, z: 0, k: 0.85 };
         if (part) part.puppet.pose.mask.sweat = Math.max(part.puppet.pose.mask.sweat, ramp(u, 1.2, 1));
@@ -119,7 +120,7 @@ export const run: Piece = {
         const k = ramp(u, 0, meetAt, love ? ease.line : ease.soft), before = u < meetAt;
         show.parts.forEach(({ puppet: { pose, build } }, i) => {
           const s = i ? 1 : -1;
-          pose.x += love ? s * 5.2 * (1 - k) : -2.4 * (1 - k) + (i ? 1.8 * (1 - k) : 0) + 1.2 * Math.sin(u * 2) * (1 - k);
+          pose.x += love ? s * (film.world.aspect < 1 ? 2.4 : 5.2) * (1 - k) : -2.4 * (1 - k) + (i ? 1.8 * (1 - k) : 0) + 1.2 * Math.sin(u * 2) * (1 - k);
           pose.ry = -s * (love ? 0.5 : -0.35 * s);
           if (before) {
             pose.step = u * 5.5;
@@ -209,13 +210,30 @@ export const end: Piece = {
     // the one who speaks stands in the middle
     const row = ids.filter((id) => !speaking.includes(id));
     row.splice(Math.floor(row.length / 2), 0, ...speaking);
-    const places = lineUp(film, row, 0.1);
-    if (narrow) places.forEach((p, i) => ((p.x *= 0.72), (p.z = i % 2 ? -1.1 : 0.2)));
+    const places: Place[] = lineUp(film, row, 0.1);
+    // On an upright phone every second one stands on a bench behind the others.
+    const bench = narrow && row.length > 2 ? film.hang(crate(film.table, 9, 2.1, 1)) : null;
+    bench?.position.set(0, 0, -1.2);
+    if (bench) {
+      const front = row.filter((_, i) => i % 2 === 0), back = row.filter((_, i) => i % 2);
+      for (const [ids, z, y] of [[front, 0.3, 0], [back, -1.2, 2.1]] as const) lineUp(film, ids, 1.5).forEach((p, i) => (places[row.indexOf(ids[i]!)] = { x: p.x, z, y }));
+    }
     return talk(ctx, {
       cast: row, places: () => places, light: 'gold', tune: film.gentle ? 'gentle' : 'finale',
       cues: [{ t: bow, noise: film.gentle ? 'aww' : 'applause' }, { t: bow, noise: 'tada' }, { t: length - 1.5, noise: 'curtain' }],
       dress(u, { show }) {
-        show.parts.forEach(({ puppet: { pose, build } }, i) => {
+        if (bench) {
+          const k = ramp(u, bow - 0.75, 0.35, ease.back);
+          bench.visible = k > 0.01;
+          bench.scale.y = Math.max(0.01, k);
+        }
+        show.parts.forEach(({ id, puppet: { pose, build } }, i) => {
+          // the others come for the applause
+          if (!speaking.includes(id)) {
+            const t = bow - 0.62 + hash(i + 3) * 0.2;
+            pose.hidden = u < t;
+            pose.y += 6 * (1 - ramp(u, t, 0.5, ease.bounce));
+          }
           const from = bow + 0.25 + i * 0.05, down = pulse(u, from, 1.5) + pulse(u, from + 1.9, 1.3);
           pose.y += 0.35 * pulse(u, bow - 0.15 + hash(i) * 0.1, 0.4);
           pose.curl += 1.15 * down;
@@ -229,8 +247,8 @@ export const end: Piece = {
         film.front.draw(u, ramp(u, length - 1.45, 1.1, ease.soft), ramp(u, bow - 0.2, 0.7, ease.soft));
       },
       camera(u, cam, { show }) {
-        if (u < bow - 0.3) return cam;
-        const all = show.parts.map((p) => ({ ...subjectOf(p.puppet), feet: 0, x: p.x, half: p.puppet.build.width / 2 + 0.4, top: p.puppet.tall + p.puppet.hat + 0.5 }));
+        if (u < bow - 0.7) return cam;
+        const all = show.parts.map((p) => ({ ...subjectOf(p.puppet), feet: 0, x: p.x, half: p.puppet.build.width / 2 + 0.4, top: p.y + p.puppet.tall + p.puppet.hat + 0.5 }));
         return frame(all, { size: 'full', aspect: world.aspect * 0.8 });
       },
     });

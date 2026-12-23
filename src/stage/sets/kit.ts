@@ -54,12 +54,13 @@ export function wood(table: TablePhoto, o: { from: number; to: number; w: number
 
 /** Goes on towards the audience as its own mirror image, so that no camera ever sees its edge. */
 export function floor(picture: HTMLCanvasElement, w: number, d: number, z: number): THREE.Mesh {
-  const map = textureOf(picture), geometry = new THREE.PlaneGeometry(w, d * 2), uv = geometry.attributes.uv!;
+  const times = 4;
+  const map = textureOf(picture), geometry = new THREE.PlaneGeometry(w, d * times), uv = geometry.attributes.uv!;
   map.wrapT = THREE.MirroredRepeatWrapping;
-  for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * 2 - 1);
+  for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * times - (times - 1));
   const m = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ map }));
   m.rotation.x = -Math.PI / 2;
-  m.position.set(0, 0, z + d / 2);
+  m.position.set(0, 0, z + (d * (times - 1)) / 2);
   m.receiveShadow = true;
   return m;
 }
@@ -67,6 +68,20 @@ export function wall(picture: HTMLCanvasElement, w: number, h: number, y: number
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: textureOf(picture) }));
   m.position.set(0, y, z);
   m.receiveShadow = true;
+  return m;
+}
+
+/** Something to stand on, made of the visitor's table. The origin is the middle of its lower edge. */
+export function crate(table: TablePhoto, w: number, h: number, d: number): THREE.Mesh {
+  const side = painted(512, Math.round((512 * h) / w), (g) => {
+    g.drawImage(wood(table, { from: 0.55, to: 1, w: 512, h: 512, dark: 0.12 }), 0, 0);
+    g.strokeStyle = 'rgba(255,224,170,.55)';
+    g.lineWidth = 12;
+    g.strokeRect(16, 16, 480, g.canvas.height - 32);
+  });
+  const geometry = new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0);
+  const m = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ map: textureOf(side) }));
+  m.castShadow = m.receiveShadow = true;
   return m;
 }
 

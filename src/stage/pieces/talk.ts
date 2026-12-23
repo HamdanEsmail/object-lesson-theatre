@@ -7,7 +7,7 @@ import { type Subject, between, frame, shaken } from '../camera';
 import { type Shot, cover, shotAt } from '../coverage';
 import type { LightName } from '../light';
 import { TAU, clamp, ease } from '../math';
-import { Performance, lineUp, subjectOf } from '../performance';
+import { Performance, type Place, lineUp, subjectOf } from '../performance';
 import type { PieceContext, SetId, Staging } from './api';
 
 /** World units. */
@@ -27,7 +27,7 @@ export interface TalkOptions {
   tighten?: boolean;
   /** Who is on stage, from left to right. Without it: everybody who speaks, is spoken to or does something. */
   cast?: string[];
-  places?(ids: string[]): { x: number; z: number }[];
+  places?(ids: string[]): Place[];
   /** After the actors have been posed, before the picture is taken: the signature moment of a piece. */
   dress?(u: number, stage: Stage): void;
   /** Changes the camera that the coverage chose. */
