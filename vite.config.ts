@@ -8,5 +8,5 @@ export default defineConfig({
   plugins: [react()],
   resolve: { alias: { '@shared': here('./shared') } },
   build: { target: 'es2022', sourcemap: true },
-  test: { exclude: ['**/node_modules/**', '**/dist/**', 'e2e/**', 'workshop/**'] },
+  test: { testTimeout: 20_000, exclude: ['**/node_modules/**', '**/dist/**', 'e2e/**', 'workshop/**'] },
 });

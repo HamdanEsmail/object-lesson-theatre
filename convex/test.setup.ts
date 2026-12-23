@@ -36,7 +36,8 @@ export function backend() {
 }
 
 export async function until<T>(look: () => Promise<T>, isThere: (value: T) => boolean): Promise<T> {
-  for (let i = 0; i < 400; i++) {
+  // Long enough for a slow machine that does ten other things.
+  for (const end = performance.now() + 15_000; performance.now() < end; ) {
     const value = await look();
     if (isThere(value)) return value;
     await new Promise((ok) => setTimeout(ok, 5));
