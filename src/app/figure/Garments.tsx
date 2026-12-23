@@ -53,15 +53,16 @@ export function Garments({ build: b, wears, layer }: { build: Build; wears: read
 }
 
 function Trench({ build: { left, right, bottom, x, y, r } }: { build: Build }) {
-  const top = y + r * 0.72, wide = Math.max(right - left, r * 1.9) * 0.53, foot = Math.max(bottom, top + r * 0.95) + r * 0.05;
+  const neck = y + r * 0.86, wide = Math.max((right - left) * 0.5, r * 1.12), foot = Math.max(bottom, neck + r * 1.05) + r * 0.06;
+  const at = (dx: number, dy: number) => `${(x + dx * wide).toFixed(1)} ${(neck + dy * r).toFixed(1)}`;
+  const lapel = (side: 1 | -1) => `M${at(side * 0.24, -0.1)}L${at(side * 0.74, -0.42)}L${at(side * 0.66, 0.16)}L${at(side * 0.42, 0.24)}L${at(side * 0.03, 0.95)}Z`;
   return (
-    <g stroke="#fffaf0" strokeWidth={r * 0.06} strokeLinejoin="round">
-      <path d={`M${x - wide} ${top - r * 0.25}Q${x} ${top + r * 0.42} ${x + wide} ${top - r * 0.25}L${x + wide * 1.02} ${foot}H${x - wide * 1.02}Z`} fill="#c99a4e" />
-      <g strokeWidth="0">
-        <path d={`M${x - r * 0.3} ${top + r * 0.1}L${x} ${foot}L${x + r * 0.3} ${top + r * 0.1}Q${x} ${top + r * 0.22} ${x - r * 0.3} ${top + r * 0.1}Z`} fill="#fffaf0" />
-        <path d={`M${x - r * 0.09} ${top + r * 0.16}h${r * 0.18}l${r * 0.03} ${r * 0.5}l${-r * 0.12} ${r * 0.14}l${-r * 0.12} ${-r * 0.14}Z`} fill="#c21f3c" />
-        <path d={`M${x - r * 0.3} ${top + r * 0.1}L${x - r * 0.72} ${top + r * 0.02}L${x - r * 0.55} ${top + r * 0.5}L${x - r * 0.06} ${foot}ZM${x + r * 0.3} ${top + r * 0.1}L${x + r * 0.72} ${top + r * 0.02}L${x + r * 0.55} ${top + r * 0.5}L${x + r * 0.06} ${foot}Z`} fill="#b18238" />
-      </g>
+    <g strokeLinejoin="round">
+      <path d={`M${at(-0.62, -0.44)}Q${at(-1.02, -0.2)} ${at(-1.08, 0.5)}L${(x - wide * 1.12).toFixed(1)} ${foot}H${(x + wide * 1.12).toFixed(1)}L${at(1.08, 0.5)}Q${at(1.02, -0.2)} ${at(0.62, -0.44)}Q${at(0, 0.5)} ${at(-0.62, -0.44)}Z`} fill="#c99a4e" stroke="#fffaf0" strokeWidth={r * 0.13} paintOrder="stroke" />
+      <path d={`M${at(-0.3, 0)}Q${at(0, 0.14)} ${at(0.3, 0)}L${at(0, 0.98)}Z`} fill="#fffaf0" />
+      <path d={`M${at(-0.08, 0.08)}L${at(0.08, 0.08)}L${at(0.13, 0.62)}L${at(0, 0.84)}L${at(-0.13, 0.62)}Z`} fill="#c21f3c" />
+      <path d={lapel(-1) + lapel(1)} fill="#dcb26b" stroke="#8f6424" strokeWidth={r * 0.03} />
+      {[-0.3, 0.3].map((dx) => <circle key={dx} cx={x + dx * wide} cy={neck + r * 0.72} r={r * 0.06} fill="#6d451a" />)}
     </g>
   );
 }

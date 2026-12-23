@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Lost } from '../App';
+import { Peeping } from '../figure/Peeping';
 import { go, linkTo } from '../route';
 import { luggage } from '../table';
 import { type ShowData, useLiveShow } from './data';
@@ -39,6 +40,7 @@ function NoShow({ say, refused, question }: { say: string | undefined; refused: 
         <button className="btn" onClick={() => again(refused ? '' : question)}>{refused ? 'Ask something else' : 'Try it again'}</button>
         <a className="btn plain" {...linkTo('/shows')}>Watch a recorded show</a>
       </div>
+      <Peeping mood={refused ? 'puzzled' : 'sad'} />
     </main>
   );
 }

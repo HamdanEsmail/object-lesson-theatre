@@ -2,6 +2,7 @@ import { useMutation } from 'convex/react';
 import { type FormEvent, useState } from 'react';
 import { api, device } from '../backend';
 import { report, sentenceOf } from '../errors';
+import { Peeping } from '../figure/Peeping';
 import { linkTo } from '../route';
 
 /** The theatre is shut, or this visitor has had their shows. There is always something to watch. */
@@ -19,6 +20,7 @@ export function ClosedDoor({ say }: { say: string | null }) {
     }
   };
   return (
+    <>
     <div className="wrap closed">
       <div className="closed-sign paper"><b>Closed</b><span>but not for everybody</span></div>
       <h1>{say ?? 'The theatre is closed right now.'}</h1>
@@ -32,5 +34,7 @@ export function ClosedDoor({ say }: { say: string | null }) {
         <p role="alert">{answer}</p>
       </form>
     </div>
+    <Peeping mood="sad" />
+    </>
   );
 }

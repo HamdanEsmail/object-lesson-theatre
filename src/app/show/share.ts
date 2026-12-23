@@ -31,14 +31,14 @@ async function draw(poster: Poster | null, title: string, question: string): Pro
   g.fillStyle = ground;
   g.fillRect(0, 0, W, H);
   const from = poster?.picture ?? (await picture('/pictures/film-detective.webp'));
-  const frame = { x: 50, y: 50, w: W - 100, h: 800 };
+  const frame = { x: 50, y: 50, w: W - 100, h: poster?.titled ? 1010 : 800 };
   const k = Math.max(frame.w / from.width, frame.h / from.height), sw = frame.w / k, sh = frame.h / k;
   g.fillStyle = '#fffaf0';
   g.fillRect(frame.x - 12, frame.y - 12, frame.w + 24, frame.h + 24);
   g.drawImage(from, (from.width - sw) / 2, (from.height - sh) / 2, sw, sh, frame.x, frame.y, frame.w, frame.h);
   g.textAlign = 'center';
-  write(g, title, 110, 'Shrikhand', '#ffd23f', 960, 2);
-  write(g, question, 58, '"Gochi Hand"', '#ffe3ea', 1165, 2);
+  if (!poster?.titled) write(g, title, 110, 'Shrikhand', '#ffd23f', frame.h + 150, 2);
+  write(g, question, 72, '"Gochi Hand"', '#ffe3ea', poster?.titled ? frame.h + 145 : 1165, 2);
   write(g, `Object Lesson   ${location.host}`, 34, '"Lilita One"', '#fffaf0', 1305, 1);
   return new Promise((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error('no poster'))), 'image/jpeg', 0.9));
 }

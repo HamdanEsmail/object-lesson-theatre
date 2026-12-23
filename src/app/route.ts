@@ -25,6 +25,7 @@ export function go(to: string, how: { replace?: boolean } = {}): void {
 /** On the machine of a builder. Only there the film can be told to hurry. */
 export const here = ['localhost', '127.0.0.1'].includes(location.hostname);
 export const devSwitch = (name: string): string | null => (here ? new URLSearchParams(location.search).get(name) : null);
+if (devSwitch('photo') !== null) void import('./photo').then(({ preparePhoto }) => (window.preparePhoto = preparePhoto));
 
 /** For links: a normal click stays in the app, a click with a key does what the browser does. */
 export const linkTo = (to: string) => ({

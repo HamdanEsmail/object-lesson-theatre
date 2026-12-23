@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LONGEST, fit } from './photo';
 
-// What needs a real browser (the eight EXIF turns, a file that is no photo) is in e2e/photo.test.mjs.
+// What needs a real browser (the eight EXIF turns, a file that is no photo) is in e2e/photo.spec.ts.
 describe('fit', () => {
   it('makes the longer side 1600 and keeps the shape', () => {
     expect(fit(4032, 3024, LONGEST)).toEqual({ width: 1600, height: 1200 });

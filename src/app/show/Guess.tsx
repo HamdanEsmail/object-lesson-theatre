@@ -2,6 +2,7 @@ import type { Choice } from '@shared/types';
 import { type FormEvent, useEffect, useState } from 'react';
 import { memo } from '../backend';
 import { Qr } from '../pages/Qr';
+import { Tag } from '../pages/Tag';
 import type { ShowData } from './data';
 
 const SECONDS = 30;
@@ -55,8 +56,8 @@ export function Guess({ data, guess, goOn }: { data: ShowData; guess: { ask: str
         {guess.choices.map((c, i) => (
           <div key={c.text}>
             <div className="guess-names" aria-live="polite">
-              {votes.filter((v) => v.choice === i).slice(0, 6).map((v, k) => <span className="tag" key={`${v.name}${k}`}>{v.name}</span>)}
-              {votes.filter((v) => v.choice === i).length > 6 && <span className="tag">+{votes.filter((v) => v.choice === i).length - 6}</span>}
+              {votes.filter((v) => v.choice === i).slice(0, 6).map((v, k) => <Tag key={`${v.name}${k}`} name={v.name} />)}
+              {votes.filter((v) => v.choice === i).length > 6 && <Tag name={`+${votes.filter((v) => v.choice === i).length - 6}`} />}
             </div>
             <button className="pick" aria-pressed={mine === i} onClick={() => pick(i)}><b>{i + 1}</b><span>{c.text}</span></button>
           </div>

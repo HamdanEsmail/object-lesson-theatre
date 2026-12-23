@@ -81,12 +81,14 @@ button.pick:active { transform: scale(.98) }
 
 /* A name on a strip of paper. */
 .tag { display: inline-block; padding: 7px 12px 6px; border-radius: 9px; background: #ffe27a; color: #2a1020; font: 400 18px/1 var(--loud); box-shadow: 0 0 0 3px #fffdf6, 0 7px 14px rgba(10, 14, 30, .4); rotate: -2deg }
-.tag:nth-of-type(4n + 1) { background: #ffb1c8; rotate: 3deg }
-.tag:nth-of-type(4n + 2) { background: #a8dff0 }
-.tag:nth-of-type(4n + 3) { background: #bfe8b4; rotate: 2deg }
 
 .field { width: 100%; min-height: 52px; padding: 10px 16px; border-radius: 14px; background: var(--cream); color: var(--plum); font: 700 18px/1.2 var(--text) }
 .field::placeholder { color: #8b6474; opacity: 1 }
+
+/* Three things that look over the lower edge of a quiet page. */
+.page:has(.peeping) { display: flex; flex-direction: column; padding-bottom: 0 }
+.peeping { display: flex; justify-content: center; align-items: start; flex: none; width: 100%; max-width: 620px; height: 210px; margin: auto auto 0; padding-top: 34px; overflow: hidden }
+.peeping .figure { flex: 1 1 0; min-width: 0; height: 230px; margin: 0 -6% }
 
 /* A sentence when something did not work, always with a next step. */
 .oops { display: grid; gap: 12px; padding: 16px 18px; background: var(--cream); color: var(--plum); border-radius: 16px; box-shadow: 0 0 0 4px #f0566f, var(--lift); font-weight: 700 }

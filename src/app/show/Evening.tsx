@@ -6,6 +6,7 @@ import { report } from '../errors';
 import { linkTo } from '../route';
 import { tableOf } from '../table';
 import type { ShowData } from './data';
+import { Audience } from './Audience';
 import { DressingRoom } from './DressingRoom';
 import { Guess } from './Guess';
 import { type Poster, posterOf } from './poster';
@@ -123,7 +124,8 @@ export function Evening({ data }: { data: ShowData }) {
         <div className="screen">
           <div className="screen-canvas" ref={host} onClick={filming ? toggle : undefined} />
           {filming && !guess && <FilmButtons paused={paused} late={late} toggle={toggle} />}
-          {filming && <p className="caption" aria-live="polite">{caption?.text}</p>}
+          {filming && !guess && <Audience />}
+          {filming && <p className="caption" aria-live="polite">{caption?.name && <b>{caption.name}</b>}{caption?.text}</p>}
           {filming && piece && piece !== 'wake' && !guess && <p className="turn" key="turn">Turn your phone for a bigger stage</p>}
           {guess && <Guess data={data} guess={guess} goOn={goOn} />}
         </div>

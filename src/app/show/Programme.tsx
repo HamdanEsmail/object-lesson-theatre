@@ -30,11 +30,11 @@ export function Programme({ data, poster, again }: { data: ShowData; poster: Pos
   return (
     <div className="programme">
       <article className="paper sheet">
-        <div className={`sheet-poster ${poster ? '' : 'drawn'}`}>
+        <div className={`sheet-poster ${poster ? (poster.titled ? 'titled' : '') : 'drawn'}`}>
           {poster ? <img src={poster.url} alt="A picture from the film" /> : photo.photoUrl && cast.slice(0, 3).map(({ role, thing }, i) => (
             <Figure key={role.id} thing={thing} photo={{ url: photo.photoUrl!, width: photo.width, height: photo.height }} wears={role.wears} mood={(['proud', 'happy', 'sly'] as const)[i]!} late={i} />
           ))}
-          {header && <h1>{header.title}</h1>}
+          {header && <h1 className={poster?.titled ? 'unseen' : ''}>{header.title}</h1>}
         </div>
         <div className="sheet-text">
           {cast.length > 0 && <p className="sheet-cast">Played by {listOf(cast.map(({ thing }) => `your ${thing.name}`))}</p>}

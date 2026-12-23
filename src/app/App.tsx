@@ -2,6 +2,7 @@ import { ConvexProvider, useConvexConnectionState } from 'convex/react';
 import { Component, type ReactNode, Suspense, lazy, useEffect, useState } from 'react';
 import { backend } from './backend';
 import { report } from './errors';
+import { Peeping } from './figure/Peeping';
 import { FrontPage } from './pages/FrontPage';
 import { linkTo, usePath } from './route';
 
@@ -43,6 +44,7 @@ export function Lost({ say }: { say: string }) {
         <p>The things on your table are still waiting for a question.</p>
         <a className="btn" {...linkTo('/')}>Go to the front door</a>
       </div>
+      <Peeping mood="puzzled" />
     </main>
   );
 }

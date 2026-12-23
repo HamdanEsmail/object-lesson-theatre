@@ -72,3 +72,8 @@ async function squeezed(canvas: HTMLCanvasElement): Promise<Blob> {
   if (!best) throw new PhotoError('This phone could not save the photo. Please try again.');
   return best;
 }
+
+/** For the test with the eight turns (e2e/photo.spec.ts), which needs a real browser. Only on the machine of a builder. */
+declare global {
+  interface Window { preparePhoto?: typeof preparePhoto }
+}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { pathOf, points } from '../figure/geometry';
+import { Peeping } from '../figure/Peeping';
 import { Camera } from './icons';
 import type { Table } from './useTable';
 
@@ -57,6 +58,7 @@ export function ChooseTable({ take, useOurs }: { take(file: File): void; useOurs
     <input type="file" accept="image/*" {...(capture && { capture: 'environment' as const })} onChange={(e) => e.target.files?.[0] && take(e.target.files[0])} />
   );
   return (
+    <>
     <section className="wrap choose">
       <h1>Which table shall play?</h1>
       <p>Cups, spoons, fruit, a toy, a candle: three to eight things, close together, in good light. No people, please.</p>
@@ -67,5 +69,7 @@ export function ChooseTable({ take, useOurs }: { take(file: File): void; useOurs
         <span><b>No table near you?</b>Use our breakfast. It is still warm.</span>
       </button>
     </section>
+      <Peeping />
+    </>
   );
 }

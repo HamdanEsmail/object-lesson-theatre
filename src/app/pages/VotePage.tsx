@@ -4,6 +4,7 @@ import { Lost } from '../App';
 import { api, device, memo } from '../backend';
 import { report, sentenceOf } from '../errors';
 import { linkTo } from '../route';
+import { Tag } from './Tag';
 import '../style/vote.css';
 
 /** On everybody else's phone: a name, three answers, and later who was right. Nothing here gives the answer away early. */
@@ -35,13 +36,13 @@ export default function VotePage({ code }: { code: string }) {
     if (mark === 'guess' && mine !== null) void vote(mine);
   }, [mark]);
 
-  if (board === undefined) return <main className="page velvet" aria-busy="true" />;
+  if (board === undefined) return <main className="page velvet" aria-busy="true"><p className="show-wait">Finding your seat</p></main>;
   if (board === null) return <Lost say="I do not know this show. Look at the code again." />;
   const { right, ask, choices, votes } = board;
   const over = right !== null, won = over && mine === right;
   const seen = votes.filter((v) => v.round === round || (over && v.round === 'during'));
   return (
-    <main className={`page velvet vote ${over ? (won ? 'won' : 'lost') : ''}`}>
+    <main className={`page velvet vote ${over && mine !== null ? (won ? 'won' : 'lost') : ''}`}>
       <header className="bar"><a className="logo" {...linkTo('/')}>Object Lesson</a></header>
       <div className="wrap">
         <p className="cray vote-question">{board.question}</p>
@@ -65,7 +66,7 @@ export default function VotePage({ code }: { code: string }) {
         <p role="status" className="vote-state">
           {sent ?? (over ? (mark === 'finished' ? 'The film is over. Now it is your turn to ask.' : 'Look at the big screen: it shows why.') : mine !== null ? (mark === 'guess' ? 'Your name is on the screen. You can still change your mind.' : 'Good. The film stops for the vote later.') : choices.length ? 'Tap what you think.' : '')}
         </p>
-        {seen.length > 0 && <p className="vote-all">{seen.map((v, i) => <span className="tag" key={i}>{v.name}</span>)}</p>}
+        {seen.length > 0 && <p className="vote-all">{seen.map((v, i) => <Tag key={i} name={v.name} />)}</p>}
         {over && <a className="btn" {...linkTo('/')}>Ask your own table</a>}
       </div>
     </main>
