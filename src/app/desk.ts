@@ -23,8 +23,7 @@ function silentDesk(rate = 1): Desk {
   };
 }
 
-// The real desk (src/sound) goes here: `const createDesk = () => …`. One line.
-const createDesk = (): Desk => silentDesk();
+import { createDesk } from '../sound';
 
 const rate = Number(devSwitch('rate')) || 1;
 /** One for the whole visit: a phone allows sound once, with the first tap. */
