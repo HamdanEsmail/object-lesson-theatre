@@ -3,7 +3,7 @@ import type { Header, ReadyScene, Role } from '@shared/types';
 import type { FilmKind, PieceId } from '@shared/words';
 import type { Cam, Cue, Label, MakeRig, PaperSprite, TablePhoto } from '../api';
 import type { Bits } from '../bits';
-import type { Front } from '../hud';
+import type { Front } from '../front';
 import type { Puppet } from '../puppet/body';
 import type { Petals } from '../sets/burst';
 import type { StageSet } from '../sets/kit';

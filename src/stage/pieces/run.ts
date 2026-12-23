@@ -63,7 +63,7 @@ export const run: Piece = {
         // both have to be seen running: the picture follows the gap between them
         if (u > meetAt) return cam;
         const single = alone.find((x) => u >= x.a - 0.15 && u < x.b + 0.18), own = single && isLine(single.beat) ? show.part(single.beat.who) : null;
-        if (own) return frame([subjectOf(own.puppet)], { size: 'medium', aspect: film.world.aspect, yaw: 0.1, lead: film.world.aspect < 1 ? 0 : Math.sign(own.x) * -0.5 });
+        if (own) return frame([subjectOf(own.puppet)], { size: 'medium', aspect: film.world.aspect, yaw: 0.1, lead: film.world.aspect < 1 ? 0 : Math.sign(own.x) * 0.5 });
         const subjects = show.parts.map((p) => subjectOf(p.puppet)), cap = film.world.aspect < 1 ? 2.6 : 5;
         if (love) for (const s of subjects) s.x = clamp(s.x, -cap, cap);
         return frame(subjects, { size: 'full', aspect: film.world.aspect, yaw: 0.12 * Math.sin(u * 0.6) });

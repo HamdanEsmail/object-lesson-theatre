@@ -21,7 +21,7 @@ export function lines(g: Ink, text: string, width: number, most = 6): string[] {
   return out;
 }
 /** The largest size at which the text fits. */
-function fitFont(g: Ink, text: string, face: string, size: number, width: number): number {
+export function fitFont(g: Ink, text: string, face: string, size: number, width: number): number {
   g.font = `${size}px ${face}`;
   const w = Math.max(...text.split('\n').map((l) => g.measureText(l).width));
   const s = Math.floor(size * Math.min(1, width / w));
@@ -42,47 +42,55 @@ export function titleLines(title: string, kind: FilmKind): HTMLCanvasElement[] {
     return i && uneven(i) < uneven(best) ? i : best;
   }, 1);
   const parts = [words.slice(0, cut).join(' '), words.slice(cut).join(' ')].filter(Boolean);
+  return parts.map((text, i) => bigWords(text, kind, i));
+}
+/** Fat leaning letters like those of the title, in one line. */
+export function bigWords(text: string, kind: FilmKind, i = 0): HTMLCanvasElement {
   const { fills, rim, edge } = PALETTES[kind];
-  return parts.map((text, i) => {
-    const c = canvas(1400, 380);
-    const g = inkOf(c);
-    const size = fitFont(g, text, SHOW, 270, 1240);
-    g.translate(700, 200);
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.lineJoin = 'round';
-    const stroke = (width: number, colour: string, dy = 0) => {
-      g.lineWidth = width;
-      g.strokeStyle = colour;
-      g.strokeText(text, 0, dy);
-    };
-    stroke(size * 0.26, 'rgba(20,0,16,.35)', size * 0.09);
-    stroke(size * 0.25, edge);
-    stroke(size * 0.17, rim);
-    stroke(size * 0.17, rim, size * 0.05);
-    const [light, deep] = fills[i % fills.length]!;
-    g.fillStyle = shade(g, [0, -size * 0.45, 0, size * 0.4], [[0, light], [0.45, light], [0.5, deep], [1, deep]]);
-    g.fillText(text, 0, 0);
-    g.globalAlpha = 0.5;
-    g.lineWidth = 4;
-    g.strokeStyle = '#ffffff';
-    g.strokeText(text, -2, -4);
-    g.globalAlpha = 1;
-    return cropped(c);
-  });
+  const c = canvas(1400, 380);
+  const g = inkOf(c);
+  const size = fitFont(g, text, SHOW, 270, 1240);
+  g.translate(700, 200);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineJoin = 'round';
+  const stroke = (width: number, colour: string, dy = 0) => {
+    g.lineWidth = width;
+    g.strokeStyle = colour;
+    g.strokeText(text, 0, dy);
+  };
+  stroke(size * 0.26, 'rgba(20,0,16,.35)', size * 0.09);
+  stroke(size * 0.25, edge);
+  stroke(size * 0.17, rim);
+  stroke(size * 0.17, rim, size * 0.05);
+  const [light, deep] = fills[i % fills.length]!;
+  g.fillStyle = shade(g, [0, -size * 0.45, 0, size * 0.4], [[0, light], [0.45, light], [0.5, deep], [1, deep]]);
+  g.fillText(text, 0, 0);
+  g.globalAlpha = 0.5;
+  g.lineWidth = 4;
+  g.strokeStyle = '#ffffff';
+  g.strokeText(text, -2, -4);
+  g.globalAlpha = 1;
+  return cropped(c);
 }
 
-export function ribbon(text: string, kind: FilmKind): HTMLCanvasElement {
-  return cropped(painted(1500, 150, (g) => {
-    fitFont(g, text, TEXT, 66, 1360);
+export function ribbon(text: string, kind: FilmKind, narrow = false): HTMLCanvasElement {
+  return cropped(painted(1500, 260, (g) => {
+    const probe = g.measureText.bind(g);
+    g.font = `66px ${TEXT}`;
+    // on an upright phone a long sentence takes two lines
+    const rows = narrow && probe(text).width > 800 ? lines(g, text, probe(text).width * 0.58, 2) : [text];
+    if (rows.length > 1) g.font = `${Math.min(66, ...rows.map((r) => fitFont(g, r, TEXT, 66, 1360)))}px ${TEXT}`;
+    else fitFont(g, text, TEXT, 66, 1360);
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.lineJoin = 'round';
     g.lineWidth = 24;
     g.strokeStyle = kind === 'soap' ? '#4d0a24' : '#0c1330';
-    g.strokeText(text, 750, 80);
+    const y = (i: number) => 130 + (i - (rows.length - 1) / 2) * 76;
+    rows.forEach((r, i) => g.strokeText(r, 750, y(i)));
     g.fillStyle = '#ffe9c4';
-    g.fillText(text, 750, 80);
+    rows.forEach((r, i) => g.fillText(r, 750, y(i)));
   }));
 }
 

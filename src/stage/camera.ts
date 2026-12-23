@@ -76,7 +76,8 @@ export function frame(who: readonly Subject[], o: Framing): Cam {
     const tall = 2 * slope * distance, wide = tall * o.aspect;
     // the middle of the used part of the picture lies a little above its real middle, because of the captions
     const x = (left + right) / 2 + (o.aspect > 1.2 ? lead * wide * 0.21 : 0);
-    const y = (low + high) / 2 - (tall * caption) / 2;
+    // an upright picture has height to spare: more wall and less floor
+    const y = (low + high) / 2 - (tall * caption) / 2 + (o.aspect < 1 ? Math.max(0, tall - (high - low)) * 0.13 : 0);
     const d = distance * (o.size === 'tight' || tries < 14 ? push : 1);
     const cam: Cam = {
       p: [x + Math.sin(yaw) * d, Math.max(0.35, y + Math.sin(pitch) * d), front + Math.cos(yaw) * Math.cos(pitch) * d],

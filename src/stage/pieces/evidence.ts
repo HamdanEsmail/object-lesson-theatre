@@ -11,14 +11,16 @@ export const evidence: Piece = {
   gaps: { head: 0.9, tail: 0.7 },
   make(ctx) {
     const { film } = ctx, { world } = film, narrow = world.aspect < 1, letter = soap(ctx) || film.gentle;
+    let edge = -3;
     return talk(ctx, {
       board: true, tune: film.gentle ? 'gentle' : letter ? 'soap-tension' : 'noir-office', cues: [{ t: 0.1, noise: 'sting-clue' }],
-      scenery: () => (letter ? { candles: true } : { bare: true }),
+      scenery: () => (letter ? { candles: edge } : { bare: true }),
       // they stand beside the wall, so that nobody covers a card
       places(ids) {
         let x = narrow ? 0 : -0.35;
         const widths = ids.map((id) => film.actor(id)?.build.width ?? 2), all = widths.reduce((a, b) => a + b, 0);
         if (narrow) x = all / 2;
+        edge = x - all - 0.55;
         return ids.map((_, i): Place => {
           const at = x - widths[i]! / 2;
           x -= widths[i]! + (narrow ? -0.1 : 0.15);

@@ -14,12 +14,12 @@ export const secret: Piece = {
       places: () => [{ x: love || film.gentle ? 0 : -2.6, z: 0 }],
       dress(u, { acts, show }) {
         const { light } = world, pose = show.parts[0]?.puppet.pose;
-        mixLight(light, LIGHTS.dark, film.gentle ? 0.35 : 0.5, light);
+        mixLight(light, LIGHTS.dark, film.gentle ? 0.35 : love ? 0.5 : 0.25, light);
         if (love || film.gentle) acts.mood.spot = { x: 0, y: 1.6, z: 0, k: ramp(u, 0.2, 0.5) };
         if (film.gentle || !pose) return;
         if (!love) {
-          world.bars = 0.42 * ramp(u, 0.1, 0.8);
-          light.lift = 0.34;
+          world.bars = 0.6 * ramp(u, 0.1, 0.8);
+          light.lift = 0.5;
           light.rimLeft = [1, 0.35, 0.6, 1.3];
           pose.ry -= 0.12;
           for (let i = 0; i < 7; i++) {

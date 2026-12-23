@@ -18,8 +18,8 @@ export interface SetState {
   phone?: { x: number; ring: number };
   /** Office: the lamp above somebody: place, height of its lower edge, angle. */
   lamp?: { x: number; y: number; swing: number; k: number };
-  /** Villa: candles in front. */
-  candles?: boolean;
+  /** Villa: where the candles stand. */
+  candles?: number;
   /** The pictures on the wall make room for the large board. */
   bare?: boolean;
   /** No door: its letters would stand behind the title. */

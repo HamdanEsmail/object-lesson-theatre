@@ -62,10 +62,11 @@ export function villa({ table, dress }: SetStuff): StageSet {
       window.visible = !o.bare && o.door === undefined;
       entry.group.visible = o.door !== undefined;
       entry.draw(o.door ?? 0, o.storm ?? 0);
-      for (const c of fire) {
-        c.group.visible = o.candles ?? false;
-        c.draw(t + c.group.position.x);
-      }
+      fire.forEach((c, i) => {
+        c.group.visible = o.candles !== undefined;
+        c.group.position.x = i ? 5.2 : (o.candles ?? 0);
+        c.draw(t + i * 4);
+      });
       chandelier.rotation.z = 0.02 * Math.sin(t * 0.9) + 0.1 * (o.storm ?? 0) * Math.sin(t * 9);
       lights.forEach((l, i) => ((l.material as THREE.MeshBasicMaterial).opacity = 0.62 + 0.05 * Math.sin(t * 7 + i * 2) + 0.03 * Math.sin(t * 17 + i)));
       bolt.visible = (o.storm ?? 0) > 0.25;

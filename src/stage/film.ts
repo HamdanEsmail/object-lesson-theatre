@@ -6,7 +6,7 @@ import { SHADOW } from '../../shared/words';
 import type { PaperSprite, TablePhoto } from './api';
 import { Bits } from './bits';
 import { cutPicture, cutThing } from './cut';
-import { Front } from './hud';
+import { Front } from './front';
 import { seedOf } from './math';
 import type { Film, SetId } from './pieces/api';
 import { makeLabel, makeSprite, paperPicture } from './paper';
@@ -62,7 +62,7 @@ export function produce(world: World, table: TablePhoto, o: { kind: FilmKind; he
   for (const s of sets.values()) world.scene.add(s.group);
   const bits = new Bits(), petals = new Petals(60), confetti = new Petals(130, true);
   world.scene.add(bits.group, petals.mesh, confetti.mesh);
-  const front = new Front(world);
+  const front = new Front(world, kind);
   const small = new Map<string, HTMLCanvasElement>();
 
   const film: Production = {

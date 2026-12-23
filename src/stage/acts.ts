@@ -444,9 +444,11 @@ export class Acts {
     mixLight(light, LIGHTS.dark, 0.55 * hush, light);
     if (s) {
       this.show.attention = { x: s.x, y: s.faceY, k: ramp(u, d.a - 0.4, 0.3) * (1 - ramp(u, d.b + 0.9, 0.4)) };
-      const lit = Math.max(hush, 0.7 * (1 - ramp(u, d.b, 0.6)) * ramp(u, hit, 0.1));
+      const lit = Math.max(hush, 0.45 * (1 - ramp(u, d.b, 0.6)) * ramp(u, hit, 0.1));
       if (!mood.spot || mood.spot.k < lit) mood.spot = { x: s.x, y: s.faceY, z: s.z, k: lit };
     }
+    // after the hit it is brighter than before, and everybody can see what has happened
+    light.lift += 0.16 * ramp(u, hit, 0.12) * (1 - ramp(u, d.b + 1, 0.6));
     if (film.gentle) return;
     if (!film.calm) {
       mood.shake += 0.3 * pulse(q, 0, 0.5);

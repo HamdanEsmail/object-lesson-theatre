@@ -1,4 +1,5 @@
 import { isLine } from '../../../shared/script';
+import { HOLD } from '../coverage';
 import { HudCard } from '../hud';
 import { LIGHTS, mixLight } from '../light';
 import { ease, mix, pulse, ramp } from '../math';
@@ -17,6 +18,7 @@ export const proof: Piece = {
     const watching = film.gentle ? [] : film.header.cast.map((r) => r.id).filter((id) => film.actor(id) && !stars.includes(id)).slice(0, narrow ? 2 : 4);
     const glass = !soap(ctx) && !film.gentle ? new HudCard(world, loupe(), 690) : null;
     const onPaper = beats.some(({ beat }) => !isLine(beat) && ['fx', 'show'].includes(beat.verb) && !film.actor(beat.args[0] ?? ''));
+    const great = beats.find(({ beat }) => !isLine(beat) && beat.big), hit = great ? great.a + HOLD : Infinity;
     const speaks = beats.find((b) => isLine(b.beat))?.a ?? Infinity;
     return talk(ctx, {
       cast: [...stars, ...watching], light: film.gentle ? 'gentle' : soap(ctx) ? 'red' : 'cold', tune: null, cues: [{ t: 0.15, noise: 'lamp' }],
@@ -33,6 +35,9 @@ export const proof: Piece = {
         const told = ramp(u, speaks - 0.3, 0.5);
         mixLight(light, LIGHTS.dark, 0.6 - 0.35 * told, light);
         light.lift = 0.34 + 0.1 * told;
+        // when it has happened, the whole room is lit by it
+        const after = ramp(u, hit, 0.1) * (1 - ramp(u, hit + 1.5, 0.8));
+        if (after > 0) mixLight(light, LIGHTS.gold, 0.8 * after, light);
         acts.mood.spot ??= { x: part?.x ?? 0, y: 1.6, z: 0, k: ramp(u, 0.15, 0.2) };
         for (const id of watching) {
           const pose = show.part(id)?.puppet.pose;
