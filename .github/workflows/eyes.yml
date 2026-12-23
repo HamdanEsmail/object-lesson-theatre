@@ -2,7 +2,7 @@ name: Try the eyes
 
 # Costs money: about two cents a photo, twenty photos. It therefore starts by hand, or when this file itself changes.
 # Leaves answers, times and small contact sheets on the branch notes/eyes.
-# Calls so far, with this run: 20 (all but a0 a7 a9 b9, whose addresses were dead)
+# Calls so far, with this run: 20 (four of them for a0 a7 a9 b9, whose first addresses were dead)
 on:
   workflow_dispatch:
   push:
