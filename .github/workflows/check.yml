@@ -1,0 +1,33 @@
+name: Check
+
+# Types and unit tests of everything that is code.
+on:
+  push:
+    paths:
+      - '**.ts'
+      - '**.tsx'
+      - package.json
+      - package-lock.json
+      - .github/workflows/check.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc --noEmit
+      - if: always()
+        run: npx vitest run

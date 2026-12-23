@@ -26,3 +26,15 @@ export async function within<T>(ms: number, what: string, job: (signal: AbortSig
     clearTimeout(clock);
   }
 }
+
+/** For calls that cost next to nothing: tries again after a short pause. */
+export async function retried<T>(tries: number, job: () => Promise<T>): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await job();
+    } catch (error) {
+      if (i >= tries) throw error;
+      await sleep(500 * i);
+    }
+  }
+}

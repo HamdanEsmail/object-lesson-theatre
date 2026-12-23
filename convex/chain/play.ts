@@ -88,9 +88,12 @@ class Production {
 
   /** The writer starts again once: when the opening breaks the rules, or when nothing usable came. */
   private async write() {
-    const first = await this.draft(1);
+    const first = await this.draft(1).catch((error) => {
+      if (error instanceof Closed) throw error;
+      return report(error, 'writing the play');
+    });
     if (this.header || this.stop.signal.aborted) return;
-    const second = await this.draft(2, first);
+    const second = await this.draft(2, first ?? undefined);
     if (!this.header) throw new Error(`no play came out: ${second.problems.map((p) => p.say).join('; ').slice(0, 200)}`);
   }
 

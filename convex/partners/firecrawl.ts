@@ -1,5 +1,5 @@
 import type { RawPage, Search } from '../../writer';
-import { sleep, within } from '../lib/time';
+import { retried, within } from '../lib/time';
 import { address } from './address';
 
 /** Credits are few: 2 for the search and 1 for every page that is read. */
@@ -8,7 +8,7 @@ const PATIENCE = 22_000;
 
 /** One search together with the texts of its pages. docs.firecrawl.dev/api-reference/endpoint/search */
 export async function search(wish: Search): Promise<RawPage[]> {
-  const ask = () =>
+  return retried(2, () =>
     within(PATIENCE, 'Firecrawl', async (signal) => {
       const res = await fetch(address('https://api.firecrawl.dev/v2/search'), {
         method: 'POST',
@@ -19,13 +19,8 @@ export async function search(wish: Search): Promise<RawPage[]> {
       if (!res.ok) throw new Error(`Firecrawl says ${res.status}`);
       const answer = (await res.json()) as { data?: { web?: unknown } };
       return pagesOf(answer.data?.web);
-    });
-  try {
-    return await ask();
-  } catch {
-    await sleep(800);
-    return ask();
-  }
+    }),
+  );
 }
 
 function pagesOf(web: unknown): RawPage[] {

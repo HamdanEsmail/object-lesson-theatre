@@ -1,0 +1,35 @@
+name: Real show
+
+# Costs about 40 cents: one real show at the deployment, from the question to the last scene. Starts by hand, or when
+# .github/real-show.json changes. Script, answer sheet, what the checker changed, times and cents go to the branch
+# notes/shows, together with the voices, so that the show can be played again without paying for it twice.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/real-show.json
+
+permissions:
+  contents: write
+
+concurrency:
+  group: real-show
+
+jobs:
+  show:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Make the show
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: node tools/real-show.mjs .github/real-show.json /tmp/shows
+      - name: Leave it on its own branch
+        if: always()
+        run: if [ -d /tmp/shows ]; then tools/leave.sh notes/shows /tmp/shows "A real show" keep; fi

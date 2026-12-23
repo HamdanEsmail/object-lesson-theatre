@@ -1,6 +1,6 @@
 import type { FilmKind } from '../../shared/types';
 import type { Voice } from '../../shared/words';
-import { sleep, within } from '../lib/time';
+import { retried, within } from '../lib/time';
 import { address } from './address';
 
 /**
@@ -40,7 +40,7 @@ const BIT_RATE = 64_000;
 
 /** One line as mp3. assemblyai.com/docs/tts/api-reference/http-api/create-speech */
 export async function speak(text: string, voice: Voice): Promise<Spoken> {
-  const ask = () =>
+  return retried(3, () =>
     within(PATIENCE, 'AssemblyAI', async (signal) => {
       const res = await fetch(address('https://tts.us.assemblyai.com/v1/speech'), {
         method: 'POST',
@@ -57,13 +57,8 @@ export async function speak(text: string, voice: Voice): Promise<Spoken> {
       const seconds = ms > 0 ? ms / 1000 : (mp3.byteLength * 8) / BIT_RATE;
       if (mp3.byteLength < 400 || seconds < 0.1) throw new Error('AssemblyAI sent an empty clip');
       return { mp3, seconds: Math.round(seconds * 100) / 100 };
-    });
-  try {
-    return await ask();
-  } catch {
-    await sleep(600);
-    return ask();
-  }
+    }),
+  );
 }
 
 /** A spoken question as text. assemblyai.com/docs/sync-stt */

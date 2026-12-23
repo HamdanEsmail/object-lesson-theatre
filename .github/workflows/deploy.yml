@@ -1,0 +1,51 @@
+name: Deploy
+
+# By hand, or with [deploy] in the message of a push. What happened is on the branch notes/deploy, the code of the door
+# on notes/door: both only as long as this repository is private.
+on:
+  workflow_dispatch:
+  push:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[deploy]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Types and tests of what is deployed
+        run: npx tsc --noEmit -p convex && npx vitest run convex shared writer
+      - name: Deploy
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
+          ASSEMBLYAI_API_KEY: ${{ secrets.ASSEMBLYAI_API_KEY }}
+          DAYTONA_API_KEY: ${{ secrets.DAYTONA_API_KEY }}
+        run: |
+          mkdir -p /tmp/deploy
+          set -o pipefail
+          git fetch -q --depth 1 origin notes/workshop && git show FETCH_HEAD:workshop.json > /tmp/workshop.json
+          node tools/deploy.mjs /tmp/workshop.json 2>&1 | tee /tmp/deploy/log.txt
+      - name: Leave the result on its own branch
+        if: always()
+        run: |
+          mkdir -p /tmp/deploy && echo "$GITHUB_SHA" > /tmp/deploy/commit.txt
+          tools/leave.sh notes/deploy /tmp/deploy "Deployment of ${GITHUB_SHA:0:7}: ${{ job.status }}"
+      - name: Leave the code of the door
+        run: |
+          mkdir -p /tmp/door
+          node -e "import('./tools/deployment.mjs').then((d) => console.log(d.doorCode()))" > /tmp/door/door.txt
+          tools/leave.sh notes/door /tmp/door "The code of the door"

@@ -6,7 +6,8 @@ import { Costly, type Paid } from '../lib/steps';
 import { sleep } from '../lib/time';
 import { address } from './address';
 
-const TRIES = 2;
+/** A busy service gets one more chance than an answer that is of no use. */
+const TRIES = { busy: 3, bad: 2 };
 /** Seconds a visitor is made to wait at most, for one try. */
 const PATIENCE: Record<string, number> = { look: 25, gate: 8, grumble: 15, sheet: 50, script: 160, check: 30, draw: 25 };
 const patience = (ask: string) => (PATIENCE[ask] ?? 30) * 1000;
@@ -22,21 +23,18 @@ const client = () =>
 /** One answer. A second try when the first one failed or cannot be used. */
 export async function askClaude<T>(ask: Ask<T>): Promise<Paid<T>> {
   let micros: number | null = 0;
-  let last: unknown;
-  for (let i = 0; i < TRIES; i++) {
-    if (i) await sleep(waitAfter(last));
+  for (let tries = 1; ; tries++) {
     try {
       const message = await client().messages.create(requestOf(ask), { timeout: patience(ask.name) });
       if (micros !== null) micros += costOf(ask.model, message.usage);
       return { value: ask.read(finished(ask.name, message)), micros };
     } catch (error) {
-      last = error;
       // With an error status nothing was written, so nothing is paid. Without any answer nobody knows.
       if (error instanceof Anthropic.APIConnectionError) micros = null;
-      if (error instanceof Anthropic.APIError && isHopeless(error)) break;
+      if (tries >= mostTries(error)) throw new Costly(messageOf(error), micros);
+      await sleep(waitAfter(error, tries));
     }
   }
-  throw new Costly(messageOf(last), micros);
 }
 
 /**
@@ -82,10 +80,14 @@ function finished(ask: string, message: Anthropic.Message): string {
   return message.content.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('');
 }
 
-const isHopeless = (error: InstanceType<typeof Anthropic.APIError>) => [400, 401, 403, 404, 413].includes(error.status ?? 0);
+function mostTries(error: unknown): number {
+  const status = error instanceof Anthropic.APIError ? error.status : undefined;
+  if (!status) return TRIES.bad;
+  return status === 429 || status >= 500 ? TRIES.busy : 1; // a request that is wrong stays wrong
+}
 
-function waitAfter(error: unknown): number {
+function waitAfter(error: unknown, tries: number): number {
   if (!(error instanceof Anthropic.APIError)) return 0;
   const wanted = Number(error.headers?.get?.('retry-after'));
-  return Math.min(Number.isFinite(wanted) && wanted > 0 ? wanted * 1000 : 700, 5000);
+  return Math.min(Number.isFinite(wanted) && wanted > 0 ? wanted * 1000 : 700 * tries, 5000);
 }
