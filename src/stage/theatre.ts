@@ -227,7 +227,18 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
     if (shutSince !== null || !reel) return SPARE.shut;
     return playing && reel.length - clock.u < 3 ? SPARE.soon : SPARE.playing;
   };
-  const resize = () => world.resize(size().w, size().h, sharpness.ratio);
+  let fitted = size();
+  const resize = () => {
+    fitted = size();
+    world.resize(fitted.w, fitted.h, sharpness.ratio);
+  };
+  /** A canvas is empty after it got another size: the picture is painted again at once, or the stage is black for a moment. */
+  const refit = () => {
+    const { w, h } = size();
+    if (!open || (w === fitted.w && h === fitted.h)) return;
+    resize();
+    draw();
+  };
   const awake = () => {
     if (!frame && open) frame = requestAnimationFrame(loop);
   };
@@ -335,7 +346,7 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
       const scene = scenes.get(n);
       return scene && !unplayed(n) ? timeBeats(scene, STAGINGS[scene.piece].gaps).length : 0;
     },
-    resize,
+    resize: refit,
     close() {
       open = false;
       chores.drop();

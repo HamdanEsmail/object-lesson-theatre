@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import type { FilmKind } from '@shared/words';
 import { type Ink, halo, painted, shade, star, textureOf } from '../canvas';
-import { TAU, hash } from '../math';
+import { TAU, clamp, hash } from '../math';
 import { plainPaper } from '../paper-material';
-import { type SetStuff, type StageSet, floor, wood } from './kit';
+import { type SetStuff, type StageSet, floor, many, wood } from './kit';
 
 /** Cut paper arches, one behind the other: the little theatre in which the paper models show how it really works. */
-export function tunnel({ table, gentle }: SetStuff, kind: FilmKind): StageSet {
+export function tunnel({ table, gentle, calm }: SetStuff, kind: FilmKind): StageSet {
   const group = new THREE.Group();
   const tones = gentle ? ['#2c3b56', '#425a78', '#5f7f99', '#8aa8b7', '#bccfce'] : kind === 'soap' ? ['#7a1747', '#a5265a', '#cf4a6d', '#ec7f86', '#f9b8a2'] : ['#152650', '#1f4478', '#2f6b9c', '#57a0bd', '#a4d4d2'];
   const deep = gentle ? ['#efe0c4', '#fff8e6'] : kind === 'soap' ? ['#ffd9b8', '#fff3dc'] : ['#c9ecdf', '#fbfbe4'];
@@ -34,10 +34,53 @@ export function tunnel({ table, gentle }: SetStuff, kind: FilmKind): StageSet {
     return mesh;
   });
   group.add(floor(wood(table, { from: 0.4, to: 1, w: 1600, h: 800, dark: 0.12 }), 30, 13, 0));
+  const dive = calm ? null : plunge(tones);
+  if (dive) group.add(dive.mesh);
   return {
     group, half: 7,
     draw(t) {
+      dive?.draw(t);
       arches.forEach((a, i) => (a.position.x = 0.05 * Math.sin(t * 0.6 + i * 1.3)));
+    },
+  };
+}
+
+/** Seconds until the last ring has flown past. */
+const DIVE = 0.7;
+/** The way in: rings of paper that rush past the eye, so that nobody looks at an empty tunnel before the model stands there. */
+function plunge(tones: string[]) {
+  const ring = painted(512, 512, (g) => {
+    const waves = (r: number) => {
+      g.beginPath();
+      for (let k = 0; k <= 180; k++) {
+        const q = (k / 180) * TAU, wide = r * (1 + 0.035 * Math.abs(Math.sin(q * 9)));
+        g.lineTo(256 + Math.cos(q) * wide, 256 + Math.sin(q) * wide);
+      }
+    };
+    g.fillStyle = '#cfcfcf';
+    waves(246);
+    g.fill();
+    g.globalCompositeOperation = 'destination-out';
+    waves(142);
+    g.fill();
+    g.globalCompositeOperation = 'source-over';
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = 9;
+    waves(145);
+    g.stroke();
+  });
+  const n = 7, step = 0.66, rings = many(1, 1, n, new THREE.MeshBasicMaterial({ map: textureOf(ring), transparent: true, depthTest: false, depthWrite: false }), (i, t, o) => {
+    o.position.set(0, 2.6, 2);
+    o.rotation.z = i * 0.7 + t * 0.8;
+    o.scale.setScalar(26 * step ** (n - 1 - i) * 16 ** clamp(t / DIVE));
+  });
+  rings.mesh.renderOrder = 40;
+  for (let i = 0; i < n; i++) rings.mesh.setColorAt(i, new THREE.Color(tones[i % tones.length]));
+  return {
+    mesh: rings.mesh,
+    draw(t: number) {
+      rings.mesh.visible = t < DIVE;
+      if (t < DIVE) rings.draw(t);
     },
   };
 }

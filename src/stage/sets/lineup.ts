@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { painted, shade } from '../canvas';
 import { LOUD } from '../fonts';
 import { type SetStuff, type StageSet, floor, wall, wood } from './kit';
+import { questionMark } from './question';
 
 /** The wall of the police: how tall are the suspects? */
 export function lineup({ table }: SetStuff): StageSet {
@@ -20,9 +21,11 @@ export function lineup({ table }: SetStuff): StageSet {
       for (const x of [330, 1560]) g.fillText(`${i * 10} cm`, x, y - 46);
     }
   });
+  const ask = questionMark('#ff6a4a', '#c41c38');
   group.add(
+    ask.mesh,
     wall(lines, 18, 10.1, 5.05, -2.2),
     floor(wood(table, { from: 0.5, to: 1, w: 1600, h: 600, dark: 0.1 }), 26, 9, 2.2),
   );
-  return { group, half: 8, draw() {} };
+  return { group, half: 8, draw: ask.draw };
 }
