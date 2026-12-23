@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { build } from 'esbuild';
 
 const [wishes, out] = process.argv.slice(2);
-const { name, searches = [], known = [] } = JSON.parse(readFileSync(wishes, 'utf8'));
+const { name, searches = [], known = [], compare } = JSON.parse(readFileSync(wishes, 'utf8'));
 if (!searches.length) process.exit(0);
 await build({ entryPoints: ['writer/index.ts'], bundle: true, format: 'esm', outfile: '/tmp/writer-only.mjs', logLevel: 'error' });
 const { searchFor, whatToRead, trust } = await import('/tmp/writer-only.mjs');
@@ -21,8 +21,25 @@ async function post(what, body) {
   return { seconds: ((Date.now() - start) / 1000).toFixed(1), status: res.status, answer };
 }
 const lines = [];
-for (const { question, query } of searches) {
+for (const { question, query, wide } of searches) {
   const wish = searchFor({ search: [query, query] }, false), { excludeDomains: _, ...open } = wish;
+  if (compare) {
+    // Which part of the wish costs the time? One after the other, so that they do not wait for each other.
+    const { safe: _s, ...unsafe } = wish;
+    const ways = {
+      'as it is': wish, 'nobody excluded': open, 'not safe': unsafe, 'five instead of ten': { ...wish, limit: 5 }, 'only words': { query, limit: 10 },
+      'known places': { ...open, includeDomains: known }, 'known places, wide': { ...open, query: wide, includeDomains: known }, 'known places, wide, only words': { query: wide, limit: 10, includeDomains: known },
+    };
+    lines.push(`## ${question}`, '');
+    for (const [way, body] of Object.entries(ways)) {
+      const { seconds, status, answer } = await post('search', body);
+      const web = (answer.data?.web ?? []).filter((e) => e?.url);
+      lines.push(`- ${way}: ${seconds} s, ${status}, ${web.length} found, ${answer.creditsUsed ?? '?'} credits. ${way.includes('wide') || way === 'only words' ? web.map((e) => e.url).join(' ') : ''}`);
+      await nap(1500);
+    }
+    lines.push('');
+    continue;
+  }
   const lists = await Promise.all([post('search', wish), post('search', { ...open, includeDomains: known })]);
   lines.push(`## ${question}`, '');
   const found = lists.map(({ seconds, status, answer }, i) => {

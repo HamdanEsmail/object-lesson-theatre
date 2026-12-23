@@ -1,5 +1,5 @@
 {
-  "name": "6-where-to-search",
+  "name": "7-what-takes-so-long",
   "known": [
     "nih.gov",
     "nhs.uk",
@@ -27,20 +27,15 @@
   ],
   "searches": [
     {
-      "question": "Why does Grandpa forget my name?",
-      "query": "why do grandparents forget names dementia explained for children"
+      "question": "Why is the sea salty?",
+      "query": "why is the sea salty but rivers are not",
+      "wide": "ocean salinity source of salt"
     },
     {
-      "question": "Why does a metal spoon get hot, but a wooden one doesn't?",
-      "query": "why does a metal spoon get hot but a wooden spoon does not"
-    },
-    {
-      "question": "Why is the Great Wall visible from the Moon?",
-      "query": "is the Great Wall of China visible from the Moon"
-    },
-    {
-      "question": "Why do cats purr?",
-      "query": "why do cats purr"
+      "question": "Why do I get goosebumps?",
+      "query": "why do we get goosebumps when cold or scared",
+      "wide": "goosebumps piloerection arrector pili reflex"
     }
-  ]
+  ],
+  "compare": true
 }
