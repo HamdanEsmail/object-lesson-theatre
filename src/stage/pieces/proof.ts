@@ -44,9 +44,9 @@ export const proof: Piece = {
           if (pose) pose.shade = 0.96;
         }
         if (!glass) return;
-        // It swings in, looks closely, and goes when somebody begins to talk.
-        const k = ramp(u, 0.35, 0.6, ease.back) * (1 - ramp(u, speaks - 0.35, 0.35));
-        glass.set({ x: mix(1.25, 0.5, k) + 0.008 * Math.sin(u * 1.3), y: mix(1.3, 0.56, k) + 0.01 * Math.sin(u * 1.7), w: narrow ? 1.5 : 1.2, tall: narrow ? 1.05 : 1.42, k: 1 + 0.05 * pulse(u, 1, 0.3), rz: 0.05 * (1 - k), alpha: k > 0.01 ? 1 : 0 });
+        // It swings in, looks closely at whoever begins to talk, and goes.
+        const k = ramp(u, 0.2, 0.6, ease.back) * (1 - ramp(u, Math.min(speaks + 0.8, hit - 1.1), 0.4, ease.in));
+        glass.set({ x: mix(1.6, 0.5, k) + 0.008 * Math.sin(u * 1.3), y: mix(1.5, 0.52, k) + 0.01 * Math.sin(u * 1.7), w: narrow ? 1.95 : 1.4, tall: 2.12, k: 1 + 0.05 * pulse(u, 1, 0.3), rz: 0.05 * (1 - k), alpha: k > 0.01 ? 1 : 0 });
       },
     });
   },

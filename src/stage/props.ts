@@ -3,13 +3,14 @@ import { glovePicture } from './puppet/hands';
 
 /** Large things that come into the picture in front of everybody. Painted once, hung up as cards. */
 
-/** A magnifying glass, seen from very near: around it the picture is dark. */
-export const loupe = (): HTMLCanvasElement => painted(1500, 1000, (g) => {
-  const x = 750, y = 420, r = 372;
-  g.fillStyle = halo(g, x, y, r, 900, [[0, 'rgba(8,4,26,.80)'], [1, 'rgba(8,4,26,.94)']]);
+/** A magnifying glass, seen from very near. Around it the picture is dark, and the darkness ends before the card does. */
+export const loupe = (): HTMLCanvasElement => painted(1400, 1200, (g) => {
+  const x = 700, y = 560, r = 300;
+  g.fillStyle = halo(g, x, y, r, 550, [[0, 'rgba(8,4,26,.86)'], [0.5, 'rgba(8,4,26,.6)'], [1, 'rgba(8,4,26,0)']]);
   g.beginPath();
-  g.rect(0, 0, 1500, 1000);
-  g.arc(x, y, r, 0, 7, true);
+  g.rect(0, 0, 1400, 1200);
+  g.moveTo(x + r, y);
+  g.arc(x, y, r, Math.PI * 2, 0, true);
   g.fill();
   g.save();
   g.translate(x, y);
@@ -17,13 +18,13 @@ export const loupe = (): HTMLCanvasElement => painted(1500, 1000, (g) => {
   const grip = (w: number, colour: string | CanvasGradient) => {
     g.fillStyle = colour;
     g.beginPath();
-    g.roundRect(-w / 2, r + 10, w, 520, w / 3);
+    g.roundRect(-w / 2, r + 10, w, 420, w / 3);
     g.fill();
   };
-  grip(122, '#fffdf6');
-  grip(98, shade(g, [-50, 0, 50, 0], [[0, '#5a2a12'], [0.4, '#a8602e'], [1, '#4a200c']]));
+  grip(100, '#fffdf6');
+  grip(80, shade(g, [-40, 0, 40, 0], [[0, '#5a2a12'], [0.4, '#a8602e'], [1, '#4a200c']]));
   g.restore();
-  for (const [grow, width, colour] of [[22, 66, '#fffdf6'], [22, 44, ''], [4, 8, 'rgba(60,30,0,.5)']] as const) {
+  for (const [grow, width, colour] of [[18, 54, '#fffdf6'], [18, 36, ''], [3, 7, 'rgba(60,30,0,.5)']] as const) {
     g.lineWidth = width;
     g.strokeStyle = colour || gold(g, x - r, y - r, x + r, y + r);
     g.beginPath();
@@ -32,12 +33,12 @@ export const loupe = (): HTMLCanvasElement => painted(1500, 1000, (g) => {
   }
   g.lineCap = 'round';
   g.strokeStyle = 'rgba(255,255,255,.5)';
-  g.lineWidth = 24;
+  g.lineWidth = 20;
   g.beginPath();
-  g.arc(x, y, r - 46, 3.5, 4.3);
+  g.arc(x, y, r - 38, 3.5, 4.3);
   g.stroke();
   g.beginPath();
-  g.arc(x, y, r - 46, 4.45, 4.55);
+  g.arc(x, y, r - 38, 4.45, 4.55);
   g.stroke();
 });
 
