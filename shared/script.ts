@@ -265,7 +265,8 @@ export class ScriptReader {
     const move: Move = { k: 'move', verb, args, big };
     if (quoted) move.text = quoted[1]!;
     const wrong = this.checkMove(move);
-    if (wrong) return this.note(big ? 'broken' : 'dropped', `* ${verb} ${args.join(' ')}: ${wrong}`);
+    // Without its moves the paper model explains nothing: whoever checks the scene has to hear of it.
+    if (wrong) return this.note(big ? 'broken' : this.scene!.piece === 'inside' ? 'clumsy' : 'dropped', `* ${verb} ${args.join(' ')}: ${wrong}`);
     this.scene!.beats.push(move);
   }
 
@@ -280,7 +281,13 @@ export class ScriptReader {
     return matchArgs(verb.args, move, (kind, word) => this.fits(kind, word, scene));
   }
 
-  private fits(kind: string, word: string, scene: Scene): boolean {
+  /** A string: that is how the stage calls what was meant. */
+  private fits(kind: string, word: string, scene: Scene): boolean | string {
+    // `send hot 4` where `send s3 s4` is meant: the slot, its number and what stands in it are the same thing.
+    const slot = (letter: string) => {
+      const slots = Object.keys(scene.opts).filter((k) => k[0] === letter && /^.\d$/.test(k));
+      return slots.find((k) => k === word || k === letter + word) ?? slots.find((k) => scene.opts[k] === word) ?? false;
+    };
     switch (kind) {
       case 'who': return this.known(word);
       case 'role': return this.isRole(word);
@@ -290,11 +297,11 @@ export class ScriptReader {
       case 'effect': return has(EFFECTS, word);
       case 'colour': return (COLOURS as readonly string[]).includes(word);
       case 'organ': return (ORGANS as readonly string[]).includes(word);
-      case 'layer': return /^l[1-4]$/.test(word) && !!scene.opts[word];
-      case 'station': return /^s[1-5]$/.test(word) && !!scene.opts[word];
-      case 'row': return /^r[1-3]$/.test(word) && !!scene.opts[word];
-      case 'card': return /^c[1-4]$/.test(word) && !!scene.opts[word];
-      default: return kind === word;
+      case 'layer': return slot('l');
+      case 'station': return slot('s');
+      case 'row': return slot('r');
+      case 'card': return slot('c');
+      default: return kind === word || (/^[a-c]$/.test(kind) && scene.opts[kind] === word && kind);
     }
   }
 
@@ -311,10 +318,11 @@ export class ScriptReader {
   }
 }
 
-/** Checks words against a signature such as "who:role to?:left|right". */
-export function matchArgs(signature: string, move: Pick<Move, 'args' | 'text'>, fits: (kind: string, word: string) => boolean): string | null {
+/** Checks words against a signature such as "who:role to?:left|right", and writes into the move what was meant by them. */
+export function matchArgs(signature: string, move: Pick<Move, 'args' | 'text'>, fits: (kind: string, word: string) => boolean | string): string | null {
   const wanted = words(signature);
-  const given = [...move.args];
+  // Who copies the signature writes `from:s1 to:s2`.
+  const given = move.args.map((word) => word.replace(/^[a-z]+\??[:=](?=.)/, '')), meant: string[] = [];
   for (const want of wanted) {
     const [name = '', kinds = ''] = want.split(':');
     if (kinds === 'text') {
@@ -322,10 +330,13 @@ export function matchArgs(signature: string, move: Pick<Move, 'args' | 'text'>, 
       continue;
     }
     const word = given[0];
-    if (word !== undefined && kinds.split('|').some((kind) => fits(kind, word))) given.shift();
+    const fit = word !== undefined && kinds.split('|').map((kind) => fits(kind, word)).find(Boolean);
+    if (fit) meant.push(typeof fit === 'string' ? fit : word), given.shift();
     else if (!name.endsWith('?')) return word === undefined ? `${name.replace('?', '')} is missing (${kinds})` : `"${word}" does not fit (${kinds})`;
   }
-  return given.length ? `too much: ${given.join(' ')}` : null;
+  if (given.length) return `too much: ${given.join(' ')}`;
+  move.args = meant;
+  return null;
 }
 
 /** Title and star cards are written by plain code, so that every show opens the same grand way. */

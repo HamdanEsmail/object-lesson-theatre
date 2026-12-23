@@ -112,9 +112,9 @@ class Production {
     const take = (events: ReturnType<ScriptReader['push']>) => {
       for (const e of events) {
         if (refused.length) return;
-        if (e.type === 'problem' && e.problem.level === 'broken') pending.push(e.problem);
+        if (e.type === 'problem' && e.problem.level !== 'dropped') pending.push(e.problem);
         if (e.type === 'header') {
-          const problems = [...pending, ...lintOpening(e.header, this.sheet)];
+          const problems = [...pending.filter((p) => p.level === 'broken'), ...lintOpening(e.header, this.sheet)];
           pending = [];
           // The second version is played as long as it can be: a long title is better than no show.
           if (problems.length && (round === 1 || !e.header.cast.length || !e.header.plan.includes('truth'))) {

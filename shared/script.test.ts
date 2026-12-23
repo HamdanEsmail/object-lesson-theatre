@@ -90,6 +90,17 @@ describe('the signature of a move', () => {
     expect(matchArgs('who:who n:n', { args: ['cup'] }, fits)).toBe('n is missing (n)');
     expect(matchArgs('words:text', { args: [] }, fits)).toBe('needs words "in quotes"');
   });
+
+  const { header } = readScript(bathScript).script;
+  it('understands a station by its slot, its number, its picture and in the words of the manual', () => {
+    const head = 'SCENE: inside | rig=signal | s1=hot | s2=atom | s3=hand';
+    const said = (move: string) => {
+      const { scene, problems } = readScene(header, 8, `${head}\n* ${move}`);
+      return scene!.beats.map((b) => (isMove(b) ? [b.verb, ...b.args].join(' ') : '')).join() || problems.map((p) => p.level).join();
+    };
+    for (const move of ['send s1 s3', 'send 1 3', 'send hot hand', 'send from:hot to:s3', 'send from:s1 to:3']) expect(said(move)).toBe('send s1 s3');
+    expect(said('send 1 4')).toBe('clumsy');
+  });
 });
 
 describe('the rules', () => {
