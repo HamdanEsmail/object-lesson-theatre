@@ -40,7 +40,7 @@ export function DressingRoom({ data, stage, ready, touched, raise }: Props) {
         )}
         <Bubble view={view} stage={stage} touched={touched} />
         <ul className="found" aria-label="Pages that were read">
-          {places.slice(-4).map((p, i) => <li key={p} style={{ rotate: `${[-4, 3, -2, 4][i % 4]}deg` }}><span>We read</span>{p}</li>)}
+          {places.slice(-4).map((p, i) => <li key={p} style={{ rotate: `${[-4, 3, -2, 4][i % 4]}deg` }}><span>We read</span><b>{p}</b></li>)}
         </ul>
       </div>
       <div className="behind wrap">

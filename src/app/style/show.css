@@ -21,6 +21,7 @@
 .found li { position: relative; flex: 0 1 auto; min-width: 0; max-width: 170px; padding: 7px 10px 5px; margin-right: -4px; background: #fffef8; color: var(--teal); font: 700 14px/1.12 var(--text); border-radius: 3px; box-shadow: 0 5px 12px rgba(20, 0, 10, .45); animation: fly-in .8s cubic-bezier(.2, 1.1, .4, 1) both }
 .found li:nth-child(2) { animation-delay: .5s } .found li:nth-child(3) { animation-delay: 1s } .found li:nth-child(4) { animation-delay: 1.5s }
 .found li::before { content: ""; position: absolute; left: 50%; top: -4px; width: 11px; height: 11px; border-radius: 50%; background: #e0304a; box-shadow: 0 2px 3px rgba(0, 0, 0, .4) }
+.found b { display: block; font-weight: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .found span { display: block; font: 600 12px/1 var(--text); color: #7a5565 }
 .zzz { position: absolute; left: 56%; top: 46%; font: 400 40px/1 var(--show); color: #fffdf6; -webkit-text-stroke: 7px var(--plum); paint-order: stroke fill }
 .zzz i { position: absolute; font-style: normal; animation: zzz 3s infinite; opacity: 0 }

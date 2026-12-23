@@ -22,6 +22,8 @@ const VOICES_AT_ONCE = 4;
 /** That long the audience may look at the interval curtain before the plain answer closes the play. */
 const INTERVAL = 20 * SECOND;
 /** That long we wait for a voice when there was too much to say in one minute: at first, and once the film is running. */
+/** The curtain waits for these scenes. Their lines are spoken while they are still being checked. */
+const OPENING = 3;
 const VOICE_LATE = { opening: 15 * SECOND, story: 30 * SECOND, running: 6 * SECOND };
 
 interface Made {
@@ -163,6 +165,7 @@ class Production {
 
     let now: Scene = scene;
     let found = [...problems, ...lintScene(scene, before, this.header!, this.sheet)];
+    if (scene.n <= OPENING && !found.length) for (const line of this.linesIn(scene)) void this.say(scene.n, line);
     // A scene gets one repair. Those without which there is no play get two.
     const chances = isVital(scene, this.header!, this.sheet) ? 2 : 1;
     const step = await this.log.begin({ key: `check-${scene.n}`, label: `${name}: trying to prove it wrong`, partner: 'Claude', reserve: expected('check') * chances });
@@ -194,30 +197,35 @@ class Production {
   private async speak(scene: Scene, label: string, ended?: Ending): Promise<Made> {
     const plan = { key: `voice-${scene.n}`, label, partner: 'AssemblyAI' as const };
     const step = ended ? await this.log.turn(ended, plan) : await this.log.begin(plan);
-    const narrator = narratorOf(this.job.kind, this.header!.cast.map((r) => r.voice));
-    const lines = linesOf(scene, this.header!, narrator);
-    let lost = 0;
-    const spoken = await Promise.all(
-      lines.map(({ beat, text, voice }) =>
-        this.voices(async () => {
-          try {
-            const clip = await this.crew.speak(text, voice, this.neededBy(scene.n));
-            if (!clip) return null;
-            const file = await this.ctx.storage.store(new Blob([clip.mp3], { type: 'audio/mpeg' }));
-            return { beat, file, seconds: clip.seconds, bytes: clip.mp3.byteLength };
-          } catch (error) {
-            report(error, `speaking a line of scene ${scene.n}`);
-            lost++;
-            return null;
-          }
-        }),
-      ),
-    );
-    const clips = spoken.flatMap((c) => (c ? [{ beat: c.beat, file: c.file, seconds: c.seconds }] : []));
+    const lines = this.linesIn(scene);
+    const spoken = await Promise.all(lines.map((line) => this.say(scene.n, line)));
+    const lost = spoken.filter((c) => c === 'lost').length;
+    const heard = spoken.flatMap((c) => (c && c !== 'lost' ? [c] : []));
     return {
-      scene, clips, skip: false, bytes: spoken.reduce((sum, c) => sum + (c?.bytes ?? 0), 0),
+      scene, clips: heard.map(({ bytes: _, ...clip }) => clip), skip: false, bytes: heard.reduce((sum, c) => sum + c.bytes, 0),
       ended: [{ step, micros: 0, ...(lost > 0 && { note: `${lost} of ${lines.length} lines without a voice` }) }],
     };
+  }
+
+  private linesIn = (scene: Scene) => linesOf(scene, this.header!, narratorOf(this.job.kind, this.header!.cast.map((r) => r.voice)));
+
+  /** What the checker leaves as it is does not have to be said twice. */
+  private readonly said = new Map<string, Promise<(Made['clips'][number] & { bytes: number }) | 'lost' | null>>();
+  private say(n: number, { beat, text, voice }: ReturnType<typeof linesOf>[number]) {
+    const line = `${n} ${beat} ${voice} ${text}`;
+    const clip = this.said.get(line) ?? this.voices(async () => {
+      try {
+        const spoken = await this.crew.speak(text, voice, this.neededBy(n));
+        if (!spoken) return null;
+        const file = await this.ctx.storage.store(new Blob([spoken.mp3], { type: 'audio/mpeg' }));
+        return { beat, file, seconds: spoken.seconds, bytes: spoken.mp3.byteLength };
+      } catch (error) {
+        report(error, `speaking a line of scene ${n}`);
+        return 'lost';
+      }
+    });
+    this.said.set(line, clip);
+    return clip;
   }
 
   private neededBy(n: number): number {

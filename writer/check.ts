@@ -34,7 +34,7 @@ You get the answer sheet with the quotes it stands on, the cast, the scenes befo
 7. Nothing that is dangerous to copy, no brand, no real person.
 8. What the program found. That has to be repaired in any case.
 
-If all of it is right, answer with the one word FINE.
+If all of it is right, answer with the one word FINE. Most scenes are. If yours would only say the same in other words, it was FINE.
 
 If something is wrong, write the whole scene anew, from "SCENE:" on, moves included, and nothing else: no explanation, no comment. Change as little as possible. You are not here to polish: jokes, capitals, hesitations and rhythm stay as they are, plain words stay plain. A sentence does not get better by being more exact than the child needs, only by not being wrong. When a claim cannot be saved, let the figure say something else in its own manner. Do not turn the scene into a lecture.
 
@@ -81,7 +81,7 @@ export function checkAsk(scene: Scene, before: Scene[], header: Header, sheet: S
   const written = before.filter((s) => !AUTOMATIC.includes(s.piece));
   return {
     name: 'check',
-    ...(isLight(scene, found) ? ({ model: 'claude-haiku-5-5', effort: 'medium' } as const) : ({ model: 'claude-sonnet-5-6', effort: HEAVY.includes(scene.piece) ? 'medium' : 'low' } as const)),
+    ...(isLight(scene, found) ? ({ model: 'claude-haiku-5-5', effort: 'low' } as const) : ({ model: 'claude-sonnet-5-6', effort: HEAVY.includes(scene.piece) ? 'medium' : 'low' } as const)),
     maxTokens: 8000,
     system: SYSTEM,
     often: true,
@@ -91,7 +91,9 @@ export function checkAsk(scene: Scene, before: Scene[], header: Header, sheet: S
     ],
     read: (answer) => {
       const start = answer.search(/^[\s*`#]*SCENE\s*:/m);
-      if (start >= 0) return { fine: false, text: oneScene(answer.slice(start)) };
+      const anew = start < 0 ? null : oneScene(answer.slice(start));
+      if (anew === writeScene(scene)) return { fine: true };
+      if (anew) return { fine: false, text: anew };
       if (/\bFINE\b/.test(answer)) return { fine: true };
       throw new WriterError('check', 'neither FINE nor a scene');
     },

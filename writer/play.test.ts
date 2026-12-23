@@ -103,7 +103,8 @@ describe('checkAsk', () => {
     const { read } = ask('meet');
     expect(read('FINE')).toEqual({ fine: true });
     expect(read(' **FINE.** ')).toEqual({ fine: true });
-    const scene = writeScene(scenes[at('meet')]!);
+    expect(read(writeScene(scenes[at('meet')]!))).toEqual({ fine: true });
+    const scene = `${writeScene(scenes[at('meet')]!)}\nmama (angry): No!`;
     expect(read(scene)).toEqual({ fine: false, text: scene });
     expect(read(`The order is wrong.\n\n\`\`\`\n${scene}\n\`\`\`\nI changed line two.`)).toEqual({ fine: false, text: scene });
     expect(read(`${scene}\n\nSCENE: button\nmama (angry): No!`)).toEqual({ fine: false, text: scene });
