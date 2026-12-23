@@ -180,7 +180,7 @@ export class Acts {
     }
     const { x, y, z, width, height, scale } = p.shape, many = this.doing.some((d) => d.verb === 'fx' && d.args[0] === id && d.args[1] === 'multiply');
     const reach = many ? 1.9 : 0.25;
-    return { x, z, half: (width / 2) * scale + reach, feet: Math.max(0, y - 0.2), top: y + height * scale + (many ? 1 : 0.2), faceX: x, faceY: y + (height * scale) / 2, faceR: height * scale * 0.3 };
+    return { x, z, half: (width / 2) * scale + reach, feet: Math.max(0, y - 0.2), top: y + height * scale + (many ? 1 : this.smokes(id) ? 0.85 : 0.2), faceX: x, faceY: y + (height * scale) / 2, faceR: height * scale * 0.3 };
   }
 
   // ------------------------------------------------------------ every picture

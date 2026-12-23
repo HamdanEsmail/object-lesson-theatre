@@ -128,7 +128,9 @@ export class Puppet {
     this.mask = { ...mask, mesh: faceMesh, root: face };
     this.group.add(faceMesh);
 
-    for (const place of fit(wears, a, legs / h)) {
+    // a hat sits on the candle, not on its flame: that may go out
+    const dressed = this.flame ? { ...a, crown: { ...a.crown, y: Math.min(a.crown.y, this.flame.y / h) } } : a;
+    for (const place of fit(wears, dressed, legs / h)) {
       const { map, ratio, sheer } = clothOf(place.garment);
       const w = place.w * h, tall = place.h ? place.h * h : w * ratio;
       this.hat = Math.max(this.hat, place.y * h + tall / 2 - h);
@@ -143,6 +145,7 @@ export class Puppet {
       this.cloth.push(piece);
       this.group.add(mesh);
     }
+    if (this.hat > 0) this.flame = null; // nobody sees it under the hat: when it matters, one of paper burns on top
 
     const limb = sleeveOf(wears) ?? css(light(colour) > 0.62 ? scaled(vivid(colour, 1.7), 0.62) : scaled(vivid(colour, 1.4), 0.7));
     this.limbs = new Limbs(this.build, {
