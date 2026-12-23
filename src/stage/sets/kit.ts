@@ -40,6 +40,8 @@ export interface StageSet {
 export interface SetStuff {
   table: TablePhoto;
   dress: SetDress;
+  /** A film without loud colours. */
+  gentle?: boolean;
 }
 
 export const WALL_Z = -3.6;

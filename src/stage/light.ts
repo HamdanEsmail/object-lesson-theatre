@@ -47,7 +47,7 @@ export const LIGHTS = {
     ambient: lamp(0xaebcec, 1.05), key: lamp(0xfff0dc, 1.45), keyAt: [-6, 7, 8], left: lamp(0xff3f86, 1.3), leftAt: [-4.6, 4.4, -2], right: lamp(0xffb45a, 1.1), rightAt: [1, 4, -1.6],
     rimLeft: lamp(0xff4f9a, 1), rimRight: lamp(0x3fd0e8, 0.85), lift: 0.42, vignette: 0.42,
   }),
-  gentle: newLight({ ambient: lamp(0xffe8d8, 1.25), key: lamp(0xfff0dc, 1.6), left: lamp(0xffc89a, 0.6), vignette: 0.3 }),
+  gentle: newLight({ ambient: lamp(0xffe0cc, 1.1), key: lamp(0xffe6c8, 1.45), left: lamp(0xffb87a, 0.9), vignette: 0.4 }),
   photo: newLight({ ambient: lamp(0xffffff, 3.14), key: lamp(0xffffff, 0), vignette: 0 }),
   burst: newLight({ ambient: lamp(0xffe2ea, 1.3), key: lamp(0xfff4e2, 2.5), keyAt: [-4, 7, 10], vignette: 0.25 }),
 } satisfies Record<string, Light>;

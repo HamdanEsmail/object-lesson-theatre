@@ -29,13 +29,15 @@ export function fitFont(g: Ink, text: string, face: string, size: number, width:
   return s;
 }
 
-const PALETTES: Record<FilmKind, { fills: [string, string][]; rim: string; edge: string }> = {
+type Mood = FilmKind | 'gentle';
+const PALETTES: Record<Mood, { fills: [string, string][]; rim: string; edge: string }> = {
   soap: { fills: [['#e9ff8a', '#7bc423'], ['#ffc2dc', '#ff3f86']], rim: '#5a0a2c', edge: '#fffdf6' },
   detective: { fills: [['#fff3b0', '#ffc21f'], ['#ffe0ee', '#ff5f9c']], rim: '#0c1330', edge: '#fffdf6' },
+  gentle: { fills: [['#fffaf0', '#f3e2c8'], ['#e8f1f8', '#b4cfe2']], rim: '#33475c', edge: '#33475c' },
 };
 
 /** The title of the film in one or two leaning lines. Every line is a picture of its own, so that they can come one by one. */
-export function titleLines(title: string, kind: FilmKind): HTMLCanvasElement[] {
+export function titleLines(title: string, kind: Mood): HTMLCanvasElement[] {
   const words = title.split(/\s+/);
   const cut = words.length < 2 ? 1 : words.reduce((best, _, i) => {
     const uneven = (k: number) => Math.abs(words.slice(0, k).join(' ').length - words.slice(k).join(' ').length - 1);
@@ -45,7 +47,7 @@ export function titleLines(title: string, kind: FilmKind): HTMLCanvasElement[] {
   return parts.map((text, i) => bigWords(text, kind, i));
 }
 /** Fat leaning letters like those of the title, in one line. */
-export function bigWords(text: string, kind: FilmKind, i = 0): HTMLCanvasElement {
+export function bigWords(text: string, kind: Mood, i = 0): HTMLCanvasElement {
   const { fills, rim, edge } = PALETTES[kind];
   const c = canvas(1400, 380);
   const g = inkOf(c);

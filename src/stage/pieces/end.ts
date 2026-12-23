@@ -6,12 +6,14 @@ import { type Place, lineUp, subjectOf } from '../performance';
 import { both } from '../puppet/pose';
 import { crate } from '../sets/kit';
 import type { Piece } from './api';
+import { quietEnd } from './quiet';
 import { present, talk } from './talk';
 
 /** Somebody says the last word; everybody comes to the front and bows under the last words; confetti; the curtain falls, or the blinds close. */
 export const end: Piece = {
   gaps: { head: 0.8, tail: 6.2 },
   make(ctx) {
+    if (ctx.film.gentle) return quietEnd(ctx);
     const { film, length } = ctx, { world } = film, narrow = world.aspect < 1;
     const speaking = present(ctx), bow = length - 5.6;
     const cast = film.header.cast.map((r) => r.id).filter((id) => film.actor(id)).slice(0, narrow ? 4 : 6);
@@ -27,10 +29,10 @@ export const end: Piece = {
       const front = row.filter((_, i) => i % 2 === 0), back = row.filter((_, i) => i % 2);
       for (const [ids, z, y] of [[front, 0.3, 0], [back, -1.2, 2.1]] as const) lineUp(film, ids, 1.5).forEach((p, i) => (places[row.indexOf(ids[i]!)] = { x: p.x, z, y }));
     }
-    const last = new HudCard(world, bigWords(film.kind === 'soap' || film.gentle ? 'The End' : 'Case closed', film.kind, 1), 590), lands = bow + 0.75;
+    const last = new HudCard(world, bigWords(film.kind === 'soap' ? 'The End' : 'Case closed', film.kind, 1), 590), lands = bow + 0.75;
     return talk(ctx, {
-      cast: row, places: () => places, light: 'gold', tune: film.gentle ? 'gentle' : 'finale',
-      cues: [{ t: bow, noise: film.gentle ? 'aww' : 'applause' }, { t: bow, noise: 'tada' }, { t: lands + 0.14, noise: 'stamp' }, { t: length - 1.5, noise: 'curtain' }],
+      cast: row, places: () => places, light: 'gold', tune: 'finale',
+      cues: [{ t: bow, noise: 'applause' }, { t: bow, noise: 'tada' }, { t: lands + 0.14, noise: 'stamp' }, { t: length - 1.5, noise: 'curtain' }],
       cut: (shots) => [...shots.filter((s) => s.a < bow - 1.4).map((s) => ({ ...s, b: Math.min(s.b, bow - 0.3) })), { a: bow - 0.3, b: length, size: 'full', who: row, yaw: 0, via: 'cut' }],
       dress(u, { show }) {
         if (bench) {
@@ -51,7 +53,7 @@ export const end: Piece = {
           pose.mask.mouth = Math.max(pose.mask.mouth, u > bow ? 0.25 : 0);
           both(pose, build, 'out', 'open', ramp(u, bow, 0.3) * (1 - down * 0.8), 0.3, 0.1);
         });
-        if (u > bow && !film.gentle) {
+        if (u > bow) {
           film.confetti.mesh.visible = true;
           film.confetti.draw(u - bow + 1.2, 0, 8.4);
         }

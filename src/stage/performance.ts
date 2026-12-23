@@ -18,6 +18,7 @@ const REACTIONS: Partial<Record<Mood, Mood>> = {
   angry: 'scared', shocked: 'shocked', crying: 'sad', loving: 'loving', scared: 'puzzled', sly: 'puzzled', smug: 'grumpy', stern: 'scared',
   happy: 'happy', hurt: 'sad', sad: 'sad', proud: 'calm',
 };
+const SORROWS = new Set<Mood>(['sad', 'crying', 'hurt', 'scared']);
 const INSIGHTS: Mood[] = ['shocked', 'proud', 'happy', 'smug'];
 interface Mark { t: number; mood: Mood; strength: number }
 /** A place on stage; `y` for those who stand on something. */
@@ -81,7 +82,12 @@ export class Performance {
       const reaction = REACTIONS[beat.mood];
       const direct = beat.to === id || (!beat.to && this.ctx.beats.length < 9);
       const soon = own.some(({ timed }) => timed.a > a && timed.a - a < 1.4);
-      if (reaction && direct && !soon && !this.ctx.film.gentle) marks.push({ t: a + (b - a) * 0.45, mood: reaction, strength: beat.to === id ? 0.85 : 0.55 });
+      if (this.ctx.film.gentle) {
+        // who listens is sad with them, and otherwise simply there
+        if (!soon) marks.push({ t: a + (b - a) * 0.3, mood: SORROWS.has(beat.mood) ? 'sad' : 'calm', strength: 0.6 });
+        continue;
+      }
+      if (reaction && direct && !soon) marks.push({ t: a + (b - a) * 0.45, mood: reaction, strength: beat.to === id ? 0.85 : 0.55 });
     }
     return marks.toSorted((x, y) => x.t - y.t);
   }

@@ -7,6 +7,7 @@ import { ease, hash, pulse, ramp } from '../math';
 import { Performance, lineUp, subjectOf } from '../performance';
 import { poseOf } from '../character';
 import type { Piece } from './api';
+import { seated } from './quiet';
 
 /** The curtain opens on the whole cast; the title lands on it word by word. */
 export const title: Piece = {
@@ -15,14 +16,14 @@ export const title: Piece = {
     const { film, length } = ctx, { world, header, kind } = film;
     const narrow = world.aspect < 1;
     const ids = header.cast.map((r) => r.id).slice(0, narrow ? 3 : 5);
-    const show = new Performance(ctx, ids, lineUp(film, ids, 0.3), (id) => poseOf(film, id));
-    const words = titleLines(header.title, kind).map((c, i) => new HudCard(world, c, 720 + i));
+    const show = new Performance(ctx, ids, film.gentle ? seated(ctx, ids) : lineUp(film, ids, 0.3), (id) => poseOf(film, id));
+    const words = titleLines(header.title, film.gentle ? 'gentle' : kind).map((c, i) => new HudCard(world, c, 720 + i));
     const line = new HudCard(world, ribbon(header.tagline, kind, narrow), 730);
     const lit = LIGHTS[film.gentle ? 'gentle' : kind === 'soap' ? 'warm' : 'office'];
     const land = words.map((_, i) => 0.95 + i * 0.42);
     const cues: Cue[] = [
       { t: 0, tune: film.gentle ? 'gentle' : kind === 'soap' ? 'soap-theme' : 'noir-theme' }, { t: 0.1, noise: 'curtain' },
-      ...land.map((t): Cue => ({ t: t + 0.12, noise: 'stamp' })), { t: land.at(-1)! + 0.5, noise: 'tada' },
+      ...(film.gentle ? [] : [...land.map((t): Cue => ({ t: t + 0.12, noise: 'stamp' })), { t: land.at(-1)! + 0.5, noise: 'tada' as const }]),
     ];
     return {
       cues,
@@ -31,8 +32,8 @@ export const title: Piece = {
         show.attention = null;
         show.pose(u);
         let shake = 0;
-        for (const t of land) shake += 0.12 * pulse(u, t + 0.12, 0.3);
-        show.parts.forEach(({ puppet: { pose } }, i) => {
+        if (!film.gentle) for (const t of land) shake += 0.12 * pulse(u, t + 0.12, 0.3);
+        if (!film.gentle) show.parts.forEach(({ puppet: { pose } }, i) => {
           // the title lands and everybody jumps
           for (const t of land) pose.y += 0.3 * pulse(u, t + 0.14 + i * 0.03, 0.34);
           pose.ry += 0.1 * Math.sin(u * 1.4 + i);
@@ -47,11 +48,11 @@ export const title: Piece = {
         const lift = narrow ? 0 : 0.095 * (near.p[2] - near.l[2]);
         const cam: Cam = { ...near, p: [near.p[0], near.p[1] + lift, near.p[2]], l: [near.l[0], near.l[1] + lift, near.l[2]] };
         words.forEach((card, i) => {
-          const k = ramp(u, land[i]!, 0.16, ease.in);
+          const k = film.gentle ? ramp(u, land[i]!, 1.1, ease.soft) : ramp(u, land[i]!, 0.16, ease.in);
           const y = narrow ? 0.2 + i * 0.105 : 0.185 + i * 0.155;
           card.set({
             x: 0.5 + (i ? 0.02 : -0.02), y, w: narrow ? 0.88 : 0.62, tall: narrow ? 0.12 : 0.19, alpha: k,
-            k: (3 - 2 * k) * (1 + 0.1 * pulse(u, land[i]! + 0.16, 0.24)) * (1 + 0.012 * Math.sin(u * 2 + i)), rz: 0.045,
+            k: film.gentle ? 0.86 : (3 - 2 * k) * (1 + 0.1 * pulse(u, land[i]! + 0.16, 0.24)) * (1 + 0.012 * Math.sin(u * 2 + i)), rz: film.gentle ? 0 : 0.045,
           });
         });
         const under = land.at(-1)! + 0.45;

@@ -9,14 +9,14 @@ import { candles } from './furniture';
 import { type SetStuff, type StageSet, WALL_Z, at, boltPicture, dot, flat, floor, glowPicture, heart, pattern, sky, wall, wood } from './kit';
 
 /** The drawing room of every soap opera: too much gold, a moon, and an ancestor who disapproves. */
-export function villa({ table, dress }: SetStuff): StageSet {
+export function villa({ table, dress, gentle }: SetStuff): StageSet {
   const group = new THREE.Group();
   group.add(
     floor(wood(table, { from: 0.5, to: 1, w: 1600, h: 700, dark: 0.06 }), 26, 11, 1.4),
     wall(wood(table, { from: 0, to: 0.5, w: 2000, h: 300, dark: 0.3 }), 26, 2.6, 1.3, WALL_Z),
     wall(wallpaper(), 26, 9.4, 7.1, WALL_Z + 0.02, 0.5),
   );
-  const rug = flat(rugPicture(), 11.5, { h: 4.6, shadow: false });
+  const rug = flat(rugPicture(gentle ? QUIET_RUG : RUG), 11.5, { h: 4.6, shadow: false });
   rug.rotation.x = -Math.PI / 2;
   group.add(at(rug, 0, 0.012, 0.1));
 
@@ -114,8 +114,9 @@ const wallpaper = () => painted(2048, 740, (g) => {
   }
 });
 
-const rugPicture = () => painted(1400, 760, (g) => {
-  ['#fffdf6', '#6f1240', '#f6dfe6', '#a01c4a', '#f8e9ea', '#c93a66', '#fbf0ee', '#a01c4a', '#f6dfe6', '#e9b53a'].forEach((colour, i) => {
+const RUG = ['#fffdf6', '#6f1240', '#f6dfe6', '#a01c4a', '#f8e9ea', '#c93a66', '#fbf0ee', '#a01c4a', '#f6dfe6', '#e9b53a'], QUIET_RUG = ['#d9c6ae', '#3f5a68', '#4a6877'];
+const rugPicture = (rings: readonly string[]) => painted(1400, 760, (g) => {
+  rings.forEach((colour, i) => {
     g.fillStyle = colour;
     oval(g, 700, 380, 690 - i * 66, 370 - i * 36);
     g.fill();

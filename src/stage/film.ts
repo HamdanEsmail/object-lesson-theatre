@@ -75,7 +75,7 @@ export function* producing(world: World, table: TablePhoto, o: FilmOptions): Ste
   view.hide();
   for (const n of view.naps) n.puppet.group.visible = false;
   yield;
-  const stuff = { table, dress: header.set };
+  const stuff = { table, dress: o.gentle ? { ...header.set, time: 'evening' as const } : header.set, gentle: o.gentle };
   const sets = new Map<SetId, StageSet>();
   const makers: [SetId, () => StageSet][] = kind === 'soap' ? [['gala', () => gala(stuff)], ['villa', () => villa(stuff)]] : [['lineup', () => lineup(stuff)], ['office', () => office(stuff)]];
   for (const [id, make] of [['tunnel', () => tunnel(stuff, kind)] as const, ...makers]) {

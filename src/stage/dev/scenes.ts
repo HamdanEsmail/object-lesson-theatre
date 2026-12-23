@@ -20,7 +20,7 @@ export function modelPlay(name: string, table?: TablePhoto, cast?: string) {
 interface Options { words?: string | undefined; aspect?: string | undefined; w?: string | undefined; columns?: string | undefined; table?: string | undefined; cast?: string | undefined; calm?: string | undefined; as?: string | undefined; gentle?: string | undefined; big?: string | undefined }
 
 /**
- * Stills of a scene: `bath meet 1,2.5,4`. Without seconds six pictures spread over the scene; `bath all` shows every
+ * Stills of a scene. A play without a vote is a gentle one: `bath meet 1,2.5,4`. Without seconds six pictures spread over the scene; `bath all` shows every
  * scene in a row of its own.
  */
 export async function sceneSheet(play: string, o: Options): Promise<HTMLCanvasElement> {
@@ -30,7 +30,7 @@ export async function sceneSheet(play: string, o: Options): Promise<HTMLCanvasEl
   const aspect = Number(o.aspect ?? 1.78), w = Number(o.w ?? (aspect < 1 ? 300 : 520));
   const world = new World(canvas(8, 8), { keep: true, shadows: 1024 });
   world.resize(w, Math.round(w / aspect), 1);
-  const film: Production = produce(world, table, { kind, header, seed: 3, gentle: o.gentle === 'yes', calm: o.calm === 'yes' });
+  const film: Production = produce(world, table, { kind, header, seed: 3, gentle: o.gentle ? o.gentle === 'yes' : !scenes.some((s) => s.piece === 'guess'), calm: o.calm === 'yes' });
   const chosen = (which === 'all' ? scenes : scenes.filter((s) => s.piece === which || String(s.n) === which)).map((s): ReadyScene => {
     if (!o.as) return s;
     // the same words, played as another piece
