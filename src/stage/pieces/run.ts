@@ -24,6 +24,7 @@ export const run: Piece = {
     return talk(ctx, {
       cast: [a, b].filter(Boolean), light: love ? 'gold' : 'cold', tune: film.gentle ? 'gentle' : love ? 'soap-love' : 'noir-tension',
       places: () => [{ x: -near, z: 0 }, { x: near, z: 0 }],
+      cut: (shots) => shots.map((s) => ({ ...s, who: [a, b].filter(Boolean) })), // this piece has a camera of its own
       cues: [{ t: meetAt - (insert ? TOUCH - 0.8 : 0), noise: love ? 'sparkle' : 'slap' }, { t: meetAt, noise: love ? 'sting-love' : 'thud' }],
       dress(u, { show, acts }) {
         insert?.(u - near2);
@@ -31,7 +32,7 @@ export const run: Piece = {
         show.parts.forEach(({ puppet: { pose, build } }, i) => {
           const s = i ? 1 : -1;
           // lovers come from both sides; in a chase `a` flees to the left, and `b` catches up
-          pose.x += love ? s * (film.world.aspect < 1 ? 2.4 : 5.2) * (1 - k) : (i ? 4.2 : 2.6 + 0.4 * Math.sin(u * 2)) * (1 - k);
+          pose.x += love ? s * (film.world.aspect < 1 ? 2.4 : 4) * (1 - k) : (i ? 4.2 : 2.6 + 0.4 * Math.sin(u * 2)) * (1 - k);
           pose.ry = love ? -s * 0.5 : -0.4;
           if (before) {
             pose.step = u * 5.5;
@@ -63,7 +64,7 @@ export const run: Piece = {
         // both have to be seen running: the picture follows the gap between them
         if (u > meetAt) return cam;
         const single = alone.find((x) => u >= x.a - 0.15 && u < x.b + 0.18), own = single && isLine(single.beat) ? show.part(single.beat.who) : null;
-        if (own) return frame([subjectOf(own.puppet)], { size: 'medium', aspect: film.world.aspect, yaw: 0.1, lead: film.world.aspect < 1 ? 0 : Math.sign(own.x) * 0.5 });
+        if (own) return frame([subjectOf(own.puppet)], { size: 'medium', aspect: film.world.aspect, yaw: 0.1, lead: film.world.aspect < 1 ? 0 : Math.sign(own.x) * -0.4 });
         const subjects = show.parts.map((p) => subjectOf(p.puppet)), cap = film.world.aspect < 1 ? 2.6 : 5;
         if (love) for (const s of subjects) s.x = clamp(s.x, -cap, cap);
         return frame(subjects, { size: 'full', aspect: film.world.aspect, yaw: 0.12 * Math.sin(u * 0.6) });

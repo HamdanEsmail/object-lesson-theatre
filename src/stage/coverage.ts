@@ -27,6 +27,8 @@ export interface Coverage {
   narrow?: boolean;
   /** Who moves in a move of the script, for its shot. Nobody: the whole stage. */
   subjects?: (beat: TimedBeat) => string[];
+  /** Whom a line is about, when they are on stage. */
+  about?: (beat: TimedBeat) => string | null;
 }
 
 export const SHORTEST = 1.1;
@@ -79,24 +81,29 @@ export function cover(beats: readonly TimedBeat[], length: number, o: Coverage):
       if (b - a > 2.6 && o.cast.length > 1 && !crowded) add(a + (b - a) * 0.52, 'close', [o.cast[told++ % o.cast.length]!], 'glide');
       continue;
     }
-    const partner = beat.to && o.cast.includes(beat.to) ? [beat.to] : [];
+    const partner = beat.to && o.cast.includes(beat.to) ? [beat.to] : [], about = o.about?.(timed);
     const first = spoken++ === 0;
+    let size: ShotSize = 'close';
     if (o.tighten) {
       const step = spoken / Math.max(2, lines.length);
-      const size: ShotSize = step < 0.34 ? 'medium' : step < 0.9 ? 'close' : 'tight';
+      size = step < 0.34 ? 'medium' : step < 0.9 ? 'close' : 'tight';
       add(a - 0.12, size, first && partner.length && !o.narrow ? [beat.who, ...partner] : [beat.who]);
+    } else if (about && !partner.includes(about)) {
+      size = 'medium';
+      add(a - 0.12, size, [beat.who, about]);
     } else if (first && partner.length && b - a > 2.4 && !o.narrow) {
       add(a - 0.12, 'medium', [beat.who, ...partner]);
       add(a + (b - a) * 0.5, 'close', [beat.who], 'glide');
     } else {
       // Seen from the waist up there is room for the one who listens; closer, a face has the picture to itself.
       const near = hash(o.seed + a) > 0.4;
-      add(a - 0.12, near ? 'close' : 'medium', near || o.narrow ? [beat.who] : [beat.who, ...partner]);
+      size = near ? 'close' : 'medium';
+      add(a - 0.12, size, near || o.narrow ? [beat.who] : [beat.who, ...partner]);
     }
     if (b - a > LONG && !o.tighten) {
       // a look at the one who has to listen, then back
       if (partner.length) add(a + (b - a) * 0.52, 'close', partner);
-      add(a + (b - a) * 0.52 + (partner.length ? 1.25 : 0), 'close', [beat.who]);
+      add(a + (b - a) * 0.52 + (partner.length ? 1.25 : 0), partner.length || size !== 'close' ? 'close' : 'medium', [beat.who]);
     }
   }
   const last = beats.at(-1);

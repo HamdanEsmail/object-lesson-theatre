@@ -25,3 +25,11 @@ describe.each([['bath', bathScript], ['onion', onionScript]])('the coverage of %
     }
   }
 });
+
+it('shows two at a time on a phone held upright, and everybody once', () => {
+  const { script } = readScript(onionScript), scene = script.scenes.find((s) => s.piece === 'meet')!;
+  const { beats, length } = timeBeats({ ...scene, clips: [], drawn: [], pins: [] }, { head: 0.6, tail: 0.6 });
+  const shots = cover(beats, length, { seed: 3, cast: ['enzo', 'sulfina', 'mama'], narrow: true });
+  for (const s of shots) expect(s.who.length).toBeLessThanOrEqual(2);
+  expect(new Set(shots.flatMap((s) => s.who)).size).toBe(3);
+});

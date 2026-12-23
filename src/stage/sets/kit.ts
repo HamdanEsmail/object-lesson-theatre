@@ -83,8 +83,12 @@ export function floor(picture: HTMLCanvasElement, w: number, d: number, z: numbe
   m.receiveShadow = true;
   return m;
 }
+/** On both sides it goes on as in a mirror, so that no camera ever looks past its end. */
 export function wall(picture: HTMLCanvasElement, w: number, h: number, y: number, z: number): THREE.Mesh {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: textureOf(picture) }));
+  const map = textureOf(picture), geometry = new THREE.PlaneGeometry(w * 2, h), uv = geometry.attributes.uv!;
+  map.wrapS = THREE.MirroredRepeatWrapping;
+  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 2 - 0.5);
+  const m = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ map }));
   m.position.set(0, y, z);
   m.receiveShadow = true;
   return m;

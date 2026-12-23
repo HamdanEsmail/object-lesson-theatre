@@ -6,6 +6,7 @@ import type { Cam, Cue } from '../api';
 import { type Subject, between, frame, shaken } from '../camera';
 import { type Shot, cover, shotAt } from '../coverage';
 import type { LightName } from '../light';
+import { Bubbles, mentionsOf } from '../mentions';
 import { TAU, clamp, ease } from '../math';
 import { Performance, type Place, lineUp, subjectOf } from '../performance';
 import type { SetState } from '../sets/kit';
@@ -98,9 +99,13 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
     }
   };
 
+  // Whoever is named is seen: in the picture and pointed at when they are on stage, in a bubble when they are not.
+  const named = mentionsOf(beats, film.header), about = named.filter((m) => ids.includes(m.id));
+  for (const m of about) if (ids.includes(m.who) && !show.about.has(m.index)) show.about.set(m.index, m.id);
   const narrow = world.aspect < 1;
   shots = cover(beats, length, {
     seed: ctx.seed, cast: ids, tighten: o.tighten ?? false, narrow, subjects: (t) => acts.subjects(t),
+    about: (t) => show.about.get(t.index) ?? null,
   });
   shots = o.cut?.(shots, stage) ?? shots;
   // The camera must not follow every twitch: a shot is measured twice and then keeps its place.
@@ -137,14 +142,25 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
     return { ...cam, p: [cam.p[0], cam.p[1] + lift, cam.p[2] + far * 0.12], l: [cam.l[0], cam.l[1] + lift, cam.l[2]] };
   };
 
+  const bubbles = new Bubbles(world, named.filter((m) => {
+    if (ids.includes(m.id) || o.board) return false;
+    play(m.a + 0.3);
+    return !acts.subject(m.id) && !acts.pinned(m.a + 0.3);
+  }), (id) => film.picture(id));
+  bubbles.settle(shots, (i) => look(i, shots[i]!.a), (u) => {
+    play(u);
+    return show.parts.filter((p) => !p.puppet.pose.hidden).map((p) => ({ who: p.id, s: subjectOf(p.puppet) }));
+  });
+
   const tune: Cue[] = o.tune !== undefined ? [{ t: 0, tune: o.tune }] : [];
   return {
-    cues: [...tune, ...acts.cues, ...(o.cues ?? [])],
+    cues: [...tune, ...acts.cues, ...bubbles.cues, ...(o.cues ?? [])],
     draw(u) {
       play(u);
       const { mood } = acts;
       film.set(set).draw(u + (ctx.seed % 7) * 3, { storm: mood.storm, ...o.scenery?.(u, stage) });
       show.draw(u);
+      bubbles.draw(u);
       const i = shotAt(shots, u), shot = shots[i] as Shot;
       let cam = look(i, u);
       if (shot.via === 'glide' && i > 0 && u - shot.a < 0.6) cam = between(look(i - 1, shot.a), cam, ease.out(clamp((u - shot.a) / 0.6)));

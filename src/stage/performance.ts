@@ -36,6 +36,9 @@ export class Performance {
   /** Overrules where somebody looks: a point in the world. */
   attention: { x: number; y: number; k: number } | null = null;
 
+  /** Whom a line is about, by the number of its beat: whoever says it points there. */
+  readonly about = new Map<number, string>();
+
   /** `pose`: everybody keeps one mood for the whole scene, as on a poster. */
   constructor(private readonly ctx: PieceContext, ids: readonly string[], places: readonly Place[], pose?: (id: string) => Mood) {
     this.parts = ids.flatMap((id, i) => {
@@ -118,7 +121,9 @@ export class Performance {
     const to = target ? Math.sign(target.x - p.x) : 0;
     if (own) {
       const q = u - own.timed.a, long = own.timed.b - own.timed.a;
+      const about = this.byId.get(this.about.get(own.timed.index) ?? '');
       if (own.line.gesture) gesticulate(own.line.gesture, pose, build, q, long, to);
+      else if (about) gesticulate('point', pose, build, q, long, Math.sign(about.x - p.x));
       const loud = q >= 0 && q <= long ? this.ctx.loudness(own.timed.index, u) : 0;
       speak(pose.mask, loud);
       pose.squash -= 0.035 * loud;

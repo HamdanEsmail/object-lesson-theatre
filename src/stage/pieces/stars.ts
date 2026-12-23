@@ -1,6 +1,7 @@
 import type { Line } from '@shared/types';
 import type { Cam, Cue } from '../api';
 import { starText } from '../cards';
+import { parse } from '../colour';
 import { averageOf } from '../cut';
 import { frame } from '../camera';
 import { HudCard } from '../hud';
@@ -11,6 +12,9 @@ import { Performance, subjectOf } from '../performance';
 import { burst } from '../sets/burst';
 import { poseOf } from '../character';
 import type { Piece } from './api';
+
+/** Things on a table are mostly brown and white, so the light behind them brings the colour. */
+const VELVETS = ['#e02a5f', '#0f9aa8', '#7a35c8', '#f0a01c', '#2f7fd8', '#d8431f'];
 
 /**
  * One card for each star: they jump into the light, take a pose, and the narrator says who they are. In a detective case
@@ -27,7 +31,7 @@ export const stars: Piece = {
       const actor = film.actor(role.id), beat = beats[i]!;
       if (!actor) return [];
       const thing = things.get(role.body);
-      const set = police ? null : burst(averageOf(actor.material.map!.image as HTMLCanvasElement, 0.5, 0.5, 0.2));
+      const set = police ? null : burst(film.gentle ? averageOf(actor.material.map!.image as HTMLCanvasElement, 0.5, 0.5, 0.2) : parse(VELVETS[i % VELVETS.length]!));
       if (set) film.hang(set.group);
       const as = thing ? `The ${thing.name}` : `A paper ${film.header.papers.find((p) => `paper:${p.id}` === role.body)?.label ?? role.body.replace('paper:', '')}`;
       return [{ role, set, beat, words: new HudCard(world, police ? policeFile(i + 1, as, role.name, role.part) : starText(as, role.name, role.part, film.kind)), show: new Performance(ctx, [role.id], [{ x: 0, z: 0 }], (id) => poseOf(film, id)), a: i ? beat.a - 0.5 : 0, line: beat.beat as Line }];

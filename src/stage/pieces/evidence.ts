@@ -36,7 +36,10 @@ export const evidence: Piece = {
         if (freed || !speaking) return [s];
         // then whoever explains it, and the first time also the one to whom the thread runs
         const who = s.who.filter((id) => show.part(id)).slice(0, 1), whom = shots[i - 1]?.who.includes(card) ? acts.concerns(card) : null;
-        return [{ ...s, size: 'medium', who: [...who, card, ...(whom ? [whom] : [])], yaw: s.yaw * 0.4 }];
+        const both: Shot = { ...s, size: 'medium', who: [...who, card], yaw: s.yaw * 0.4 };
+        if (!whom) return [both];
+        const wide: Shot = { ...both, who: [...both.who, whom] }, half = s.a + 2.1;
+        return s.b - half > 1.1 ? [{ ...wide, b: half }, { ...both, a: half, via: 'glide' }] : [wide];
       }),
       dress(u) {
         const { light } = world;
