@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 from conftest import fill
 
-from cutter import cores, crosses, line_of, snip
+from cutter import cores, crosses, cut_off, line_of, snip
 
 
 def iou(a, b):
@@ -93,3 +93,22 @@ def test_cores_can_be_told(monkeypatch):
     assert cores() == 4
     monkeypatch.delenv("CORES")
     assert cores() >= 1
+
+
+def test_cut_off():
+    assert cut_off(np.array([[0, 0], [50, 0], [50, 50], [0, 50]], float), 100, 100) == 0.5
+    assert cut_off(np.array([[10, 10], [50, 10], [50, 50], [10, 50]], float), 100, 100) == 0
+
+
+@pytest.mark.parametrize("shape", [(100, 1600), (1600, 100), (64, 64), (3000, 4000)])
+def test_odd_photos(cutter, photo, shape):
+    p = cv2.resize(cv2.imdecode(np.frombuffer(photo, np.uint8), 1), shape[::-1])
+    r = cutter.cut(cv2.imencode(".jpg", p)[1].tobytes(), [{"id": "t1", "box": [0.3, 0.5, 0.65, 0.78]}, {"id": "t2", "box": [0, 0, 1, 1]}])
+    assert cv2.imdecode(np.frombuffer(r["empty"], np.uint8), 1).shape[:2] == shape
+    for c in r["things"]:
+        assert 24 <= len(c.outline) / 2 <= 240 and 0 <= min(c.outline) and max(c.outline) <= 1 and 0 <= c.quality <= 1
+
+
+def test_a_grey_photo(cutter, photo):
+    p = cv2.imdecode(np.frombuffer(photo, np.uint8), cv2.IMREAD_GRAYSCALE)
+    assert cutter.cut(cv2.imencode(".jpg", p)[1].tobytes(), [{"id": "t1", "box": [0.3, 0.5, 0.65, 0.78]}])["things"][0].quality > 0.5

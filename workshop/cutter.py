@@ -146,6 +146,17 @@ def line_of(mask: np.ndarray) -> np.ndarray | None:
     return p - 0.5  # one pixel of frame, half a pixel to its middle
 
 
+def cut_off(p: np.ndarray, w: int, h: int) -> float:
+    """The share of the line that runs along the border of the photo, where the thing really goes on."""
+    q = np.roll(p, -1, 0)
+    long = np.linalg.norm(q - p, axis=1)
+    on = np.zeros(len(p), bool)
+    for axis, end in ((0, w), (1, h)):
+        on |= (p[:, axis] < 2) & (q[:, axis] < 2)
+        on |= (p[:, axis] > end - 3) & (q[:, axis] > end - 3)
+    return float(long[on].sum() / max(1e-6, long.sum()))
+
+
 # ---------------------------------------------------------------- the cutter
 
 
@@ -259,7 +270,7 @@ class Cutter:
                 while len(line) < 24:
                     line = np.stack([line, (line + np.roll(line, -1, 0)) / 2], 1).reshape(-1, 2)
             else:
-                note = {**notes[i], "whole": whole, "edge": self.edge(lab, m)}
+                note = {**notes[i], "whole": whole, "edge": self.edge(lab, m), "off": cut_off(line, W, H)}
                 quality = self.quality(note)
                 core = cv2.erode(m, disc(3))
                 b, g, r = cv2.mean(small, core if core.any() else m)[:3]
@@ -325,7 +336,7 @@ class Cutter:
             ramp(n["full"], 0.1, 0.5),
         ]
         # One bad sign is enough to spoil a cut, so they are multiplied, softened so that eight small doubts do not add up.
-        return round(float(np.prod(np.maximum(parts, 0.02)) ** 0.6), 3)
+        return round(float(np.prod(np.maximum(parts, 0.02)) ** 0.6) * (1 - 0.8 * n["off"]), 3)
 
     @staticmethod
     def pairs(masks: list[np.ndarray], cuts: list[Cut]) -> None:
