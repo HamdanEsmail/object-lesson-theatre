@@ -2,10 +2,11 @@ import type { ReadyScene } from '@shared/types';
 import { bathScript, bathSheet } from '../../../shared/examples/bath';
 import { onionScript, onionSheet } from '../../../shared/examples/onion';
 import { isMove, readScript } from '../../../shared/script';
-import { canvas } from '../canvas';
+import { canvas, inkOf } from '../canvas';
 import { type Production, produce } from '../film';
 import { loadFonts } from '../fonts';
 import { type Reel, project, stage } from '../reel';
+import { TableTop } from '../tabletop';
 import { World } from '../world';
 import { contactSheet, loadTable } from './sheets';
 
@@ -56,4 +57,30 @@ export async function sceneSheet(play: string, o: Options): Promise<HTMLCanvasEl
     }));
   });
   return contactSheet(cells, times ? Math.min(each, cells.length) : each);
+}
+
+/** The table of the front page: asleep, waking up, looking at a finger, grumbling. */
+export async function tableSheet(o: Options): Promise<HTMLCanvasElement> {
+  const aspect = Number(o.aspect ?? 1.78), w = Number(o.w ?? 640);
+  const world = new World(canvas(8, 8), { keep: true, shadows: 1024 });
+  world.resize(w, Math.round(w / aspect), 1);
+  const table = await loadTable(o.table), top = new TableTop(world, table);
+  top.wake(1);
+  top.lookAt(5, [0.05, 0.1]);
+  top.lookAt(6, 'you');
+  table.things.slice(0, 4).forEach((t, i) => top.act(7, t.id, (['angry', 'crying', 'sly', 'shocked'] as const)[i]!, 3));
+  return contactSheet([0, 1.3, 2, 4, 5.6, 8].map((t) => ({
+    name: `${t} s`,
+    draw() {
+      top.draw(t);
+      const c = canvas(w, Math.round(w / aspect)), g = inkOf(c);
+      g.drawImage(world.canvas, 0, 0);
+      g.fillStyle = '#ffffff';
+      if (t === 8) for (const { id } of table.things) {
+        const [x, y] = top.where(id)!;
+        g.fillText(`${id} ${top.hit(x, y)}`, x * w, y * c.height);
+      }
+      return c;
+    },
+  })), 3);
 }

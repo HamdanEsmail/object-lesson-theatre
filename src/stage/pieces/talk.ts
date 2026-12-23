@@ -80,7 +80,7 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
     if (!alone) return;
     const k = shot.via === 'glide' ? ease.soft(clamp((u - shot.a) / 0.6)) : 1;
     const wide = ASIDE * (world.aspect < 1 ? 0.6 : acts.pinned(shot.a + 0.2) ? 1.8 : 1);
-    for (const p of show.parts) if (p !== alone) p.puppet.pose.x += (Math.sign(p.x - alone.x) || 1) * wide * k;
+    for (const p of show.parts) if (p !== alone) p.puppet.pose.x += (Math.sign(p.x - alone.x) || 1) * (wide + p.puppet.build.width * 0.4) * k;
   };
 
   const narrow = world.aspect < 1;

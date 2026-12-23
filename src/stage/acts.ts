@@ -14,8 +14,11 @@ import { clamp, ease, mix, pulse, ramp } from './math';
 import type { Surface } from './paper-material';
 import type { Performance } from './performance';
 import type { PieceContext } from './pieces/api';
+import { mixFace, moodFace } from './puppet/moods';
 import { both, hold } from './puppet/pose';
 import type { TimedBeat } from './timing';
+
+const stung = moodFace('hurt');
 
 /** What the whole stage does at this moment, apart from the actors. Set back before every picture. */
 export interface Mood {
@@ -220,11 +223,12 @@ export class Acts {
         const s = who!.x > 0 ? 1 : -1;
         pose.bend += 0.25 * Math.sin(p * 9) * sway * (1 - fall);
         pose.rz += s * -1.42 * fall + 0.06 * s * pulse(u, d.a + (d.b - d.a) * 0.76, 0.25);
-        pose.y += (body.width / 2) * 0.9 * fall;
+        pose.y += (body.width / 2) * 0.74 * fall;
         pose.x -= s * (body.height / 2) * fall * -0.9;
         pose.legs = 1;
         pose.mask.open *= 1 - 0.95 * Math.max(sway * 0.6, fall);
         pose.mask.mouth = Math.max(pose.mask.mouth * (1 - fall), 0.18 * fall);
+        pose.mask.browY *= 1 - 0.9 * fall;
         both(pose, body, 'high', 'hang', fall, 0.4, 0.2);
         if (fall < 0.5) hold(pose, body, s > 0 ? 1 : 0, 'brow', 'flat', sway, 1.1 * -s, 0.6);
         mood.shake += 0.14 * pulse(u, d.a + (d.b - d.a) * 0.75, 0.35);
@@ -342,8 +346,10 @@ export class Acts {
     if (!a || !b) return;
     const pa = a.puppet.pose, pb = b.puppet.pose, ba = a.puppet.build, bb = b.puppet.build;
     const side = b.x > a.x ? 1 : -1, near = side > 0 ? 1 : 0;
-    const gap = (ba.width + bb.width) / 2;
+    // whoever stands between them gets out of the way
     const come = ramp(p, 0, 0.35) * fade;
+    for (const c of this.show.parts) if ((c.x - a.x) * (c.x - b.x) < 0) c.puppet.pose.x = mix(c.puppet.pose.x, a.x + side * 0.2, come);
+    const gap = (ba.width + bb.width) / 2;
     pa.x = mix(pa.x, b.x - side * (gap + (d.verb === 'hug' ? -0.35 : 0.1)), come);
     if (d.verb === 'hug') {
       both(pa, ba, 'front', 'open', come, 0.4, 0.4, 0.2);
@@ -354,6 +360,9 @@ export class Acts {
     }
     const hit = u - (d.a + 0.3 * (d.b - d.a) + 0.08);
     const swing = ramp(p, 0.1, 0.18), through = ramp(p, 0.28, 0.12, ease.in);
+    // small ones have to jump to reach a tall face
+    const lift = Math.max(0, bb.face.y + bb.legs - ba.face.y - ba.legs);
+    pa.y += lift * swing * (1 - ramp(p, 0.55, 0.25, ease.in));
     hold(pa, ba, near, 'high', 'open', swing * (1 - through) * fade, 0.3 * side, 0.4);
     hold(pa, ba, near, 'out', d.verb === 'push' ? 'claw' : 'open', through * fade, d.verb === 'push' ? 0 : 0.5 * side, 0.1, side * 0.25);
     pa.bend += side * (0.3 * through - 0.15 * swing) * fade;
@@ -361,7 +370,8 @@ export class Acts {
     const blow = Math.exp(-hit * 2.6) * Math.min(1, hit * 14);
     pb.bend += side * (0.6 * blow + 0.08 * Math.sin(hit * 16) * Math.exp(-hit * 2));
     pb.twist += side * 0.5 * blow;
-    pb.mask.open = Math.max(pb.mask.open, 1.1);
+    mixFace(pb.mask, moodFace(d.verb === 'slap' ? 'hurt' : 'shocked', stung), clamp(hit * 9), pb.mask);
+    pb.mask.open = Math.max(pb.mask.open, 1.1 * blow);
     pb.mask.lookX = side * 0.7 * blow;
     pb.mask.wobble = 1;
     if (d.verb === 'push') pb.x += side * 1.1 * ramp(hit, 0, 0.5, ease.out);

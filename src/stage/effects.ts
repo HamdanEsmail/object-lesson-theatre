@@ -69,13 +69,19 @@ export function affect(effect: Effect, s: Shape, k: number, u: number, bits: Bit
     case 'drip': drips(s, k, u, bits, 6); break;
     case 'crack': f.crack.value = Math.max(f.crack.value, k); break;
     case 'split': f.crack.value = Math.max(f.crack.value, k); f.vanish.value = Math.max(f.vanish.value, 0.15 * k); s.squash += 0.12 * k; break;
-    case 'multiply':
+    case 'multiply': {
+      // it swells, bursts, and is everywhere
+      const gone = Math.max(0, since - 0.55);
+      s.scale *= 1 + 0.3 * Math.min(1, since / 0.55) ** 2;
+      f.vanish.value = Math.max(f.vanish.value, Math.min(1, gone * 12));
+      if (!gone) break;
       for (let i = 0; i < 34; i++) {
-        const angle = Math.PI * (0.08 + 0.84 * hash(i + 3)), v = Math.min(1, since * (0.7 + hash(i) * 0.6));
-        const far = (1.4 + 2.6 * hash(i + 7)) * k, fall = 2.4 * Math.max(0, since - 0.6) ** 2 * (0.4 + hash(i + 11));
-        bits.add('drop', s.x + Math.cos(angle) * far * v * 1.4, Math.max(0.12, s.y + s.height * 0.5 + Math.sin(angle) * far * v - fall), s.z + 0.2 + hash(i + 5) * 0.8, 0.34 * k, (hash(i) - 0.5) * 0.8);
+        const angle = Math.PI * (0.08 + 0.84 * hash(i + 3)), v = 1 - Math.exp(-gone * (2 + hash(i) * 2.4));
+        const far = 1.4 + 2.8 * hash(i + 7), fall = 1.9 * gone ** 2 * (0.4 + hash(i + 11));
+        bits.add('drop', s.x + Math.cos(angle) * far * v * 1.4, Math.max(0.12, s.y + s.height * 0.5 + Math.sin(angle) * far * v - fall), s.z + 0.2 + hash(i + 5) * 0.8, 0.3 + 0.25 * hash(i + 13), (hash(i) - 0.5) * 0.8);
       }
       break;
+    }
     case 'sink': s.y -= s.height * 0.75 * k; break;
     case 'float': s.y += (1.3 + 0.12 * Math.sin(u * 2)) * k; s.rz += 0.06 * Math.sin(u * 1.4) * k; break;
     case 'spin': s.ry += TAU * k; break;

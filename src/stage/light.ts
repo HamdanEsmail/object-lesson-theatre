@@ -33,7 +33,7 @@ export const LIGHTS = {
   dark: newLight({ ambient: lamp(0x5a5f96, 0.42), key: lamp(0x8a96d8, 0.45), vignette: 0.75 }),
   storm: newLight({ ambient: lamp(0xa8a4ff, 1.05), key: lamp(0xd2d4ff, 1.7), keyAt: [4, 8, 6], left: lamp(0xffa45a, 0.5), leftAt: [-3, 3.6, -2.4], vignette: 0.5 }),
   office: newLight({
-    ambient: lamp(0xb4c0e2, 1.2), key: lamp(0xd2dcff, 1.5), keyAt: [-6, 7, 8], left: lamp(0xff3f86, 0.5), leftAt: [-5.4, 3.8, -1],
+    ambient: lamp(0xb4c0e2, 1.2), key: lamp(0xdce2ff, 1.75), keyAt: [-6, 7, 8], left: lamp(0xff3f86, 0.5), leftAt: [-5.4, 3.8, -1],
     right: lamp(0xffc27a, 1.35), rightAt: [0.6, 3, 3.6], vignette: 0.5,
   }),
   gentle: newLight({ ambient: lamp(0xffe8d8, 1.25), key: lamp(0xfff0dc, 1.6), left: lamp(0xffc89a, 0.6), vignette: 0.3 }),

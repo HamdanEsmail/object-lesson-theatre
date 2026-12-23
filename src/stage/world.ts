@@ -39,7 +39,10 @@ export class World {
   private readonly glass: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
 
   constructor(readonly canvas: HTMLCanvasElement, o: { shadows?: number; keep?: boolean } = {}) {
-    const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: o.keep ?? false, powerPreference: 'high-performance' }));
+    // Our own context, because three.js always asks for a transparent one, and then the page shines through soft paper edges.
+    const wish = { alpha: false, antialias: true, preserveDrawingBuffer: o.keep ?? false, powerPreference: 'high-performance' as const };
+    const context = canvas.getContext('webgl2', wish);
+    const r = (this.renderer = new THREE.WebGLRenderer({ canvas, ...wish, ...(context ? { context } : {}) }));
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFShadowMap;
     r.toneMapping = THREE.CustomToneMapping;

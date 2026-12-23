@@ -39,6 +39,8 @@ export const entrance: Piece = {
         if (k > 0 && k < 1) pose.step = u * 12;
         pose.swing += 0.9 * pulse(u, 0.7, 1.4);
         const dark = 1 - ramp(u, 1.15, 0.35);
+        // first only a black shape with two eyes
+        part.puppet.material.surface.tint.value.set(0.02, 0.01, 0.05, 0.94 * dark);
         if (dark > 0) mixLight(ctx.film.world.light, LIGHTS.dark, dark * 0.85, ctx.film.world.light);
         const bolt = Math.exp(-Math.max(0, u - 0.15) * 6) * (u > 0.15 ? 1 : 0);
         acts.mood.storm = Math.max(acts.mood.storm, bolt);
