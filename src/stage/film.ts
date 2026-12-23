@@ -10,7 +10,6 @@ import { Front } from './hud';
 import { seedOf } from './math';
 import type { Film, SetId } from './pieces/api';
 import { makeLabel, makeSprite, paperPicture } from './paper';
-import { placeholderRig } from './placeholder/rig';
 import { RIG_MAKERS } from './rigs';
 import { Puppet } from './puppet/body';
 import { Petals } from './sets/burst';
@@ -83,7 +82,7 @@ export function produce(world: World, table: TablePhoto, o: { kind: FilmKind; he
       return makeSprite(art, { id, height });
     },
     label: (words) => makeLabel(papers.get(words)?.label ?? roles.get(words)?.really ?? roles.get(words)?.name ?? words),
-    rig: (id) => RIG_MAKERS[id as RigId] ?? placeholderRig,
+    rig: (id) => RIG_MAKERS[id as RigId],
     hang(thing) {
       hung.add(thing);
       world.scene.add(thing);

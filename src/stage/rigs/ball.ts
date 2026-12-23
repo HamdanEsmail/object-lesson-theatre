@@ -4,9 +4,9 @@ import { TAU, hash } from '../math';
 import { sheet } from './cut';
 
 const BLOTS: Record<string, { sea: string; land: string[]; n: number; size: number }> = {
-  earth: { sea: '#2f8fe0', land: ['#5fb950', '#7ccb5c', '#e9d58a'], n: 11, size: 58 },
+  earth: { sea: '#2f8fe0', land: ['#5fb950', '#7ccb5c', '#e9d58a'], n: 13, size: 74 },
   moon: { sea: '#cfd3dc', land: ['#aab0bf', '#b9bfcb', '#e6e8ee'], n: 26, size: 26 },
-  sun: { sea: '#ffc629', land: ['#ffdf6b', '#ffb01e', '#fff0a0'], n: 24, size: 34 },
+  sun: { sea: '#ffc629', land: ['#ffdf6b', '#ffb01e', '#fff0a0'], n: 15, size: 44 },
   planet: { sea: '#e08a4e', land: ['#c96f38', '#f0b27c', '#b85c2c'], n: 14, size: 60 },
 };
 const NAMES: [RegExp, keyof typeof BLOTS][] = [[/sun\b|sunlight|star/i, 'sun'], [/earth|world|globe/i, 'earth'], [/moon/i, 'moon'], [/planet|mars|venus|jupiter|mercury/i, 'planet']];
@@ -29,7 +29,7 @@ function skin(kind: string): HTMLCanvasElement {
       for (const dx of [-W, 0, W]) {
         g.beginPath();
         for (let j = 0; j <= 40; j++) {
-          const a = (j / 40) * TAU, q = kind === 'moon' ? 1 : 0.72 + 0.28 * Math.sin(a * 3 + i) + 0.14 * Math.sin(a * 5 + i * 2);
+          const a = (j / 40) * TAU, q = kind === 'moon' ? 1 : 0.82 + 0.17 * Math.sin(a * 2 + i) + 0.1 * Math.sin(a * 3 + i * 2) + 0.06 * Math.sin(a * 7 + i);
           g.lineTo(x + dx + Math.cos(a) * r * q * 1.25, y + Math.sin(a) * r * q * (kind === 'earth' ? 1.35 : 1));
         }
         g.fill();
@@ -46,8 +46,8 @@ function skin(kind: string): HTMLCanvasElement {
 /** A ball of paper: a round sheet that looks like a globe, with a bright and a dark half. */
 export class Ball {
   readonly group = new THREE.Group();
-  private readonly u = { map: { value: null as THREE.Texture | null }, light: { value: new THREE.Vector3(0, 0, 1) }, spin: { value: 0 }, tilt: { value: 0 }, night: { value: 0 }, own: { value: 0 }, shadow: { value: new THREE.Vector4(0, 0, 0.3, 0) }, red: { value: 0 } };
-  constructor(kind: string, readonly r: number) {
+  private readonly u = { map: { value: null as THREE.Texture | null }, light: { value: new THREE.Vector3(0, 0, 1) }, spin: { value: 0 }, tilt: { value: 0 }, night: { value: 0 }, own: { value: 0 }, shadow: { value: new THREE.Vector4(0, 0, 0.3, 0) }, red: { value: 0 }, clip: { value: new THREE.Vector3(0, 0, 0) } };
+  constructor(kind: string, readonly r: number, rimmed = true) {
     const rim = sheet(`<circle cx="100" cy="100" r="98" fill="#fffaf0"/>`, 200, 200, r * 2.14, { rim: 0 });
     this.u.map.value = textureOf(skin(kind));
     this.u.map.value.wrapS = THREE.RepeatWrapping;
@@ -55,10 +55,10 @@ export class Ball {
     const face = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.ShaderMaterial({
       uniforms: this.u, vertexShader: 'varying vec2 vAt; void main() { vAt = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: /* glsl */ `
-        uniform sampler2D map; uniform vec3 light; uniform float spin, tilt, night, own, red; uniform vec4 shadow; varying vec2 vAt;
+        uniform sampler2D map; uniform vec3 light; uniform float spin, tilt, night, own, red; uniform vec4 shadow; uniform vec3 clip; varying vec2 vAt;
         void main() {
           float r2 = dot(vAt, vAt);
-          if (r2 > 1.0) discard;
+          if (r2 > 1.0 || (clip.z > 0.0 && distance(vAt, clip.xy) > clip.z)) discard;
           vec3 n = vec3(vAt, sqrt(1.0 - r2));
           float c = cos(tilt), s = sin(tilt);
           vec3 m = vec3(c * n.x + s * n.y, -s * n.x + c * n.y, n.z);
@@ -79,9 +79,11 @@ export class Ball {
         }`,
     }));
     face.position.z = 0.02;
-    this.group.add(rim, face);
+    if (rimmed) this.group.add(rim);
+    this.group.add(face);
   }
-  set(o: { light?: readonly [number, number, number]; spin?: number; tilt?: number; night?: number; shadow?: readonly [number, number, number, number]; red?: number }): void {
+  set(o: { light?: readonly [number, number, number]; spin?: number; tilt?: number; night?: number; shadow?: readonly [number, number, number, number]; red?: number; /** Shows only what lies in this circle: middle and radius, measured in radii of the ball. */ clip?: readonly [number, number, number] }): void {
+    if (o.clip) this.u.clip.value.set(...o.clip);
     if (o.light) this.u.light.value.set(...o.light);
     this.u.spin.value = o.spin ?? 0;
     this.u.tilt.value = o.tilt ?? 0;

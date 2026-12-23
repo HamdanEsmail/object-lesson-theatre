@@ -13,4 +13,4 @@ import { signal } from './signal';
 import { wave } from './wave';
 
 /** The eleven paper models of the scene `inside`. */
-export const RIG_MAKERS: Partial<Record<RigId, MakeRig>> = { balance, body, cards, count, crowd, flow, layers, lock, orbit, signal, wave };
+export const RIG_MAKERS: Record<RigId, MakeRig> = { balance, body, cards, count, crowd, flow, layers, lock, orbit, signal, wave };

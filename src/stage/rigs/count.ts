@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Cue, Label, MakeRig } from '../api';
 import { clamp, ease, hash, mix, ramp } from '../math';
 import { backdrop } from './backdrop';
-import { glow, place, sheet } from './cut';
+import { cardboard, glow, place, sheet, sheetOfPicture } from './cut';
 import { Eye } from './eye';
 import { Swarm } from './swarm';
 import { Track, springy } from './track';
@@ -104,12 +104,12 @@ export const count: MakeRig = (ctx) => {
   group.add(backdrop(ctx.kind, 0, floor + H / 2 - 0.05, W + (upright ? 1.4 : 2.6), H + 1.7, -1.4));
   const wood = ctx.kind === 'soap' ? ['#8c3f5e', '#c96a8a', '#f0a0b4'] : ['#6e4a24', '#a9773f', '#d9a869'];
   const views = rows.map((row, r) => {
-    const y = shelf(r), board = place(sheet(`<rect x="0" y="0" width="400" height="20" rx="3" fill="${wood[1]}"/><rect x="0" y="0" width="400" height="6" rx="3" fill="${wood[2]}"/><rect x="0" y="16" width="400" height="4" rx="2" fill="${wood[0]}"/>`, 400, 20, W + 0.3, { rim: 0, pixels: 64 }), 0, y - 0.16, 0.35);
-    const plank = place(sheet(`<path d="M10 0H390L400 20H0Z" fill="${wood[0]}"/>`, 400, 20, W + 0.3, { rim: 0, pixels: 48 }), 0, y + 0.2, -0.3), halo = place(glow('#ffe08a', 1), 0, y + each * 0.42, -0.5);
+    const y = shelf(r), board = place(sheetOfPicture(cardboard(wood[2]!, wood[1]!, { colour: 'rgba(60,20,20,.14)', n: 60, size: 3 }, 1024, 30), W + 0.3), 0, y - 0.13, 0.35), edge = place(sheetOfPicture(cardboard(wood[1]!, wood[0]!, undefined, 1024, 10), W + 0.3), 0, y - 0.31, 0.34);
+    const plank = place(sheetOfPicture(cardboard(wood[0]!, wood[1]!, undefined, 1024, 34), W + 0.3), 0, y + 0.14, -0.3), halo = place(glow('#ffe08a', 1), 0, y + each * 0.42, -0.5);
     halo.scale.set(W * 1.25, each * 1.5, 1);
     const swarm = new Swarm(ctx.paper(opts[`p${ids[r]}`]!), SHOWN * 2), name = ctx.label(row.name), numbers = new Map<number, Label>();
     for (const s of row.steps) if (!numbers.has(s.value)) numbers.set(s.value, ctx.label(s.value.toLocaleString('en-US')));
-    group.add(plank, board, halo, swarm.mesh, name.group, ...[...numbers.values()].map((l) => l.group));
+    group.add(plank, board, edge, halo, swarm.mesh, name.group, ...[...numbers.values()].map((l) => l.group));
     return { row, r, y, halo, swarm, name, numbers };
   });
   const calendar = pages.length ? sheet('<rect x="6" y="14" width="288" height="206" rx="16" fill="#d8c7a4"/><rect x="6" y="10" width="288" height="204" rx="16" fill="#fffaf0"/><path d="M6 62V26Q6 10 22 10H278Q294 10 294 26V62Z" fill="#e0453b"/><g fill="#7d1f1c"><circle cx="70" cy="34" r="9"/><circle cx="150" cy="34" r="9"/><circle cx="230" cy="34" r="9"/></g><g fill="#cfd4dc"><rect x="62" y="0" width="16" height="34" rx="8"/><rect x="142" y="0" width="16" height="34" rx="8"/><rect x="222" y="0" width="16" height="34" rx="8"/></g><path d="M294 176L254 214H278Q294 214 294 198Z" fill="#d8c7a4"/>', 300, 224, upright ? 4.1 : 4.6) : null;

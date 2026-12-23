@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Cue, MakeRig } from '../api';
-import { clamp, ease, hash, mix, ramp } from '../math';
+import { clamp, ease, hash, ramp } from '../math';
 import { backdrop } from './backdrop';
 import { place, sheet } from './cut';
 import { Eye } from './eye';
@@ -125,7 +125,7 @@ export const balance: MakeRig = (ctx) => {
         });
         swarm.done();
         const tag = eye.inside(floorX, floorY - deep - 0.16, 0.75, label, cam);
-        label.set({ x: mix(floorX, tag.x, 1), y: tag.y, z: 0.75, k: tag.k * ramp(u, 0.8 + s * 0.2, 0.4, ease.back) * (Math.abs(tag.x - floorX) > 1.1 ? 0 : 1), lit: lit[side].at(u) });
+        label.set({ x: tag.x, y: tag.y, z: 0.75, k: Math.min(tag.k, (pan * 0.96) / label.w) * ramp(u, 0.8 + s * 0.2, 0.4, ease.back) * (Math.abs(tag.x - floorX) > 1.1 ? 0 : 1), lit: lit[side].at(u) });
       });
       return cam;
     },
