@@ -1,6 +1,7 @@
 import type { Object3D } from 'three';
 import type { Header, Paper } from '@shared/types';
 import type { FilmKind } from '@shared/words';
+import type { RigId } from '../../shared/rigs';
 import { SHADOW } from '../../shared/words';
 import type { PaperSprite, TablePhoto } from './api';
 import { Bits } from './bits';
@@ -10,6 +11,7 @@ import { seedOf } from './math';
 import type { Film, SetId } from './pieces/api';
 import { makeLabel, makeSprite, paperPicture } from './paper';
 import { placeholderRig } from './placeholder/rig';
+import { RIG_MAKERS } from './rigs';
 import { Puppet } from './puppet/body';
 import { Petals } from './sets/burst';
 import type { StageSet } from './sets/kit';
@@ -81,7 +83,7 @@ export function produce(world: World, table: TablePhoto, o: { kind: FilmKind; he
       return makeSprite(art, { id, height });
     },
     label: (words) => makeLabel(papers.get(words)?.label ?? words),
-    rig: () => placeholderRig,
+    rig: (id) => RIG_MAKERS[id as RigId] ?? placeholderRig,
     hang(thing) {
       hung.add(thing);
       world.scene.add(thing);

@@ -1,6 +1,7 @@
 import { sceneSheet, tableSheet } from './scenes';
 import { rehearsal, steady } from './rehearsal';
 import { artSheet, spriteSheet } from './papers';
+import { rigSheet } from './rigs';
 import { castSheet, faceSheet, gestureSheet, moodSheet, wearSheet } from './sheets';
 
 /** What tools/stills.mjs calls. Every sheet is a canvas; the tool saves it as a picture. */
@@ -15,6 +16,7 @@ const sheets: Record<string, (o: Options) => HTMLCanvasElement | Promise<HTMLCan
   cast: () => castSheet(),
   moods: (o) => moodSheet(o.words || undefined),
   gestures: (o) => gestureSheet(o.words || undefined),
+  rig: (o) => rigSheet(o),
   arts: (o) => artSheet(o.words || undefined, Number(o.w ?? 150)),
   sprites: (o) => spriteSheet(o.words || undefined),
   wears: (o) => wearSheet(o.words || undefined),
