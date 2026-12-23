@@ -10,12 +10,15 @@ import { addresses, deployKey, doorCode } from './deployment.mjs';
 
 const [wishFile, folder] = process.argv.slice(2);
 const wish = JSON.parse(readFileSync(wishFile, 'utf8'));
+const convex = (...args) =>
+  execFileSync('npx', ['convex', ...args], { encoding: 'utf8', maxBuffer: 1 << 26, env: { ...process.env, ...(deployKey() && { CONVEX_DEPLOY_KEY: deployKey() }) } });
+/** Private tables are not kept: {"forget": ["v4fmrd"]} takes the show, its photo and its voices away at once. */
+const forget = () => wish.forget?.forEach((code) => console.log(`${code}: ${convex('run', 'cleaning:forget', JSON.stringify({ code })).trim()} shows forgotten`));
 if (!wish.question && !wish.code) {
+  forget();
   console.log('No question, no show.');
   process.exit(0);
 }
-const convex = (...args) =>
-  execFileSync('npx', ['convex', ...args], { encoding: 'utf8', maxBuffer: 1 << 26, env: { ...process.env, ...(deployKey() && { CONVEX_DEPLOY_KEY: deployKey() }) } });
 /** What may be tried out for the length of one show. */
 const settings = Object.entries(wish.settings ?? {}).filter(([name]) => name === 'SCRIPT_EFFORT');
 for (const [name, value] of settings) convex('env', 'set', name, value);

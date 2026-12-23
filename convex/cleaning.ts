@@ -3,6 +3,7 @@ import { internal } from './_generated/api';
 import type { Doc } from './_generated/dataModel';
 import { type MutationCtx, internalMutation } from './_generated/server';
 import { OLD_DAYS } from './lib/limits';
+import { byCode } from './shows';
 import { DAY, HOUR, MINUTE, dayOf } from './lib/time';
 
 /** A show has up to a hundred files and rows, so only a few go at a time. */
@@ -20,6 +21,20 @@ export const sweep = internalMutation({
     if (shows.length === AT_ONCE || photos.length === AT_ONCE) return void (await ctx.scheduler.runAfter(0, internal.cleaning.sweep, {}));
     const old = await ctx.db.query('days').withIndex('by_day', (q) => q.lt('day', dayOf(now - OLD_DAYS))).take(100);
     for (const row of old) await ctx.db.delete(row._id);
+  },
+});
+
+/** At once, for whoever asks for it: the show, its photo, and every other show that was made from this photo. */
+export const forget = internalMutation({
+  args: { code: v.string() },
+  handler: async (ctx, { code }): Promise<number> => {
+    const show = await byCode(ctx, code);
+    if (!show) return 0;
+    const photo = show.photo && (await ctx.db.get(show.photo));
+    const shows = photo ? await ctx.db.query('shows').withIndex('by_photo', (q) => q.eq('photo', photo._id)).collect() : [show];
+    for (const s of shows) await removeShow(ctx, s);
+    if (photo) await removePhoto(ctx, photo);
+    return shows.length;
   },
 });
 

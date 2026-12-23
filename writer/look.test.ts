@@ -53,7 +53,7 @@ describe('the look at a photo', () => {
   it('becomes a request with a schema and without a thinking field', () => {
     const body = requestOf(lookAsk(photo));
     expect(body.system[0]).not.toHaveProperty('cache_control');
-    expect(requestOf({ ...lookAsk(photo), often: true }).system[0]).toMatchObject({ cache_control: { type: 'ephemeral' } });
+    expect(requestOf({ ...lookAsk(photo), often: '1h' }).system[0]).toMatchObject({ cache_control: { type: 'ephemeral', ttl: '1h' } });
     expect(body.output_config).toMatchObject({ effort: 'low', format: { type: 'json_schema' } });
     expect(body).not.toHaveProperty('thinking');
     expect(body.messages[0]!.content[0]).toMatchObject({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg' } });

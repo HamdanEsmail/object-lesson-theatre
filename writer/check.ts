@@ -84,7 +84,7 @@ export function checkAsk(scene: Scene, before: Scene[], header: Header, sheet: S
     ...(isLight(scene, found) ? ({ model: 'claude-haiku-5-5', effort: 'low' } as const) : ({ model: 'claude-sonnet-5-6', effort: HEAVY.includes(scene.piece) ? 'medium' : 'low' } as const)),
     maxTokens: 8000,
     system: SYSTEM,
-    often: true,
+    often: '5m',
     user: [
       { ...text(`${theSheet(sheet, true)}\n\n# The play\n\n${theHeader(header)}`), again: true },
       text(`${written.length ? `# The scenes before\n\n${written.map(writeScene).join('\n\n')}\n\n` : ''}# The scene to test\n\n${vote}\n\n${writeScene(scene)}\n\n${found.length ? `The program found:\n${problemList(found)}` : 'The program found nothing.'}`),

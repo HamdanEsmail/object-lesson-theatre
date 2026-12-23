@@ -31,7 +31,8 @@ export function scriptAsk({ sheet, things, kind, place, seed, effort = 'low', ag
     effort,
     maxTokens: 16_000,
     system: handbook(kind, sheet.tone),
-    often: true,
+    // The handbook is long. Whoever makes one show makes another one after it.
+    often: '1h',
     user,
     read: (answer) => {
       const start = answer.search(/^[ *#`]*TITLE\s*:/m);

@@ -93,6 +93,7 @@ describe('Claude', () => {
 
   test('a cached text costs a fraction', () => {
     expect(costOf('claude-opus-5-6', { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 10_000 })).toBe(2000);
+    expect(costOf('claude-opus-5-6', { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 10_000, cache_creation: { ephemeral_1h_input_tokens: 9000 } })).toBe(5000 + 72_000);
   });
 });
 

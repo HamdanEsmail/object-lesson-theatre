@@ -90,6 +90,18 @@ describe('cleaning', () => {
     expect(await t.run(async (ctx) => (await ctx.db.query('photos').collect()).length)).toBe(1);
   });
 
+  test('a table is forgotten at once when somebody asks for it', async () => {
+    instead.speak = () => ({ mp3: new ArrayBuffer(1000), seconds: 1 });
+    const t = backend();
+    const { photoId } = await photograph(t);
+    const { code } = (await t.mutation(api.shows.ask, { device: DEVICE, photoId, question: again(1), kind: 'detective' })) as { code: string };
+    await theEnd(t, code);
+    expect(await t.mutation(internal.cleaning.forget, { code })).toBe(1);
+    expect(await t.mutation(internal.cleaning.forget, { code })).toBe(0);
+    expect(await t.run(async (ctx) => (await ctx.db.system.query('_storage').collect()).length)).toBe(0);
+    expect(await t.query(api.photos.view, { photoId })).toBeNull();
+  });
+
   test('uploads that nobody used and voices of scenes that never came go, everything else stays', async () => {
     instead.speak = () => ({ mp3: new ArrayBuffer(1000), seconds: 1 });
     const t = backend();

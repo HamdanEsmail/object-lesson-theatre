@@ -18,8 +18,8 @@ export interface Ask<T> {
   maxTokens: number;
   /** The same for every visitor. */
   system: string;
-  /** Asked several times within one show, so that keeping the system text in the cache pays. */
-  often?: boolean;
+  /** Asked several times within a show, or in every show of an evening: how long keeping the system text in the cache pays. */
+  often?: '5m' | '1h';
   /** What belongs to this visitor. */
   user: Part[];
   /** JSON schema when the answer is data. */
@@ -41,7 +41,7 @@ export function requestOf(ask: Ask<unknown>) {
   return {
     model: ask.model,
     max_tokens: ask.maxTokens,
-    system: [{ type: 'text' as const, text: ask.system, ...(ask.often && { cache_control: { type: 'ephemeral' as const } }) }],
+    system: [{ type: 'text' as const, text: ask.system, ...(ask.often && { cache_control: { type: 'ephemeral' as const, ttl: ask.often } }) }],
     messages: [
       {
         role: 'user' as const,
