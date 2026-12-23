@@ -77,6 +77,8 @@ export interface Sheet {
   chain: string[];
   /** The one visible change that is the answer: "the skin is pulled into folds from below". */
   picture: string;
+  /** What the family votes on. The question itself, or what happens next: "What keeps the tears away?" */
+  ask: string;
   choices: SheetChoice[]; // three
   /** Words that would give the answer away. Nobody may say them before the guess. */
   secret: string[];

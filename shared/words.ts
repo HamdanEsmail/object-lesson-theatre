@@ -88,6 +88,7 @@ export const VOICES = {
   brass: 'big booming man, sure of himself',
   reed: 'thin, nervous man, talks fast',
   honey: 'charming man, too friendly',
+  romeo: 'passionate young man, sighs, always in love',
   rust: 'old creaky man who has seen everything',
   dove: 'soft young woman, close to tears',
   silk: 'low, elegant, dangerous woman',

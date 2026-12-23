@@ -214,7 +214,7 @@ export class ScriptReader {
     const text = m[4]!.replace(/\{\s*(f\d+(?:\s*,\s*f\d+)*)\s*\}/g, (_, list: string) => {
       facts.push(...list.split(',').map((f) => f.trim()));
       return '';
-    }).replace(/^"(.*)"$/, '$1').replace(/\s+([.,!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+    }).trim().replace(/^"(.*)"$/, '$1').replace(/\s+([.,!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
     if (!text) return;
     const line: Line = { k: 'line', who, mood: 'calm', text, facts: [...new Set(facts)] };
     for (const word of (m[2] ?? '').split(',').map((w) => w.trim().toLowerCase()).filter(Boolean)) {
