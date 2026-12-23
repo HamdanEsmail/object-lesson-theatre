@@ -122,7 +122,7 @@ class Production {
         }
       }
     };
-    const ask = scriptAsk({ ...this.job, ...(again?.text && { again }) });
+    const ask = scriptAsk({ ...this.job, ...effort(), ...(again?.text && { again }) });
     const label = round === 1 ? 'Writing the play' : 'Writing the play again, better';
     const { text, whole } = await this.log.run({ key: `script-${round}`, label, partner: 'Claude', reserve: expected('script') }, () =>
       this.crew.stream(ask, (more) => take(reader.push(more)), enough.signal),
@@ -280,5 +280,11 @@ class Production {
     });
   }
 }
+
+/** Thinking is most of the wait before the curtain. SCRIPT_EFFORT lets us try how much of it a good play needs. */
+const effort = (): Pick<ScriptWish, 'effort'> => {
+  const wanted = (['low', 'medium', 'high'] as const).find((e) => e === process.env.SCRIPT_EFFORT);
+  return wanted ? { effort: wanted } : {};
+};
 
 const reasons = (problems: Problem[]) => (problems.length ? `The program found:\n${problems.map((p) => `- ${p.say}`).join('\n')}\n\n` : '');

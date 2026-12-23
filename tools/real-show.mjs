@@ -1,5 +1,6 @@
 // Makes one real show at the deployment, the way a family's phone would, and writes down everything about it.
-//   node tools/real-show.mjs <wish.json> <folder>     wish: {"photo": "breakfast" or an address, "question": …, "film": …}
+//   node tools/real-show.mjs <wish.json> <folder>     wish: {"photo": "breakfast" or an address, "question": …, "film": …,
+//   "settings": {"SCRIPT_EFFORT": "low"}}
 // Runs in the workflow "Real show": the deploy key lets it in by the door and lets it read the dossier.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -13,6 +14,13 @@ if (!wish.question) {
   console.log('No question, no show.');
   process.exit(0);
 }
+const convex = (...args) =>
+  execFileSync('npx', ['convex', ...args], { encoding: 'utf8', maxBuffer: 1 << 26, env: { ...process.env, ...(deployKey() && { CONVEX_DEPLOY_KEY: deployKey() }) } });
+/** What may be tried out for the length of one show. */
+const settings = Object.entries(wish.settings ?? {}).filter(([name]) => name === 'SCRIPT_EFFORT');
+for (const [name, value] of settings) convex('env', 'set', name, value);
+process.on('exit', () => settings.forEach(([name]) => convex('env', 'remove', name))); // whatever happens
+
 const url = process.env.VITE_CONVEX_URL ?? addresses().api;
 const client = new ConvexClient(url);
 const device = `real-show-${Date.now().toString(36)}`;
@@ -54,11 +62,7 @@ for (const scene of scenes) {
   }
 }
 writeFileSync(`${here}/show.json`, JSON.stringify({ view, scenes }, null, 1));
-const dossier = JSON.parse(
-  execFileSync('npx', ['convex', 'run', 'shows:dossier', JSON.stringify({ code: asked.code })], {
-    encoding: 'utf8', maxBuffer: 1 << 26, env: { ...process.env, ...(deployKey() && { CONVEX_DEPLOY_KEY: deployKey() }) },
-  }),
-);
+const dossier = JSON.parse(convex('run', 'shows:dossier', JSON.stringify({ code: asked.code })));
 writeFileSync(`${here}/dossier.json`, JSON.stringify(dossier, null, 1));
 writeFileSync(`${here}/README.md`, story(dossier, problem));
 console.log(story(dossier, problem).slice(0, 6000));
@@ -82,7 +86,7 @@ function story({ show, steps, photoSteps, scenes, drafts }, problem) {
   const { sheet } = show;
   return [
     `# ${show.header?.title ?? 'No title'}`,
-    `${show.asked}\n\n${show.kind}, code ${show.code}, ${show.status}${show.problem ? `: ${show.problem.say}` : ''}${problem ? ` (${problem})` : ''}`,
+    `${show.asked}\n\n${show.kind}, code ${show.code}, ${show.status}${show.problem ? `: ${show.problem.say}` : ''}${problem ? ` (${problem})` : ''}${settings.length ? `, with ${settings.map((s) => s.join('=')).join(', ')}` : ''}`,
     `Curtain after ${show.curtainAt ? seconds(show.curtainAt - t0) : '?'} s, last scene after ${show.doneAt ? seconds(show.doneAt - t0) : '?'} s, ${cents([...photoSteps, ...steps])} cents, ${scenes.reduce((n, s) => n + s.clips.length, 0)} clips, ${Math.round(scenes.reduce((n, s) => n + s.clips.reduce((m, c) => m + c.seconds, 0), 0))} s of speech.`,
     `## Steps\n\n| step | partner | begins at | takes | cents | says |\n|---|---|---|---|---|---|\n${[...photoSteps, ...steps].map(row).join('\n')}`,
     `## Scenes\n\n${scenes.map((s) => `- ${s.n} ${s.scene.piece}: out after ${seconds(s.at - t0)} s${s.skip ? ', LEFT OUT' : ''}, ${s.clips.length} clips`).join('\n')}`,
