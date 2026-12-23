@@ -16,19 +16,23 @@ export const proof: Piece = {
     const { film, beats } = ctx, { world } = film, narrow = world.aspect < 1, stars = present(ctx).slice(0, 2);
     const watching = film.gentle ? [] : film.header.cast.map((r) => r.id).filter((id) => film.actor(id) && !stars.includes(id)).slice(0, narrow ? 2 : 4);
     const glass = !soap(ctx) && !film.gentle ? new HudCard(world, loupe(), 690) : null;
+    const onPaper = beats.some(({ beat }) => !isLine(beat) && ['fx', 'show'].includes(beat.verb) && !film.actor(beat.args[0] ?? ''));
     const speaks = beats.find((b) => isLine(b.beat))?.a ?? Infinity;
     return talk(ctx, {
       cast: [...stars, ...watching], light: film.gentle ? 'gentle' : soap(ctx) ? 'red' : 'cold', tune: null, cues: [{ t: 0.15, noise: 'lamp' }],
       places(ids) {
-        const front = lineUp(film, ids.slice(0, stars.length));
+        // a paper to which it happens gets the middle; whoever holds it steps aside
+        const front = lineUp(film, ids.slice(0, stars.length)), edge = Math.max(...front.map((p, i) => p.x + (film.actor(ids[i]!)?.build.width ?? 2) / 2));
+        if (onPaper && !narrow) for (const p of front) p.x -= edge + 1.9;
         const back = watching.map((_, i): Place => ({ x: (i - (watching.length - 1) / 2) * (narrow ? 2.4 : 2.7), z: DOORWAY.z + 1.2 + (i % 2) * 0.3 }));
         return [...front, ...back];
       },
       cut: (shots) => shots.map((s) => ({ ...s, who: s.who.filter((id) => !watching.includes(id)).length ? s.who.filter((id) => !watching.includes(id)) : stars })),
       dress(u, { show, acts }) {
         const part = show.part(ctx.scene.opts.who ?? '') ?? show.parts[0], { light } = world;
-        mixLight(light, LIGHTS.dark, 0.55, light);
-        light.lift = Math.max(light.lift, 0.24);
+        const told = ramp(u, speaks - 0.3, 0.5);
+        mixLight(light, LIGHTS.dark, 0.6 - 0.35 * told, light);
+        light.lift = 0.34 + 0.1 * told;
         acts.mood.spot ??= { x: part?.x ?? 0, y: 1.6, z: 0, k: ramp(u, 0.15, 0.2) };
         for (const id of watching) {
           const pose = show.part(id)?.puppet.pose;

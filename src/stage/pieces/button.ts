@@ -1,9 +1,9 @@
 import { type Subject, frame, project } from '../camera';
 import { LIGHTS, mixLight } from '../light';
 import { clamp, ease, mix, pulse, ramp } from '../math';
-import { atDesk } from './meet';
+import { atDesk, deskSides } from './meet';
 import type { Piece } from './api';
-import { lastLine, talk } from './talk';
+import { lastLine, present, talk } from './talk';
 import { soap, tuneOf } from './tone';
 
 /** The last laugh. The picture closes like an eye around whoever has it; they look at us, and it shuts. In the office the telephone rings again. */
@@ -12,16 +12,16 @@ export const button: Piece = {
   make(ctx) {
     const { film, length } = ctx, { world } = film, office = !soap(ctx) && !film.gentle, last = lastLine(ctx);
     const falls = ctx.beats.some((b) => b.beat.k === 'move' && ['faint', 'kneel', 'leave'].includes(b.beat.verb));
-    const from = length - 2.2, call = (last?.b ?? 0) + 0.35, desk = office && !falls;
+    const from = length - 2.2, call = (last?.b ?? 0) + 0.35, desk = office && !falls, phone = deskSides(ctx, present(ctx))[0];
     const ringing = (u: number) => (u > call && u < from + 0.5 && (u - call) % 1.1 < 0.75 ? 1 : 0);
     return talk(ctx, {
       tune: tuneOf(ctx, false),
       cues: [...(film.gentle ? [] : [{ t: length - 1.9, noise: 'laugh' as const }]), ...(desk ? [{ t: call, noise: 'phone' as const }] : [])],
       ...(desk ? { places: atDesk(ctx) } : {}),
-      scenery: (u) => (desk ? { desk: true, phone: ringing(u) } : {}),
+      scenery: (u) => (desk ? { desk: true, phone: { x: phone, ring: ringing(u) } } : {}),
       dress(u, { show }) {
         const mask = show.part(last?.line.who ?? '')?.puppet.pose.mask;
-        if (desk && u > call && u < from) show.attention = { x: -3.2, y: 1.4, k: ramp(u, call, 0.2) };
+        if (desk && u > call && u < from) show.attention = { x: phone, y: 1.4, k: ramp(u, call, 0.2) };
         if (!mask || u < from) return;
         // one long look at the audience, and a wink
         const k = ramp(u, from, 0.3);

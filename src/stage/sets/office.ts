@@ -4,7 +4,7 @@ import { cutThing } from '../cut';
 import { LOUD } from '../fonts';
 import { hash } from '../math';
 import { door } from './door';
-import { desk, hangingLamp, telephone } from './furniture';
+import { DESK, desk, hangingLamp, telephone } from './furniture';
 import { type SetStuff, type StageSet, WALL_Z, at, boltPicture, dot, flat, floor, glowPicture, pattern, sky, wall, wood } from './kit';
 
 /** The detective's office: rain on the window, neon from across the street, and a board with too many photos. */
@@ -33,7 +33,6 @@ export function office({ table, dress }: SetStuff): StageSet {
   const front = desk(table), phone = telephone(), hanging = hangingLamp();
   const lamp = at(flat(deskLamp(), 1.5), 3.3, 2.05, 1.15);
   const light = at(flat(glowPicture(), 3.6, { glow: true }), 3.6, 1.95, 1.2);
-  at(phone.group, -3.2, 1.05, 1.3);
   front.add(at(lamp, 3.3, 2.05, 0.4), at(light, 3.65, 1.9, 0.45));
   group.add(front, phone.group, hanging.group);
 
@@ -48,8 +47,13 @@ export function office({ table, dress }: SetStuff): StageSet {
       entry.draw(o.door ?? 0, o.storm ?? 0);
       entry.group.visible = stripes.visible = photos.visible = window.visible = !o.bare;
       front.visible = o.desk ?? false;
+      if (o.closed) entry.group.visible = false;
+      lamp.visible = light.visible = o.reading !== undefined;
+      lamp.position.x = o.reading ?? 0;
+      light.position.x = lamp.position.x + 0.35;
       phone.group.visible = o.phone !== undefined;
-      phone.ring(o.phone ?? 0, t);
+      phone.group.position.set(o.phone?.x ?? 0, DESK, 1.5);
+      phone.ring(o.phone?.ring ?? 0, t);
       hanging.draw(o.lamp?.x ?? 0, o.lamp?.y ?? 0, o.lamp?.swing ?? 0, o.lamp?.k ?? 0);
       (stripes.material as THREE.MeshBasicMaterial).opacity = 0.32 + 0.04 * Math.sin(t * 0.8);
       stripes.position.x = 0.2 + 0.25 * Math.sin(t * 0.13);

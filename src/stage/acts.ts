@@ -14,7 +14,7 @@ import { HudCard } from './hud';
 import { type LightName, LIGHTS, mixLight, type Light } from './light';
 import { clamp, ease, mix, pulse, ramp } from './math';
 import { sheetOf, surfaceOf } from './paper';
-import { type Surface, plainPaper } from './paper-material';
+import { type Surface, inLimelight, plainPaper } from './paper-material';
 import type { Performance } from './performance';
 import type { PieceContext } from './pieces/api';
 import { mixFace, moodFace } from './puppet/moods';
@@ -113,7 +113,7 @@ export class Acts {
       if (d.verb === 'link') return [{ from: d.args[0] ?? '', to: d.args[1] ?? '', a: d.a, long: 0.7 }];
       if (d.verb !== 'pin' || this.doing.some((x) => x.verb === 'link')) return [];
       const free = this.doing.find((x) => x.verb === 'clear' && x.a > d.a);
-      return [{ from: d.args[0] ?? '', to: free?.args[0] ?? '?', a: d.a + 0.75, long: 0.6 }];
+      return [{ from: d.args[0] ?? '', to: free?.args[0] ?? '?', a: d.b - 0.2, long: 0.8 }];
     });
     const suspects = film.kind === 'soap' ? [] : film.header.cast.filter((r) => film.actor(r.id)).slice(0, 5).map((r) => ({ id: r.id, name: r.name, picture: film.picture(r.id) }));
     const board = new Pinboard(film.kind, pins, suspects, threads, film.world.aspect < 1);
@@ -126,7 +126,7 @@ export class Acts {
     const map = part ? part.puppet.material.map : sprite && sheetOf(sprite)?.front;
     if (!map) return;
     const [w, h] = part ? [part.puppet.build.width, part.puppet.build.height] : [sprite!.w, sprite!.h];
-    const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(w, h), plainPaper(map), COPIES);
+    const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(w, h), inLimelight(plainPaper(map), true), COPIES);
     mesh.frustumCulled = false;
     mesh.castShadow = true;
     this.copies.set(d.index, this.ctx.film.hang(mesh));
@@ -144,7 +144,7 @@ export class Acts {
       tint: { value: new THREE.Vector4() }, fill: { value: new THREE.Vector4() }, frost: { ...blank }, wrinkle: { ...blank }, crack: { ...blank },
       vanish: { ...blank }, glow: { ...blank }, half: { ...blank }, gap: { ...blank }, time: { ...blank },
     };
-    const people = this.show.parts, right = Math.max(0, ...people.map((p) => p.x + p.puppet.build.width / 2));
+    const people = this.show.parts.filter((p) => p.z > -1.5), edge = Math.max(...people.map((p) => p.x + p.puppet.build.width / 2)), right = d.big ? edge + 0.4 : Math.max(0, edge);
     this.props.set(id, {
       id, sprite, at, size, from: d.verb === 'fx' ? d.a - 0.5 : d.a, until: Infinity,
       // beside the people; on an upright phone above them
@@ -170,7 +170,7 @@ export class Acts {
     }
     const { x, y, z, width, height, scale } = p.shape, many = this.doing.some((d) => d.verb === 'fx' && d.args[0] === id && d.args[1] === 'multiply');
     const reach = many ? 1.9 : 0.25;
-    return { x, z, half: (width / 2) * scale + reach, feet: Math.max(0, y - 0.2), top: y + height * scale + (many ? 1 : 0.2), faceX: x, faceY: y + (height * scale) / 2, faceR: (height * scale) / 2 };
+    return { x, z, half: (width / 2) * scale + reach, feet: Math.max(0, y - 0.2), top: y + height * scale + (many ? 1 : 0.2), faceX: x, faceY: y + (height * scale) / 2, faceR: height * scale * 0.3 };
   }
 
   // ------------------------------------------------------------ every picture
@@ -484,6 +484,11 @@ export class Acts {
   onBoard(u: number): string | null {
     const last = this.board && this.doing.findLast((d) => d.verb === 'pin' && u >= d.a - 0.1);
     return last ? `pin:${last.args[0]}` : null;
+  }
+  /** Whom the card concerns, when their photo hangs on the wall. */
+  concerns(card: string): string | null {
+    const thread = this.board?.threads.find((t) => t.it.from === card.slice(4));
+    return thread && this.board?.subject(thread.it.to) ? `pin:${thread.it.to}` : null;
   }
   pinned(u: number): boolean {
     const last = this.doing.findLast((d) => (d.verb === 'pin' || d.verb === 'clear') && u >= d.a - 0.1);

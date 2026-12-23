@@ -103,9 +103,10 @@ export function affect(effect: Effect, s: Shape, m: Moment, bits: Bits): void {
       break;
     }
     case 'smoke':
-      for (let i = 0; i < 16; i++) {
-        const v = (u * 0.42 + i / 16) % 1;
-        bits.add('puff', s.x + (hash(i) - 0.5) * s.width * 0.6 + Math.sin(v * 5 + i) * 0.4 * v, top - 0.2 + v * 2.4, s.z + 0.1, (0.7 + v * 1.9) * k * Math.sin(Math.PI * Math.min(1, v * 1.15)), i, { colour: i % 3 ? '#ffffff' : SMOKE });
+      // steam from both ears, like an old engine
+      for (let i = 0; i < 26; i++) {
+        const v = (u * 0.7 + i / 26) % 1, side = i % 2 ? 1 : -1;
+        bits.add('puff', s.x + side * s.width * (0.4 + 0.75 * v), s.y + s.height * (0.66 + 0.5 * v * v) + 0.12 * Math.sin(i * 3), s.z + 0.3, (0.5 + v * 1.7) * k * Math.sin(Math.PI * Math.min(1, v * 1.1)), i, { colour: i % 5 ? '#ffffff' : SMOKE });
       }
       s.x += 0.02 * Math.sin(u * 47) * k;
       break;

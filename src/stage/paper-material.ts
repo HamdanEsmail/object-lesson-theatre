@@ -39,7 +39,7 @@ const LIME_DECLARE = /* glsl */ `
 uniform float uLift; uniform vec3 uRimLeft, uRimRight; uniform vec2 uBars;
 float gone(sampler2D picture, vec2 at) { return 1.0 - texture2D(picture, at).a * step(0.0, at.x) * step(at.x, 1.0); }
 float edge(sampler2D picture, vec2 at, float to) {
-  return gone(picture, at + vec2(0.018 * to, 0.0)) * 0.5 + gone(picture, at + vec2(0.04 * to, 0.004)) * 0.3 + gone(picture, at + vec2(0.07 * to, 0.008)) * 0.2;
+  return gone(picture, at + vec2(0.014 * to, 0.0)) * 0.5 + gone(picture, at + vec2(0.03 * to, 0.004)) * 0.3 + gone(picture, at + vec2(0.052 * to, 0.008)) * 0.2;
 }
 `;
 const LIME = /* glsl */ `

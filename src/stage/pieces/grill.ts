@@ -11,12 +11,12 @@ export const grill: Piece = {
   make(ctx) {
     const { film } = ctx, who = ctx.scene.opts.who ?? present(ctx)[0] ?? '', narrow = film.world.aspect < 1;
     const others = present(ctx).filter((id) => id !== who), ids = [others[0], who, ...others.slice(1, 3)].filter((id): id is string => !!id);
-    const swing = (u: number) => 0.15 * Math.sin(u * 1.9) * (0.55 + 0.45 * Math.exp(-u * 0.2));
+    const swing = (u: number) => 0.1 * Math.sin(u * 1.9) * (0.55 + 0.45 * Math.exp(-u * 0.2));
     return talk(ctx, {
-      cast: ids, light: 'office', tune: tuneOf(ctx, true), cues: [{ t: 0.35, noise: 'lamp' }], places: atDesk(ctx), headroom: narrow ? 1.2 : 0.75,
+      cast: ids, light: 'office', tune: tuneOf(ctx, true), cues: [{ t: 0.35, noise: 'lamp' }], places: atDesk(ctx), headroom: narrow ? 1.7 : 1.35,
       scenery(u, { show }) {
         const head = show.subject(who);
-        return { desk: true, lamp: { x: (head?.faceX ?? 0) - 9 * Math.sin(swing(u)) * 0.06, y: (show.part(who)?.puppet.tall ?? 2.5) + (show.part(who)?.y ?? 0) + (show.part(who)?.puppet.hat ?? 0) + 1.05, swing: swing(u), k: ramp(u, 0.35, 0.12) } };
+        return { desk: true, lamp: { x: (head?.faceX ?? 0), y: (show.part(who)?.puppet.tall ?? 2.5) + (show.part(who)?.y ?? 0) + (show.part(who)?.puppet.hat ?? 0) + 1.05, swing: swing(u), k: ramp(u, 0.35, 0.12) } };
       },
       dress(u, { show, acts }) {
         const part = show.part(who), { light } = film.world, on = ramp(u, 0.35, 0.12);

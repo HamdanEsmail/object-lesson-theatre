@@ -158,7 +158,9 @@ export class Puppet {
     group.scale.setScalar(p.scale);
     this.material.surface.time.value = t;
     this.material.surface.gap.value = p.gap;
-    this.stack.visible = p.gap < 0.01;
+    const gone = this.material.surface.vanish.value, left = 1 - clamp(gone * 1.4 - 0.1);
+    this.stack.visible = p.gap < 0.01 && gone < 0.25;
+    if (left < 1) for (const part of ['face', 'kit', 'arms', 'legs'] as const) p[part] *= left; // nothing stays behind in the air
     this.shape(this.front, 1, t);
     this.front.geometry.computeVertexNormals();
     this.mask.mesh.visible = p.face > 0.02;

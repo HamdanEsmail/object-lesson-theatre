@@ -5,7 +5,7 @@ import { quoteCard } from '../cards';
 import { type Ink, rimmed } from '../canvas';
 import { LOUD, TEXT } from '../fonts';
 import { ease, hash, mix, pulse, ramp } from '../math';
-import { WALL_Z, at, dot, flat } from './kit';
+import { at, dot, flat } from './kit';
 
 /** A card that is put up: a found quote, or a picture with a few words. */
 export interface Pinned { key: string; words: string; quote: string; site: string; a: number; picture?: HTMLCanvasElement }
@@ -13,7 +13,7 @@ export interface Pinned { key: string; words: string; quote: string; site: strin
 export interface Portrait { id: string; name: string; picture: HTMLCanvasElement }
 export interface Thread { from: string; to: string; a: number; long: number }
 
-const DEEP = WALL_Z + 1.15, CARD = 3.9;
+const DEEP = -1.25, CARD = 3.9;
 type Spot = [x: number, y: number];
 
 /**
@@ -24,12 +24,12 @@ export class Pinboard {
   readonly group = new THREE.Group();
   private readonly cards: { mesh: THREE.Mesh; it: Pinned; spot: Spot; w: number; h: number }[];
   private readonly places = new Map<string, Spot>();
-  private readonly threads: { line: THREE.Mesh; ends: THREE.Mesh[]; it: Thread }[];
+  readonly threads: { line: THREE.Mesh; ends: THREE.Mesh[]; it: Thread }[];
   private readonly photos: { mesh: THREE.Mesh; id: string }[] = [];
 
   constructor(kind: FilmKind, pins: Pinned[], suspects: Portrait[], threads: Thread[], private readonly narrow: boolean) {
     const { group } = this, soap = kind === 'soap';
-    const base: Spot = narrow ? [0, 5.05] : [2.5, 3.55];
+    const base: Spot = narrow ? [0, 4.75] : [2.1, 2.75];
     this.cards = pins.map((it, i) => {
       const picture = it.picture ? polaroid({ id: it.key, name: it.words, picture: it.picture }, i) : quoteCard(it.words, it.quote, it.site, kind), w = it.picture ? 2.7 : CARD, h = (w * picture.height) / picture.width;
       const mesh = flat(picture, w, { lit: false });
@@ -40,16 +40,16 @@ export class Pinboard {
       return { mesh, it, spot, w, h };
     });
     if (!soap) {
-      group.add(at(flat(cork(), 13.4, { h: 7 }), 0.4, narrow ? 4.8 : 4.4, DEEP - 0.1));
+      group.add(at(flat(cork(), 13, { h: 6.8 }), 0.3, narrow ? 5 : 3.85, DEEP - 0.1));
       const n = suspects.length, step = narrow ? 1.75 : 2.05;
       suspects.forEach((s, i) => {
-        const x = narrow ? (i - (n - 1) / 2) * step : -4.3 + i * step, y = narrow ? 7.4 : 6.3 - (i % 2) * 0.12;
+        const x = narrow ? (i - (n - 1) / 2) * step : -4.4 + i * step, y = narrow ? 7.15 : 5.75 - (i % 2) * 0.12;
         const mesh = at(flat(polaroid(s, i), 1.45), x, y, DEEP, (hash(i + 4) - 0.5) * 0.16);
         this.places.set(s.id, [x, y + 0.72]);
         this.photos.push({ mesh, id: s.id });
         group.add(mesh);
       });
-      const note: Spot = narrow ? [1.6, 2.6] : [5.4, 5.9];
+      const note: Spot = narrow ? [1.6, 2.6] : [5.5, 4.1];
       group.add(at(flat(who(), 1.5), note[0], note[1], DEEP, -0.07));
       this.places.set('?', [note[0], note[1] + 0.5]);
     }
@@ -64,8 +64,12 @@ export class Pinboard {
     });
   }
 
-  /** Where the card is, for the camera. */
+  /** Where the card is, for the camera; `wall` is all of it, and a suspect is their photo. */
   subject(key: string): Subject | null {
+    const box = (x: number, y: number, half: number, high: number): Subject => ({ x, z: DEEP, half, feet: y - high, top: y + high, faceX: x, faceY: y, faceR: high, whole: true });
+    if (key === 'wall') return this.narrow ? box(0, 5, 2.7, 3) : box(0.3, 3.8, 5.6, 2.8);
+    const photo = this.photos.find((p) => p.id === key)?.mesh.position;
+    if (photo) return box(photo.x, photo.y, 0.85, 0.95);
     const card = this.cards.find((c) => c.it.key === key);
     if (!card) return null;
     const [x, y] = card.spot, half = card.w / 2 + 0.08;
@@ -96,11 +100,6 @@ export class Pinboard {
         e.position.set(x, y, DEEP + 0.16);
       });
     }
-  }
-  /** Where the photo of a suspect hangs. */
-  photo(id: string): Spot | null {
-    const found = this.photos.find((p) => p.id === id);
-    return found ? [found.mesh.position.x, found.mesh.position.y] : null;
   }
 }
 

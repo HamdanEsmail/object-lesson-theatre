@@ -16,7 +16,7 @@ export const evidence: Piece = {
       scenery: () => (letter ? { candles: true } : { bare: true }),
       // they stand beside the wall, so that nobody covers a card
       places(ids) {
-        let x = narrow ? 0 : -0.7;
+        let x = narrow ? 0 : -0.35;
         const widths = ids.map((id) => film.actor(id)?.build.width ?? 2), all = widths.reduce((a, b) => a + b, 0);
         if (narrow) x = all / 2;
         return ids.map((_, i): Place => {
@@ -25,13 +25,16 @@ export const evidence: Piece = {
           return { x: at, z: i % 2 ? -0.5 : 0.3 };
         });
       },
-      cut: (shots, { acts, show }) => shots.map((s): Shot => {
+      cut: (shots, { acts, show }) => shots.flatMap((s, i): Shot[] => {
         const card = acts.onBoard(s.a + 0.2);
-        if (!card || s.who.includes(card)) return s;
+        // first the whole wall, with everybody on it
+        if (!card) return [i || letter ? s : { ...s, size: 'full', who: ['pin:wall'], to: 'medium' }];
+        if (s.who.includes(card)) return [s]; // the card alone, long enough to read it
         const speaking = ctx.beats.find((b) => isLine(b.beat) && s.a > b.a - 0.4 && s.a < b.b), freed = ctx.beats.some((b) => !isLine(b.beat) && b.beat.verb === 'clear' && s.a > b.a - 0.4);
-        if (freed || !speaking) return s;
-        const who = s.who.filter((id) => show.part(id)).slice(0, 1);
-        return { ...s, size: 'medium', who: [...who, card], yaw: s.yaw * 0.4 };
+        if (freed || !speaking) return [s];
+        // then whoever explains it, and the first time also the one to whom the thread runs
+        const who = s.who.filter((id) => show.part(id)).slice(0, 1), whom = shots[i - 1]?.who.includes(card) ? acts.concerns(card) : null;
+        return [{ ...s, size: 'medium', who: [...who, card, ...(whom ? [whom] : [])], yaw: s.yaw * 0.4 }];
       }),
       dress(u) {
         const { light } = world;

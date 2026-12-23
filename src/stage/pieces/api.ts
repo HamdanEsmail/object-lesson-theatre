@@ -58,7 +58,7 @@ export interface PieceContext {
   loudness(beat: number, u: number): number;
 }
 
-export type SetId = 'villa' | 'office' | 'lineup' | 'tunnel';
+export type SetId = 'villa' | 'office' | 'lineup' | 'gala' | 'tunnel';
 
 /** Everything that lives as long as the film. */
 export interface Film {

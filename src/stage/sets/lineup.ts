@@ -17,7 +17,7 @@ export function lineup({ table }: SetStuff): StageSet {
       g.fillRect(0, y, 2048, i % 2 ? 9 : 5);
       if (!i || i > 7) continue;
       g.fillStyle = '#1d5263';
-      for (const x of [420, 1470]) g.fillText(`${i * 10} cm`, x, y - 46);
+      for (const x of [330, 1560]) g.fillText(`${i * 10} cm`, x, y - 46);
     }
   });
   group.add(

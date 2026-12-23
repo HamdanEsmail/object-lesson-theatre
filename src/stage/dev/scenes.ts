@@ -1,5 +1,6 @@
 import type { ReadyScene } from '@shared/types';
-import type { PieceId } from '@shared/words';
+import type { Effect, PieceId } from '@shared/words';
+import { EFFECTS } from '../../../shared/words';
 import { bathScript, bathSheet } from '../../../shared/examples/bath';
 import { onionScript, onionSheet } from '../../../shared/examples/onion';
 import { isMove, readScript } from '../../../shared/script';
@@ -26,7 +27,7 @@ export function modelPlay(name: string) {
   return { kind: name === 'onion' ? 'soap' as const : 'detective' as const, header, scenes: ready };
 }
 
-interface Options { words?: string | undefined; aspect?: string | undefined; w?: string | undefined; columns?: string | undefined; table?: string | undefined; calm?: string | undefined; as?: string | undefined; gentle?: string | undefined }
+interface Options { words?: string | undefined; aspect?: string | undefined; w?: string | undefined; columns?: string | undefined; table?: string | undefined; calm?: string | undefined; as?: string | undefined; gentle?: string | undefined; big?: string | undefined }
 
 /**
  * Stills of a scene: `bath meet 1,2.5,4`. Without seconds six pictures spread over the scene; `bath all` shows every
@@ -90,4 +91,26 @@ export async function tableSheet(o: Options): Promise<HTMLCanvasElement> {
       return c;
     },
   })), 3);
+}
+
+/** Every effect on an actor and on a paper, a second after it began and when it is done: `effects`, `effects melt,glow`. */
+export async function effectSheet(o: Options): Promise<HTMLCanvasElement> {
+  await loadFonts();
+  const { kind, header } = modelPlay(o.table === 'onion' ? 'onion' : 'bath'), aspect = Number(o.aspect ?? 1), w = Number(o.w ?? 230);
+  const world = new World(canvas(8, 8), { keep: true, shadows: 1024 });
+  world.resize(w, Math.round(w / aspect), 1);
+  const film = produce(world, await loadTable(), { kind, header, seed: 3, gentle: false, calm: false });
+  const names = (o.words ? o.words.split(',') : Object.keys(EFFECTS)) as Effect[], big = o.big === 'yes';
+  const cells = names.flatMap((effect) => [header.cast[1]!.id, 'duck'].flatMap((id) => {
+    const scene: ReadyScene = { n: 5, piece: 'meet', opts: {}, clips: [], drawn: [], pins: [], beats: [{ k: 'move', verb: 'fx', args: [id, effect], big }, { k: 'move', verb: 'wait', args: [], big: false }] };
+    const reel = stage(film, scene), from = reel.beats[0]!.a;
+    return (big ? [1.1, 1.45, 2.1] : [0.8, 1.6]).map((q) => ({
+      name: `${effect} ${q}`,
+      draw() {
+        project(film, reel, from + q);
+        return world.canvas;
+      },
+    }));
+  }));
+  return contactSheet(cells, Number(o.columns ?? 8));
 }

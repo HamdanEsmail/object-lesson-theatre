@@ -198,6 +198,28 @@ export function signCard(text: string): HTMLCanvasElement {
   }, 9);
 }
 
+/** One of the three answers, large enough to be read from the sofa. */
+export const choiceCard = (text: string): HTMLCanvasElement => rimmed(640, 250, (g) => {
+  g.fillStyle = '#ffe14d';
+  g.beginPath();
+  g.moveTo(14, 26);
+  g.lineTo(626, 14);
+  g.lineTo(618, 232);
+  g.lineTo(20, 238);
+  g.closePath();
+  g.fill();
+  g.fillStyle = '#4a0f2c';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  let size = 92, rows: string[] = [];
+  do {
+    size -= 6;
+    g.font = `${size}px ${LOUD}`;
+    rows = lines(g, text, 560, 9);
+  } while (size > 40 && (rows.length > 2 || rows.some((r) => g.measureText(r).width > 560)));
+  rows.forEach((row, i) => g.fillText(row, 320, 128 + (i - (rows.length - 1) / 2) * size * 1.06));
+}, 8);
+
 /** The rubber stamp: TRUTH, NOT GUILTY. */
 export function stampArt(text: string, colour = '#d3122e'): HTMLCanvasElement {
   const probe = inkOf(canvas(8, 8));
@@ -235,8 +257,8 @@ export function stampArt(text: string, colour = '#d3122e'): HTMLCanvasElement {
 }
 
 /** The number in front of a suspect. */
-export const numberPlate = (n: number): HTMLCanvasElement => rimmed(300, 210, (g) => {
-  g.fillStyle = '#14202e';
+export const numberPlate = (n: number, soap = false): HTMLCanvasElement => rimmed(300, 210, (g) => {
+  g.fillStyle = soap ? '#a5123f' : '#14202e';
   g.beginPath();
   g.roundRect(12, 12, 276, 186, 20);
   g.fill();

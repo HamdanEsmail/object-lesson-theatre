@@ -13,14 +13,14 @@ export const DESK = 1.05;
 export function desk(table: TablePhoto): THREE.Group {
   const group = new THREE.Group(), w = 8.4, d = 1.5;
   const front = painted(1300, 170, (g) => {
-    g.drawImage(wood(table, { from: 0.35, to: 0.9, w: 1300, h: 170, dark: 0.16 }), 0, 0);
+    g.drawImage(wood(table, { from: 0, to: 0.22, w: 1300, h: 170, warm: 'rgba(120,52,20,.42)' }), 0, 0);
     g.strokeStyle = 'rgba(20,8,0,.55)';
     g.lineWidth = 7;
     for (let i = 0; i < 4; i++) g.strokeRect(26 + i * 318, 34, 294, 118);
     g.fillStyle = 'rgba(255,240,214,.85)';
     g.fillRect(0, 0, 1300, 8);
   });
-  const top = painted(1024, 180, (g) => g.drawImage(wood(table, { from: 0.6, to: 1, w: 1024, h: 180, dark: 0.02 }), 0, 0));
+  const top = painted(1024, 180, (g) => g.drawImage(wood(table, { from: 0, to: 0.25, w: 1024, h: 180, warm: 'rgba(196,110,50,.42)' }), 0, 0));
   const face = new THREE.Mesh(new THREE.PlaneGeometry(w, DESK), new THREE.MeshLambertMaterial({ map: textureOf(front) }));
   const lid = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshLambertMaterial({ map: textureOf(top) }));
   lid.rotation.x = -Math.PI / 2;

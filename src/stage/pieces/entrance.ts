@@ -18,6 +18,8 @@ export const entrance: Piece = {
     const { film } = ctx, who = ctx.scene.opts.who ?? '', drama = soap(ctx), T = drama ? SOAP : NOIR;
     const others = present(ctx).filter((id) => id !== who), ids = [...others.slice(0, 3), who], { aspect } = film.world;
     const actor = film.actor(who), size = actor ? Math.min(1.1, DOORWAY.w / actor.build.width, (DOORWAY.h - 0.4) / (actor.tall + actor.hat)) : 1;
+    // A shadow on the glass is larger than the one who throws it.
+    const shadow = actor ? Math.min(1.7, 2.6 / actor.build.width, 4.5 / (actor.tall + actor.hat)) : 1;
     const doorway: Subject = { x: 0, z: DOORWAY.z, half: aspect < 1 ? 2.1 : 3.4, feet: 0, top: 5.4, faceX: 0, faceY: 2.6, faceR: 1.4 };
     const cues: Cue[] = drama
       ? [{ t: 0.1, noise: 'thunder' }, { t: T.opens, noise: 'door' }, { t: T.opens + 0.1, noise: 'thunder' }, ...T.jumps.map((t, i): Cue => ({ t, noise: i ? 'whoosh' : 'sting-shock' }))]
@@ -34,7 +36,8 @@ export const entrance: Piece = {
         pose.x = 0;
         pose.z = DOORWAY.z + 0.75 * ramp(u, T.opens + 0.1, 0.8);
         pose.y = 0;
-        pose.scale = size * (drama ? 1 : mix(0.62, 1, near)); // the shape on the glass grows with every step
+        pose.scale = drama ? size : mix(shadow * mix(0.72, 1, near), size, ramp(u, T.opens - 0.05, 0.4)); // it grows with every step
+        if (!drama && actor) pose.y = Math.max(0, 4.15 - (actor.tall + actor.hat) * pose.scale) * (1 - ramp(u, T.opens - 0.1, 0.3)); // so that it stands in the glass
         pose.hidden = drama && u < T.opens - 0.15;
         pose.shade = dark;
         pose.face = drama || u > T.opens ? 1 : 0;

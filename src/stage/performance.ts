@@ -21,7 +21,7 @@ const REACTIONS: Partial<Record<Mood, Mood>> = {
 const INSIGHTS: Mood[] = ['shocked', 'proud', 'happy', 'smug'];
 interface Mark { t: number; mood: Mood; strength: number }
 /** A place on stage; `y` for those who stand on something. */
-export interface Place { x: number; z: number; y?: number }
+export interface Place { x: number; z: number; y?: number; /** 0 for those who sit. */ legs?: number }
 interface Part extends Required<Place> { id: string; puppet: Puppet; marks: Mark[]; lines: { timed: TimedBeat; line: Line }[]; seed: number }
 
 const before = moodFace('calm'), now = moodFace('calm');
@@ -40,7 +40,7 @@ export class Performance {
   constructor(private readonly ctx: PieceContext, ids: readonly string[], places: readonly Place[], pose?: (id: string) => Mood) {
     this.parts = ids.flatMap((id, i) => {
       const puppet = ctx.film.actor(id);
-      return puppet ? [{ id, puppet, y: 0, ...places[i]!, marks: pose ? [{ t: -10, mood: pose(id), strength: 1 }] : this.score(id), lines: this.linesOf(id), seed: seedOf(id) }] : [];
+      return puppet ? [{ id, puppet, y: 0, legs: 1, ...places[i]!, marks: pose ? [{ t: -10, mood: pose(id), strength: 1 }] : this.score(id), lines: this.linesOf(id), seed: seedOf(id) }] : [];
     });
     this.byId = new Map(this.parts.map((p) => [p.id, p]));
   }
@@ -95,6 +95,7 @@ export class Performance {
     pose.x = p.x;
     pose.z = p.z;
     pose.y = p.y;
+    pose.legs = p.legs;
     let i = p.marks.length - 1;
     while (i > 0 && p.marks[i]!.t > u) i--;
     const mark = p.marks[i]!, last = p.marks[i - 1];
@@ -188,7 +189,7 @@ export function subjectOf(puppet: Puppet): Subject {
 export function lineUp(film: Film, ids: readonly string[], air = 0.55): Place[] {
   const narrow = film.world.aspect < 1;
   const widths = ids.map((id) => film.actor(id)?.build.width ?? 2);
-  const gap = narrow ? air * 0.1 : air;
+  const gap = narrow ? air * 0.1 - 0.12 : air;
   const total = widths.reduce((a, b) => a + b, 0) + gap * (ids.length - 1);
   let x = -total / 2;
   return ids.map((_, i) => {

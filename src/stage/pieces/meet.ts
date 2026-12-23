@@ -2,21 +2,31 @@ import { ease, pulse, ramp } from '../math';
 import { DESK } from '../sets/furniture';
 import { lineUp } from '../performance';
 import type { Piece, PieceContext } from './api';
-import { lastLine, talk } from './talk';
+import { lastLine, present, talk } from './talk';
 import { soap, tuneOf } from './tone';
 
-/** At the desk of the office everybody has to look over it: short ones stand on something that nobody sees. */
-export const atDesk = (ctx: PieceContext) => (ids: string[]) => lineUp(ctx.film, ids).map((p, i) => {
-  const build = ctx.film.actor(ids[i]!)?.build;
-  return { ...p, z: Math.min(p.z, 0), y: build ? Math.max(0, DESK + 0.2 - (build.legs + build.face.y - build.face.r * 1.15)) : 0 };
+/** At the desk of the office one sees them from the chest up; short ones sit on something that nobody sees. */
+export const atDesk = (ctx: PieceContext) => (ids: string[]) => lineUp(ctx.film, ids, 0.75).map((p, i) => {
+  const build = ctx.film.actor(ids[i]!)?.build, z = Math.min(p.z, 0);
+  if (!build || build.legs + build.face.y - build.face.r > DESK + 0.1) return { ...p, z };
+  return { ...p, z, legs: 0, y: Math.min(DESK - 0.18, Math.max(0, DESK + 0.12 - (build.face.y - build.face.r))) };
 });
+/** The lamp and the telephone stand beside them, never in front of a face. */
+export const deskSides = (ctx: PieceContext, ids: string[]): [left: number, right: number] => {
+  const places = atDesk(ctx)(ids), width = (i: number) => (ctx.film.actor(ids.at(i)!)?.build.width ?? 2) / 2;
+  return ids.length ? [places[0]!.x - width(0) - 0.8, places.at(-1)!.x + width(-1) + 0.75] : [-3, 3];
+};
 
 /** The villa in the evening, or the office with its desk: somebody has a problem. */
 export const meet: Piece = {
   gaps: { head: 0.8, tail: 0.6 },
-  make: (ctx) => talk(ctx, soap(ctx) || ctx.film.gentle
-    ? { tune: tuneOf(ctx, false) }
-    : { tune: tuneOf(ctx, false), places: atDesk(ctx), scenery: () => ({ desk: true }) }),
+  make(ctx) {
+    if (soap(ctx) || ctx.film.gentle) return talk(ctx, { tune: tuneOf(ctx, false) });
+    // a paper that pops up needs the place of the lamp
+    const props = ctx.beats.some(({ beat }) => beat.k === 'move' && ['show', 'fx', 'enter', 'give'].includes(beat.verb) && beat.args.some((a) => ctx.film.header.papers.some((p) => p.id === a)));
+    const cast = present(ctx), [, reading] = deskSides(ctx, cast);
+    return talk(ctx, { cast, tune: tuneOf(ctx, false), places: atDesk(ctx), scenery: () => (props ? { desk: true } : { desk: true, reading }) });
+  },
 };
 
 /** Face to face. With every line the camera comes closer and the picture leans more; at the end they are nose to nose. */

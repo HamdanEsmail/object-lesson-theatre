@@ -27,7 +27,7 @@ export const title: Piece = {
     return {
       cues,
       draw(u): Cam {
-        film.set(kind === 'soap' ? 'villa' : 'office').draw(u, { storm: 0 });
+        film.set(kind === 'soap' ? 'villa' : 'office').draw(u, { closed: true });
         show.attention = null;
         show.pose(u);
         let shake = 0;

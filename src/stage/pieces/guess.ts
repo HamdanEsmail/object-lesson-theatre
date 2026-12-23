@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Cam, Cue, PaperSprite } from '../api';
 import { type Subject, frame } from '../camera';
-import { numberPlate, signCard } from '../cards';
+import { choiceCard, numberPlate } from '../cards';
 import { textureOf } from '../canvas';
 import { LIGHTS, mixLight } from '../light';
 import { ease, pulse, ramp } from '../math';
@@ -18,7 +18,7 @@ export const guess: Piece = {
   make(ctx) {
     const { film, scene } = ctx, { world } = film;
     const choices = scene.choices ?? [], narrow = world.aspect < 1;
-    const step = narrow ? 1.5 : 3.15;
+    const soap = film.kind === 'soap', step = narrow ? 1.5 : 2.75;
     // On an upright phone the one in the middle stands on a crate, so that all three can be large.
     const raised = (i: number) => (narrow && i % 2 ? 2.5 : 0);
     const places = choices.map((_, i) => ({ x: (i - (choices.length - 1) / 2) * step, z: raised(i) ? -0.9 : 0, y: raised(i) }));
@@ -33,13 +33,13 @@ export const guess: Piece = {
     const stands = choices.map((c, i) => {
       const part = show.part(c.who), paper: PaperSprite | null = part ? null : film.paper(c.who, 2.3);
       if (paper) film.hang(paper.group);
-      return { part, paper, x: places[i]!.x, y: places[i]!.y, z: places[i]!.z, wide: narrow ? 2.75 : step, t: 0.35 + i * 0.5, plate: board(numberPlate(i + 1)), sign: narrow ? null : board(signCard(c.text)) };
+      return { part, paper, x: places[i]!.x, y: places[i]!.y, z: places[i]!.z, wide: narrow ? 2.75 : step, t: 0.35 + i * 0.5, plate: board(numberPlate(i + 1, soap)), sign: narrow ? null : board(choiceCard(c.text)) };
     });
     const cues: Cue[] = [{ t: 0, tune: null }, ...stands.flatMap(({ t }): Cue[] => [{ t, noise: 'lamp' }, { t: t + 0.3, noise: 'thud' }]), { t: 2, noise: 'drumroll' }];
     return {
       cues,
       draw(u): Cam {
-        film.set('lineup').draw(u);
+        film.set(soap ? 'gala' : 'lineup').draw(u);
         show.attention = null;
         show.pose(u);
         const subjects: Subject[] = [];
@@ -71,14 +71,16 @@ export const guess: Piece = {
           if (sign) {
             const s = ramp(u, t + 0.7, 0.3, ease.back), ratio = sign.geometry.parameters.height;
             sign.visible = s > 0.01;
-            sign.scale.setScalar(Math.min(step * 0.96, 1.15 / ratio) * s);
-            sign.position.set(x, 3.75, 0.3);
-            subjects.at(-1)!.top = 4.1;
+            sign.scale.setScalar(step * 0.95 * s);
+            sign.position.set(x, 3.7, 0.3);
+            sign.rotation.z = 0.02 * Math.sin(u * 1.1 + x);
+            subjects.at(-1)!.top = 3.7 + (ratio * step) / 2;
           }
         }
         show.draw(u);
-        mixLight(LIGHTS.day, LIGHTS.office, 0.35, world.light);
-        world.lens.vignette = 0.5;
+        mixLight(LIGHTS.day, soap ? LIGHTS.gold : LIGHTS.office, soap ? 0.6 : 0.3, world.light);
+        world.light.lift = 0.12;
+        world.lens.vignette = 0.4;
         const cam = frame(subjects, { size: 'full', aspect: world.aspect, push: ramp(u, 0, 6), yaw: 0.05 * Math.sin(u * 0.3) });
         return cam;
       },

@@ -43,7 +43,23 @@ export function cover(beats: readonly TimedBeat[], length: number, o: Coverage):
     const yaw = present.length === 1 ? (hash(o.seed + raw.length * 3) - 0.5) * 0.5 : (hash(o.seed + raw.length) - 0.5) * 0.24;
     raw.push({ a, b: length, size, who: present.length ? present : o.cast, yaw, via, ...(to ? { to } : {}) });
   };
-  add(0, o.cast.length > 1 ? 'full' : 'medium', o.cast);
+  /** On an upright phone everybody together would be tiny: two at a time, and first of all the two whom it concerns. */
+  const crowded = (o.narrow ?? false) && o.cast.length > 2;
+  const pair = (t: number): string[] => {
+    const about = beats.filter((b) => isLine(b.beat) && o.cast.includes(b.beat.who)).toSorted((x, y) => Math.abs(x.a - t) - Math.abs(y.a - t));
+    const first = about.find((b) => b.b > t + 0.2) ?? about[0], line = first && isLine(first.beat) ? first.beat : null;
+    if (!line) return o.cast.slice(0, 2);
+    const at = o.cast.indexOf(line.who), other = line.to && o.cast.includes(line.to) ? line.to : o.cast[at ? at - 1 : 1]!;
+    return o.cast.filter((id) => id === line.who || id === other);
+  };
+  const everybody = (a: number, long = 0) => {
+    if (!crowded) return add(a, 'full', o.cast);
+    const pairs = [pair(a)];
+    for (const id of o.cast) if (!pairs.flat().includes(id) && (pairs.length + 1) * 1.8 < long) pairs.push([id, o.cast[(o.cast.indexOf(id) + 1) % o.cast.length]!]);
+    pairs.forEach((who, i) => add(a + (long / pairs.length) * i, i % 2 ? 'medium' : 'full', who));
+  };
+  if (o.cast.length > 1) everybody(0);
+  else add(0, 'medium', o.cast);
   const lines = beats.filter((b) => isLine(b.beat) && o.cast.includes(b.beat.who));
   let spoken = 0, told = 0;
   for (const timed of beats) {
@@ -59,8 +75,8 @@ export function cover(beats: readonly TimedBeat[], length: number, o: Coverage):
     }
     if (!o.cast.includes(beat.who)) {
       // The narrator speaks: show them all, then somebody whom it concerns.
-      add(a - 0.1, 'full', o.cast);
-      if (b - a > 2.6 && o.cast.length > 1) add(a + (b - a) * 0.52, 'close', [o.cast[told++ % o.cast.length]!], 'glide');
+      everybody(a - 0.1, b - a);
+      if (b - a > 2.6 && o.cast.length > 1 && !crowded) add(a + (b - a) * 0.52, 'close', [o.cast[told++ % o.cast.length]!], 'glide');
       continue;
     }
     const partner = beat.to && o.cast.includes(beat.to) ? [beat.to] : [];
@@ -84,7 +100,7 @@ export function cover(beats: readonly TimedBeat[], length: number, o: Coverage):
     }
   }
   const last = beats.at(-1);
-  if (last && length - last.b > SHORTEST) add(last.b + 0.3, 'full', o.cast);
+  if (last && length - last.b > SHORTEST) everybody(last.b + 0.3);
   return vary(tidy(raw, length));
 }
 

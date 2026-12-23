@@ -14,6 +14,7 @@ import { RIG_MAKERS } from './rigs';
 import { Puppet } from './puppet/body';
 import { Petals } from './sets/burst';
 import type { StageSet } from './sets/kit';
+import { gala } from './sets/gala';
 import { lineup } from './sets/lineup';
 import { office } from './sets/office';
 import { tunnel } from './sets/tunnel';
@@ -55,7 +56,8 @@ export function produce(world: World, table: TablePhoto, o: { kind: FilmKind; he
   const view = new TableView(world, table, asleep);
   const stuff = { table, dress: header.set };
   const sets = new Map<SetId, StageSet>([
-    ['lineup', lineup(stuff)], ['tunnel', tunnel(stuff, kind)], kind === 'soap' ? ['villa', villa(stuff)] : ['office', office(stuff)],
+    ['tunnel', tunnel(stuff, kind)],
+    ...(kind === 'soap' ? [['gala', gala(stuff)], ['villa', villa(stuff)]] as const : [['lineup', lineup(stuff)], ['office', office(stuff)]] as const),
   ]);
   for (const s of sets.values()) world.scene.add(s.group);
   const bits = new Bits(), petals = new Petals(60), confetti = new Petals(130, true);

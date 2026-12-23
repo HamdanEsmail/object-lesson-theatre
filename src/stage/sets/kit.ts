@@ -12,15 +12,18 @@ export interface SetState {
   storm?: number;
   /** How far the door is open. In the villa the door takes the place of the window. */
   door?: number;
-  /** Office: the desk in front of the actors, and the telephone on it (how hard it rings). */
+  /** Office: the desk in front of the actors, where its lamp stands, and the telephone (how hard it rings). */
   desk?: boolean;
-  phone?: number;
+  reading?: number;
+  phone?: { x: number; ring: number };
   /** Office: the lamp above somebody: place, height of its lower edge, angle. */
   lamp?: { x: number; y: number; swing: number; k: number };
   /** Villa: candles in front. */
   candles?: boolean;
   /** The pictures on the wall make room for the large board. */
   bare?: boolean;
+  /** No door: its letters would stand behind the title. */
+  closed?: boolean;
 }
 
 /** A place where scenes happen. Hidden sets cost nothing; everything that moves in them follows from `t`. */
