@@ -5,7 +5,7 @@ import { api, device, memo } from '../backend';
 import { desk } from '../desk';
 import { report, sentenceOf } from '../errors';
 import { go, linkTo } from '../route';
-import { luggage } from '../table';
+import { packedQuestion, unpack } from '../table';
 import { ClosedDoor } from './ClosedDoor';
 import { FilmTickets } from './FilmTickets';
 import { QuestionBox } from './QuestionBox';
@@ -17,25 +17,26 @@ import '../style/new.css';
 export default function NewPage() {
   const house = useQuery(api.house.status, { device });
   const warm = useMutation(api.house.warm), ask = useMutation(api.shows.ask);
-  const { table, take, useOurs, clear, leaveOut } = useTable();
-  const [question, setQuestion] = useState(luggage.question);
+  const { table, take, reuse, useOurs, clear, leaveOut } = useTable();
+  const [question, setQuestion] = useState(packedQuestion);
   const [kind, setKind] = useState<FilmKind>(memo.get('kind') === 'soap' ? 'soap' : 'detective');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const oops = useRef<HTMLDivElement>(null);
 
   useEffect(() => void (document.title = 'Your question. Object Lesson'), []);
-  useEffect(() => {
-    const { file, ours } = luggage;
-    Object.assign(luggage, { file: null, ours: false, question: '' });
-    if (file) void take(file);
-    else if (ours) useOurs();
-    // the luggage is unpacked once
-  }, []);
   const open = house?.open;
   useEffect(() => {
-    if (open) void warm({ device }).catch(report);
-  }, [open, warm]);
+    if (!open) return;
+    // Not before the door is open: nobody should lose their photo at the door.
+    const { file, photo, ours } = unpack();
+    if (file) void take(file);
+    else if (photo) reuse(photo);
+    else if (ours) useOurs();
+    void warm({ device }).catch(report);
+    // While the visitor types, the theatre is carried in.
+    void import('../show/ShowPage').then(() => import('../../stage')).catch(() => {});
+  }, [open, warm, take, reuse, useOurs]);
   useEffect(() => oops.current?.scrollIntoView({ block: 'center' }), [problem]);
 
   const raise = async (e: FormEvent) => {

@@ -1,5 +1,5 @@
 import { ConvexProvider, useConvexConnectionState } from 'convex/react';
-import { Component, type ReactNode, Suspense, lazy, useEffect, useState } from 'react';
+import { Component, type ReactNode, Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { backend } from './backend';
 import { report } from './errors';
 import { Peeping } from './figure/Peeping';
@@ -14,6 +14,15 @@ const HowPage = lazy(() => import('./pages/HowPage'));
 
 export function App() {
   const path = usePath();
+  const was = useRef(path);
+  useEffect(() => {
+    if (was.current === path) return;
+    was.current = path;
+    // A new page: screen readers and the Tab key begin at its top.
+    const root = document.getElementById('root')!;
+    root.tabIndex = -1;
+    root.focus({ preventScroll: true });
+  }, [path]);
   return (
     <ConvexProvider client={backend}>
       <Net key={path}>

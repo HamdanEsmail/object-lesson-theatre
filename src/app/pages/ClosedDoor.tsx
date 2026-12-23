@@ -22,7 +22,7 @@ export function ClosedDoor({ say }: { say: string | null }) {
   return (
     <>
     <div className="wrap closed">
-      <div className="closed-sign paper"><b>Closed</b><span>but not for everybody</span></div>
+      <div className="closed-sign paper"><b>Closed</b><span>see you soon</span></div>
       <h1>{say ?? 'The theatre is closed right now.'}</h1>
       <a className="btn" {...linkTo('/shows')}>Watch a recorded show</a>
       <form className="closed-door" onSubmit={knock}>

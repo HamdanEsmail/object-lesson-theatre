@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Lost } from '../App';
 import { Peeping } from '../figure/Peeping';
 import { go, linkTo } from '../route';
-import { luggage } from '../table';
+import { pack } from '../table';
 import { type ShowData, useLiveShow } from './data';
 import { Evening } from './Evening';
 import { type RecordedId, isRecorded, useRecordedShow } from './recorded';
@@ -27,7 +27,7 @@ function Page({ data }: { data: ShowData | null | undefined }) {
 
 function NoShow({ say, refused, question }: { say: string | undefined; refused: boolean; question: string }) {
   const again = (words: string) => {
-    luggage.question = words;
+    pack({ question: words });
     go('/new');
   };
   return (

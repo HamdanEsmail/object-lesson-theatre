@@ -35,7 +35,7 @@ button, label[for], summary { cursor: pointer }
 ul, ol { list-style: none }
 a { color: inherit }
 h1, h2, h3 { font: 400 30px/1.08 var(--loud); letter-spacing: .2px; text-wrap: balance }
-h1:focus, h2:focus, main:focus { outline: none }
+#root:focus, main:focus { outline: none }
 :focus-visible { outline: 4px solid #7fe3f0; outline-offset: 3px; border-radius: 12px }
 
 .velvet { background: radial-gradient(130% 760px at 50% 0, #8a1d42 0, #4c0e28 58%, #2a0715 100%) #2a0715 }

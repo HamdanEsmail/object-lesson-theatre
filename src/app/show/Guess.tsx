@@ -1,5 +1,5 @@
 import type { Choice } from '@shared/types';
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { memo } from '../backend';
 import { Qr } from '../pages/Qr';
 import { Tag } from '../pages/Tag';
@@ -19,6 +19,9 @@ export function Guess({ data, guess, goOn }: { data: ShowData; guess: { ask: str
     const timer = setInterval(() => setLeft((n) => Math.max(0, n - 1)), 1000);
     return () => clearInterval(timer);
   }, []);
+  // Keyboards and screen readers go on from here, not from the film behind it.
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => box.current?.focus({ preventScroll: true }), []);
   const votes = (board?.votes ?? []).filter((v) => v.round === 'during');
   const pick = (i: number) => {
     if (who === 0 && name.trim()) memo.set('name', name.trim());
@@ -35,7 +38,7 @@ export function Guess({ data, guess, goOn }: { data: ShowData; guess: { ask: str
   };
   const address = `${location.origin}/v/${view.code}`;
   return (
-    <div className="guess" role="dialog" aria-label="The guess">
+    <div className="guess" ref={box} tabIndex={-1} role="dialog" aria-label="The guess">
       <h1 className="guess-ask">{guess.ask}</h1>
       <Ring left={left} />
       <div className="guess-side">

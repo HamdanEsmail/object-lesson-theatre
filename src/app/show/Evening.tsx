@@ -29,6 +29,7 @@ export function Evening({ data }: { data: ShowData }) {
   const [laid, setLaid] = useState(0); // how often the table was laid
   const [opened, setOpened] = useState(0); // how often the film was prepared
   const host = useRef<HTMLDivElement>(null);
+  const voted = useRef(false);
   const [touched, setTouched] = useState<{ thing: string } | null>(null);
 
   const theatre = useTheatre(host, {
@@ -40,19 +41,24 @@ export function Evening({ data }: { data: ShowData }) {
     scene(_, p) {
       setPiece(p);
       // Other phones learn the answer together with the audience, not before.
-      if (p === 'inside' || p === 'truth') mark('revealed');
+      // (In some plays the paper model comes before the vote; it does not count.)
+      if (voted.current && (p === 'inside' || p === 'truth')) mark('revealed');
     },
     waiting: setLate,
-    end() {
-      if (stage) setPoster(posterOf(stage, host.current, scenes));
-      mark('revealed');
-      mark('finished');
-      setPhase('programme');
-      scrollTo(0, 0);
-    },
+    end: () => finish(),
     tap: (thing) => setTouched({ thing }),
   });
   const stage = theatre === 'none' ? null : theatre;
+
+  const finish = () => {
+    stage?.pause();
+    if (stage) setPoster(posterOf(stage, host.current, scenes));
+    mark('revealed');
+    mark('finished');
+    setCaption(null);
+    setPhase('programme');
+    scrollTo(0, 0);
+  };
 
   // ---------------------------------------------------------------- the stage follows the news
 
@@ -101,8 +107,20 @@ export function Evening({ data }: { data: ShowData }) {
     paused ? stage.play() : stage.pause();
     setPaused(!paused);
   };
+  useEffect(() => {
+    if (!filming) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== ' ' || e.target instanceof HTMLButtonElement || e.target instanceof HTMLInputElement) return;
+      e.preventDefault();
+      toggle();
+    };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  });
   const again = () => {
     void desk.unlock();
+    voted.current = false;
+    setPaused(false);
     setGuess(null);
     if (!opened) return setPhase('dressing');
     setPhase('film');
@@ -110,6 +128,7 @@ export function Evening({ data }: { data: ShowData }) {
     stage?.replay();
   };
   const goOn = (choice: number | null) => {
+    voted.current = true;
     setGuess(null);
     stage?.answer(choice);
   };
@@ -123,7 +142,7 @@ export function Evening({ data }: { data: ShowData }) {
       <div className="house">
         <div className="screen">
           <div className="screen-canvas" ref={host} onClick={filming ? toggle : undefined} />
-          {filming && !guess && <FilmButtons paused={paused} late={late} toggle={toggle} />}
+          {filming && !guess && <FilmButtons paused={paused} late={late} toggle={toggle} skip={view.status === 'done' ? finish : null} />}
           {filming && !guess && <Audience />}
           {filming && <p className="caption" aria-live="polite">{caption?.name && <b>{caption.name}</b>}{caption?.text}</p>}
           {filming && piece && piece !== 'wake' && !guess && <p className="turn" key="turn">Turn your phone for a bigger stage</p>}
@@ -136,12 +155,13 @@ export function Evening({ data }: { data: ShowData }) {
   );
 }
 
-function FilmButtons({ paused, late, toggle }: { paused: boolean; late: boolean; toggle(): void }) {
+function FilmButtons({ paused, late, toggle, skip }: { paused: boolean; late: boolean; toggle(): void; skip: (() => void) | null }) {
   return (
     <>
       <button className={`film-button ${paused ? 'big' : ''}`} onClick={toggle} aria-label={paused ? 'Go on' : 'Pause'}>
         <svg viewBox="0 0 24 24" aria-hidden="true">{paused ? <path d="M7 3.500v17l14 -8.500z" fill="currentColor" /> : <path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z" fill="currentColor" />}</svg>
       </button>
+      {paused && skip && <button className="btn small plain film-skip" onClick={skip}>Skip to the answer</button>}
       {late && !paused && <p className="film-late" role="status">The next scene is still getting dressed</p>}
     </>
   );

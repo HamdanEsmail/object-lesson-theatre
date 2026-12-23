@@ -4,7 +4,7 @@ import { memo } from '../backend';
 import { report } from '../errors';
 import { Figure } from '../figure/Figure';
 import { go, linkTo } from '../route';
-import { luggage } from '../table';
+import { pack } from '../table';
 import type { ShowData } from './data';
 import { Explain } from './Explain';
 import { type Poster } from './poster';
@@ -23,7 +23,9 @@ export function Programme({ data, poster, again }: { data: ShowData; poster: Pos
   );
   const cast = header?.cast.flatMap((r) => photo.things.filter((t) => t.id === r.body).map((thing) => ({ role: r, thing }))) ?? [];
   const next = (kind: 'same' | 'new') => {
-    Object.assign(luggage, { ours: view.photo.id.startsWith('table:'), question: kind === 'same' ? view.question : '' });
+    // The same table can play again at once: it is cut out already.
+    const ours = photo.id.startsWith('table:');
+    pack({ ours, photo: !ours && view.yours ? photo : null, question: kind === 'same' ? view.question : '' });
     if (kind === 'same') memo.set('kind', view.kind === 'soap' ? 'detective' : 'soap');
     go('/new');
   };

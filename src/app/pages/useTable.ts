@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, device } from '../backend';
 import { report, sentenceOf } from '../errors';
 import { PhotoError, preparePhoto } from '../photo';
-import { type OwnTable, ownTable, remember } from '../table';
+import { type Luggage, type OwnTable, ownTable, remember } from '../table';
 
 /** The table of the visitor, from the first tap until every thing on it is cut out. */
 export interface Table {
@@ -59,6 +59,11 @@ export function useTable() {
     }
   }, [uploadUrl, start]);
 
+  const reuse = useCallback((photo: NonNullable<Luggage['photo']>) => {
+    turn.current++;
+    setOurs(null);
+    setMine({ picture: photo.photoUrl ?? '', width: photo.width, height: photo.height, photoId: photo.id, problem: null });
+  }, []);
   const useOurs = useCallback(() => {
     turn.current++;
     setMine(null);
@@ -67,7 +72,7 @@ export function useTable() {
   const clear = useCallback(() => (turn.current++, setMine(null), setOurs(null)), []);
   useEffect(() => {
     const url = mine?.picture;
-    return () => void (url && setTimeout(URL.revokeObjectURL, 60_000, url));
+    return () => void (url?.startsWith('blob:') && setTimeout(URL.revokeObjectURL, 60_000, url));
   }, [mine?.picture]);
 
   const table: Table | null = ours
@@ -80,5 +85,5 @@ export function useTable() {
         problem: mine.problem ?? (view?.status === 'failed' ? WHY[view.problem ?? 'error'] : null),
       };
   const leaveOut = (thing: string) => mine?.photoId && void drop({ device, photoId: mine.photoId as never, thing }).catch(report);
-  return { table, take, useOurs, clear, leaveOut: mine ? leaveOut : null };
+  return { table, take, reuse, useOurs, clear, leaveOut: mine ? leaveOut : null };
 }

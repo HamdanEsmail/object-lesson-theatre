@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect } from 'react';
 import { desk } from '../desk';
 import { go, linkTo } from '../route';
-import { luggage } from '../table';
+import { pack } from '../table';
 import { Camera } from './icons';
 import { WakingTable } from './WakingTable';
 import '../style/front.css';
@@ -12,7 +12,7 @@ export function FrontPage() {
   useEffect(() => void (document.title = 'Object Lesson: your table plays the answer'), []);
   const withPhoto = (file: File | undefined) => {
     if (!file) return;
-    Object.assign(luggage, { file, ours: false });
+    pack({ file });
     go('/new');
   };
   return (
@@ -34,7 +34,7 @@ export function FrontPage() {
             <input type="file" accept="image/*" capture="environment" onChange={(e) => withPhoto(e.target.files?.[0])} onClick={() => void desk.unlock()} />
           </label>
           <nav aria-label="Other ways in">
-            <a className="lk" href="/new" onClick={(e) => (e.preventDefault(), Object.assign(luggage, { file: null, ours: true }), go('/new'))}>Use our table</a>
+            <a className="lk" href="/new" onClick={(e) => (e.preventDefault(), pack({ ours: true }), go('/new'))}>Use our table</a>
             <a className="lk" {...linkTo('/shows')}>Watch a show</a>
             <a className="lk" {...linkTo('/how')}>How it works</a>
           </nav>
