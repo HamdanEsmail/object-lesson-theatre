@@ -17,12 +17,17 @@
 .bubble::after { content: ""; position: absolute; left: calc(-1 * var(--lean)); bottom: -13px; margin-left: -8px; border: solid transparent; border-width: 15px 14px 0 3px; border-top-color: var(--cream) }
 .bubble.under { translate: var(--lean) 0 }
 .bubble.under::after { bottom: auto; top: -13px; border-width: 0 14px 15px 3px; border-bottom-color: var(--cream) }
-.found { position: absolute; right: 8px; top: 8px; display: grid; justify-items: end }
-.found li { max-width: 170px; padding: 6px 10px 5px; margin-bottom: -6px; background: #fffef8; color: var(--teal); font: 700 14px/1.15 var(--text); border-radius: 3px; box-shadow: 0 5px 12px rgba(20, 0, 10, .45); animation: fly-in .8s cubic-bezier(.2, 1.1, .4, 1) both }
-.found li:nth-child(2) { animation-delay: .5s } .found li:nth-child(3) { animation-delay: 1s } .found li:nth-child(4) { animation-delay: 1.5s } .found li:nth-child(5) { animation-delay: 2s }
+.found { position: absolute; left: 10px; right: 10px; bottom: 15px; display: flex; align-items: end }
+.found li { position: relative; flex: 0 1 auto; min-width: 0; max-width: 170px; padding: 7px 10px 5px; margin-right: -4px; background: #fffef8; color: var(--teal); font: 700 14px/1.12 var(--text); border-radius: 3px; box-shadow: 0 5px 12px rgba(20, 0, 10, .45); animation: fly-in .8s cubic-bezier(.2, 1.1, .4, 1) both }
+.found li:nth-child(2) { animation-delay: .5s } .found li:nth-child(3) { animation-delay: 1s } .found li:nth-child(4) { animation-delay: 1.5s }
 .found li::before { content: ""; position: absolute; left: 50%; top: -4px; width: 11px; height: 11px; border-radius: 50%; background: #e0304a; box-shadow: 0 2px 3px rgba(0, 0, 0, .4) }
 .found span { display: block; font: 600 12px/1 var(--text); color: #7a5565 }
-@keyframes fly-in { from { translate: -70vw 60vh; rotate: -200deg; scale: 2 } }
+.zzz { position: absolute; left: 56%; top: 46%; font: 400 40px/1 var(--show); color: #fffdf6; -webkit-text-stroke: 7px var(--plum); paint-order: stroke fill }
+.zzz i { position: absolute; font-style: normal; animation: zzz 3s infinite; opacity: 0 }
+.zzz i:nth-child(2) { font-size: 32px; animation-delay: .5s } .zzz i:nth-child(3) { font-size: 25px; animation-delay: 1s }
+@keyframes zzz { 0% { opacity: 0; translate: 0 0 } 20% { opacity: 1 } 80% { opacity: .9 } 100% { opacity: 0; translate: 74px -92px; rotate: 18deg } }
+.over-table .scan { position: absolute }
+@keyframes fly-in { from { translate: 40vw 60vh; rotate: -200deg; scale: 2 } }
 
 .behind { display: grid; gap: 26px; padding-top: 18px; padding-bottom: 20px }
 .behind h2 { font-size: 27px }
@@ -33,6 +38,7 @@
 .first-guess { display: grid; gap: 10px; animation: rise .5s both }
 .first-guess > p { color: var(--blush) }
 .first-guess > p:empty { display: none }
+.first-guess small { color: #6b3a1a; font-size: 15px; text-decoration: underline; text-underline-offset: 3px }
 
 .mirror-side { display: grid; gap: 12px; justify-items: center }
 .mirror-side h2 { justify-self: start }
@@ -202,7 +208,8 @@
   .is-dressing .over-table { position: sticky; top: 24px; grid-column: 1; grid-row: 1 }
   .behind { grid-column: 2; padding: 0; max-width: none }
   .bubble { font-size: 23px; max-width: 340px; padding: 14px 20px 11px }
-  .found li { font-size: 17px; max-width: 220px; padding: 9px 14px 7px }
+  .found li { font-size: 17px; max-width: 220px; padding: 10px 15px 7px }
+  .found { left: 22px; bottom: 22px }
   .programme { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); max-width: 1200px; gap: 44px; padding: 4px var(--edge) 20px; align-items: start }
   .sheet-poster img { height: 340px } .sheet-poster.titled img { aspect-ratio: 16 / 9.6 } .sheet-poster .figure { max-height: 270px }
   .sheet-poster h1 { font-size: 54px }

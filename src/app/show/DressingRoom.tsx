@@ -31,10 +31,16 @@ export function DressingRoom({ data, stage, ready, touched, raise }: Props) {
   return (
     <>
       <div className="over-table">
-        {!stage && photo.photoUrl && <img className="sleeping" src={photo.photoUrl} alt="Your table, still asleep" />}
+        {!stage && photo.photoUrl && (
+          <>
+            <img className="sleeping" src={photo.photoUrl} alt="Your table, still asleep" />
+            <p className="zzz" aria-hidden="true"><i>Z</i><i>z</i><i>z</i></p>
+            {photo.status === 'cutting' && <div className="scan" aria-hidden="true">✂</div>}
+          </>
+        )}
         <Bubble view={view} stage={stage} touched={touched} />
         <ul className="found" aria-label="Pages that were read">
-          {places.map((p, i) => <li key={p} style={{ rotate: `${[-5, 4, -2, 6, -4][i % 5]}deg` }}><span>We read</span>{p}</li>)}
+          {places.slice(-4).map((p, i) => <li key={p} style={{ rotate: `${[-4, 3, -2, 4][i % 4]}deg` }}><span>We read</span>{p}</li>)}
         </ul>
       </div>
       <div className="behind wrap">
@@ -129,6 +135,13 @@ function Bubble({ view, stage, touched }: { view: ShowData['view']; stage: Theat
 /** What does the visitor think before anybody has explained anything? */
 function FirstGuess({ data: { view, board, vote } }: { data: ShowData }) {
   const [mine, setMine] = useState<number | null>(null);
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (mine === null) return;
+    // Makes room for the mirror as soon as the visitor has made up their mind.
+    const timer = setTimeout(() => setSettled(true), 1400);
+    return () => clearTimeout(timer);
+  }, [mine]);
   if (!view.ask || view.choices.length < 2 || view.tone === 'gentle') return null;
   const pick = (i: number) => {
     setMine(i);
@@ -137,10 +150,10 @@ function FirstGuess({ data: { view, board, vote } }: { data: ShowData }) {
   const others = (board?.votes ?? []).filter((v) => v.round === 'before').length - (mine === null ? 0 : 1);
   return (
     <section className="first-guess">
-      <h2>While we dress: what do you think?</h2>
-      <p>{view.ask}</p>
-      {view.choices.map((c, i) => (
-        <button key={c.text} className="pick" aria-pressed={mine === i} onClick={() => pick(i)}><b>{i + 1}</b><span>{c.text}</span></button>
+      <h2>{settled ? 'You think:' : 'While we dress: what do you think?'}</h2>
+      {!settled && <p>{view.ask}</p>}
+      {view.choices.map((c, i) => (!settled || i === mine) && (
+        <button key={c.text} className="pick" aria-pressed={mine === i} onClick={() => (settled ? setSettled(false) : pick(i))}><b>{i + 1}</b><span>{c.text}</span>{settled && <small>Change</small>}</button>
       ))}
       <p role="status">{mine !== null && `Good. Nobody tells you yet.${others > 0 ? ` ${others} more ${others === 1 ? 'guess' : 'guesses'} are in.` : ''}`}</p>
     </section>

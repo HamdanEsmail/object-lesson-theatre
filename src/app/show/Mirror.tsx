@@ -1,6 +1,7 @@
 import type { FilmKind, Mood, ShowView, Thing, Wear } from '@shared/types';
 import { useEffect, useMemo, useState } from 'react';
 import { Figure } from '../figure/Figure';
+import { type OwnTable, ownTable } from '../table';
 
 /** The wardrobe before the writer has said who plays what. */
 const TRY: Record<FilmKind, { wears: Wear[]; mood: Mood; say: string }[]> = {
@@ -36,21 +37,27 @@ export function Mirror({ view }: { view: ShowView }) {
     const timer = setInterval(() => setN((k) => k + 1), 3800);
     return () => clearInterval(timer);
   }, [parts.length, n]);
-  if (!photo.things.length || !photo.photoUrl || (tone === 'gentle' && !parts.length)) return null;
+  // Until the scissors are done, somebody from our own table keeps the mirror warm.
+  const [ours, setOurs] = useState<OwnTable | null>(null);
+  const waiting = !photo.things.length || !photo.photoUrl;
+  useEffect(() => void (waiting && ownTable().then(setOurs, () => {})), [waiting]);
+  if (tone === 'gentle' && !parts.length) return null;
+  const from = waiting ? ours && { url: `/tables/${ours.id}/photo.jpg`, width: ours.width, height: ours.height, things: ours.things } : { url: photo.photoUrl!, width: photo.width, height: photo.height, things: photo.things };
+  if (!from) return null;
 
   const cast = parts[n % Math.max(1, parts.length)];
-  const good = photo.things.filter((t) => t.box.w * t.box.h > 0.012);
+  const good = from.things.filter((t) => t.box.w * t.box.h > 0.012);
   const trial = TRY[kind][n % TRY[kind].length]!;
-  const thing: Thing = cast?.thing ?? (good.length ? good : photo.things)[Math.floor(n / 2) % (good.length || photo.things.length)]!;
+  const thing: Thing = cast?.thing ?? (good.length ? good : from.things)[Math.floor(n / 2) % (good.length || from.things.length)]!;
   const wears = cast ? cast.role.wears : trial.wears, say = cast ? cast.role.intro : trial.say;
   const paper = header?.cast.filter((r) => r.body.startsWith('paper:')) ?? [];
   return (
     <section className="mirror-side">
-      <h2>{cast ? 'Tonight on this table' : 'Trying on hats'}</h2>
+      <h2>{cast ? 'Tonight on this table' : waiting ? 'Yours are still asleep. Ours try on hats.' : 'Trying on hats'}</h2>
       <button className="mirror" onClick={() => setN(n + 1)} aria-label={cast ? 'Show the next actor' : 'Try the next costume'}>
         <span className="mirror-glass" aria-hidden="true" />
         <Bulbs />
-        <Figure key={`${thing.id}${n}`} thing={thing} photo={{ url: photo.photoUrl, width: photo.width, height: photo.height }} wears={wears} mood={cast ? 'proud' : trial.mood} late={n % 3} />
+        <Figure key={`${thing.id}${n}`} thing={thing} photo={from} wears={wears} mood={cast ? 'proud' : trial.mood} late={n % 3} />
         <span className="mirror-say">{say}</span>
       </button>
       {cast ? <p className="mirror-name"><b>{cast.role.name}</b> your {cast.thing.name} as {cast.role.part}</p> : <p className="mirror-name">Tap the mirror for another hat.</p>}

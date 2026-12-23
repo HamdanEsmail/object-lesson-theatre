@@ -96,6 +96,10 @@ button.pick:active { transform: scale(.98) }
 
 .offline { position: fixed; z-index: 50; left: 50%; top: calc(10px + env(safe-area-inset-top)); translate: -50% 0; padding: 9px 16px 7px; border-radius: 12px; background: var(--night); color: #fff; font-weight: 700; box-shadow: 0 0 0 3px #fffdf6, var(--lift); white-space: nowrap }
 
+.scan { position: absolute; top: 0; bottom: 0; width: 0; border-left: 4px dashed #fffdf6; animation: scan 3.4s ease-in-out infinite alternate; font-size: 34px; line-height: 1; color: #fff }
+.scan::first-letter { margin-left: -17px }
+@keyframes scan { from { left: 5% } to { left: 92% } }
+
 @keyframes pop { from { scale: .6; opacity: 0 } 60% { scale: 1.06; opacity: 1 } }
 @keyframes rise { from { translate: 0 18px; opacity: 0 } }
 @media (min-width: 900px) {
