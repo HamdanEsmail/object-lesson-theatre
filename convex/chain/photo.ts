@@ -7,7 +7,7 @@ import { fromBase64, sizeOfJpeg, toBase64 } from '../lib/jpeg';
 import { expected } from '../lib/money';
 import { messageOf, report } from '../lib/report';
 import { Closed, Log } from '../lib/steps';
-import { crewFor } from '../partners';
+import { crewFor, isFake } from '../partners';
 import type { CutJob, CutResult } from '../workshops';
 
 /** The photo cannot be used, and the visitor should know why. */
@@ -19,6 +19,7 @@ class NoGood extends Error {
 }
 /** A play needs at least two things that can act; the rest of the cast can be cut from paper. */
 const FEWEST_ACTORS = 2;
+const MOST_PIXELS = 1600;
 
 /** Claude looks for things, the workshop cuts them out. The workshop is opened while Claude is still looking. */
 export const run = internalAction({
@@ -34,6 +35,8 @@ export const run = internalAction({
       const bytes = new Uint8Array(await file.arrayBuffer());
       const size = sizeOfJpeg(bytes);
       if (!size) throw new NoGood('not-a-photo');
+      // Larger ones are scaled down on the way to Claude, and then its boxes are off. The app never sends one.
+      if (Math.max(size.width, size.height) > MOST_PIXELS) throw new NoGood('error');
       const jpeg = toBase64(bytes);
 
       const looking = log.run(
@@ -50,7 +53,7 @@ export const run = internalAction({
       const empty = done.empty ? new Blob([fromBase64(done.empty)], { type: 'image/jpeg' }) : null;
       await ctx.runMutation(internal.photos.cut, {
         photo, things, place: seen.place, ...size, bytes: empty?.size ?? 0,
-        ...(empty ? { empty: await ctx.storage.store(empty) } : { emptyPath: '/tables/breakfast/empty.jpg' }),
+        ...(empty && { empty: await ctx.storage.store(empty) }), ...(isFake() && { emptyPath: '/tables/breakfast/empty.jpg' }),
       });
 
       /** The step for the visitor begins when there is a name to show, although the workshop is opened before that. */
