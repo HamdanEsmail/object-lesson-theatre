@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 /**
  * Paper that things can happen to. One patched Lambert material shows every effect that changes the surface: a colour laid
- * over it, a level that rises, frost, wrinkles, cracks, a half that is missing, dissolving, glowing. All of them are plain
+ * over it, a level that rises, frost, wrinkles, cracks, a half that is missing, dissolving, glowing, its inside. All of them are plain
  * numbers, so an effect is a function of time like everything else.
  */
 export interface Surface {
@@ -17,13 +17,22 @@ export interface Surface {
   half: { value: number };
   /** Torn in two: how wide the gap is, in shares of the width. The sheet has to be that much wider. */
   gap: { value: number };
+  /** Cut through: the colour of what is inside, and how far the knife has come. The peel stays as a rim. */
+  inside: { value: THREE.Vector4 };
+  /** The colour that the inside is taking on, and how far it has come. */
+  turn: { value: THREE.Vector4 };
+  /** Above this height there is nothing: a flame that has gone out. */
+  crop: { value: number };
   time: { value: number };
 }
+/** A value of `crop` that takes nothing away. */
+export const WHOLE = 2;
 
-const newSurface = (): Surface => ({
+export const newSurface = (): Surface => ({
   tint: { value: new THREE.Vector4(1, 0, 0, 0) }, fill: { value: new THREE.Vector4(0, 0, 1, 0) },
   frost: { value: 0 }, wrinkle: { value: 0 }, crack: { value: 0 }, vanish: { value: 0 }, glow: { value: 0 },
   half: { value: 0 }, gap: { value: 0 }, time: { value: 0 },
+  inside: { value: new THREE.Vector4(1, 1, 1, 0) }, turn: { value: new THREE.Vector4(1, 1, 1, 0) }, crop: { value: WHOLE },
 });
 
 /**
@@ -63,8 +72,8 @@ export function inLimelight<T extends THREE.Material>(material: T, rim = false):
 }
 
 const DECLARE = /* glsl */ `
-uniform vec4 uTint; uniform vec4 uFill;
-uniform float uFrost, uWrinkle, uCrack, uVanish, uGlow, uHalf, uGap, uTime;
+uniform vec4 uTint, uFill, uInside, uTurn;
+uniform float uCrop, uFrost, uWrinkle, uCrack, uVanish, uGlow, uHalf, uGap, uTime;
 float speck(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float jag(float v) { return abs(fract(v) - 0.5); }
 /** Where a torn sheet shows which part of its picture; outside of it there is nothing. */
@@ -73,6 +82,29 @@ vec2 torn(vec2 at) {
   float x = 0.5 + (at.x - 0.5) * (1.0 + uGap), rip = 0.5 + 0.09 * (jag(at.y * 6.0) + 0.5 * jag(at.y * 15.0) - 0.37);
   if (abs(x - rip) < uGap * 0.5) discard;
   return vec2(x - sign(x - rip) * uGap * 0.5, at.y);
+}
+/** 1 where the paper goes on for so far (in shares of its shorter side) in every direction, 0 near its edge. */
+float within(sampler2D picture, vec2 at, float far) {
+  vec2 size = vec2(textureSize(picture, 0)), step1 = far * min(size.x, size.y) / size;
+  float all = 0.0;
+  for (int i = 0; i < 12; i++) {
+    vec2 p = at + step1 * vec2(cos(0.5236 * float(i)), sin(0.5236 * float(i)));
+    all += texture2D(picture, p).a * step(0.0, p.x) * step(p.x, 1.0) * step(0.0, p.y) * step(p.y, 1.0);
+  }
+  return smoothstep(0.93, 0.995, all / 12.0);
+}
+/** Cut through with a knife that comes from above: flesh with fibres, lighter under the peel. It changes its colour in blots. */
+vec3 opened(sampler2D picture, vec2 q, vec3 peel, float grain) {
+  float knife = 1.06 - 1.12 * uInside.a + 0.03 * jag(q.x * 5.0), below = step(q.y, knife);
+  float flesh = within(picture, q, 0.082), pith = within(picture, q, 0.125);
+  float blot = 0.5 + 0.22 * sin(q.x * 13.0 + 2.6 * sin(q.y * 8.0)) + 0.22 * sin(q.y * 15.0 + 2.2 * sin(q.x * 10.0 + 1.0));
+  vec3 meat = mix(uInside.rgb, uTurn.rgb, smoothstep(blot - 0.22, blot + 0.22, uTurn.a * 1.5 - 0.25));
+  vec2 out1 = q - vec2(0.5, 0.45);
+  meat *= 0.965 + 0.05 * sin(atan(out1.y, out1.x) * 34.0) * smoothstep(0.08, 0.42, length(out1)) + 0.06 * (grain - 0.5);
+  meat = mix(mix(meat, vec3(1.0), 0.32), meat, pith);
+  vec3 skin = peel * (1.0 - 0.45 * flesh * (1.0 - flesh) * 4.0);
+  float shine = smoothstep(0.035, 0.0, abs(q.y - knife)) * step(uInside.a, 0.985);
+  return mix(mix(mix(skin, meat, flesh), peel, below), vec3(1.0), shine);
 }
 `;
 const PICTURE = /* glsl */ `
@@ -83,6 +115,10 @@ const PAINT = /* glsl */ `
 {
   float grain = speck(floor(q * 72.0));
   if (grain < uVanish) discard;
+  float brim = uCrop + 0.012 * sin(q.x * 31.0);
+  if (q.y > brim) discard;
+  if (q.y > brim - 0.016) diffuseColor.rgb = vec3(1.0, 0.99, 0.96); // the rim of the paper
+  if (uInside.a > 0.001) diffuseColor.rgb = opened(map, q, diffuseColor.rgb, grain);
   float edge = 0.5 + 0.05 * (jag(q.y * 9.0) + jag(q.y * 23.0) - 0.5);
   if (uHalf < -0.5 && q.x > edge) discard;
   if (uHalf > 0.5 && q.x < edge) discard;
@@ -120,6 +156,9 @@ export function paperMaterial(map: THREE.Texture, surface: Surface = newSurface(
     u.uGlow = surface.glow;
     u.uHalf = surface.half;
     u.uGap = surface.gap;
+    u.uInside = surface.inside;
+    u.uTurn = surface.turn;
+    u.uCrop = surface.crop;
     u.uTime = surface.time;
     lime(shader, true);
     shader.fragmentShader = shader.fragmentShader

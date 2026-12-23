@@ -15,12 +15,14 @@ export interface FaceState {
   blush: number; tear: number; sweat: number; vein: number;
   /** The face turns to the side, nods, tilts. */
   turn: number; nod: number; tilt: number;
+  /** An enormous yawn: the mouth takes half of the face, the eyes are squeezed shut. */
+  yawn: number;
 }
 
 const REST: FaceState = {
   open: 1, low: 0, lookX: 0, lookY: 0, pupil: 1, wide: 0, red: 0, love: 0, brow: 0, browY: 0, skew: 0,
   mouth: 0, smile: 0, width: 1, round: 0, side: 0, wobble: 0, grit: 0, blush: 0, tear: 0, sweat: 0, vein: 0,
-  turn: 0, nod: 0, tilt: 0,
+  turn: 0, nod: 0, tilt: 0, yawn: 0,
 };
 
 const FACES: Record<Mood, Partial<FaceState>> = {

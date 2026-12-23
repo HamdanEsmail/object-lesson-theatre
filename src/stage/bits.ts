@@ -5,7 +5,7 @@ import { plainPaper } from './paper-material';
 import { tearPicture } from './puppet/garments';
 
 /** Small things in numbers: drops, puffs of smoke, sparkles, hearts. One draw call for each kind that is in the picture. */
-export type Bit = 'drop' | 'puff' | 'spark' | 'star' | 'heart' | 'flake' | 'shard' | 'pool' | 'halo' | 'ice' | 'dash' | 'cloud' | 'bang' | 'cage';
+export type Bit = 'drop' | 'puff' | 'spark' | 'star' | 'heart' | 'flake' | 'shard' | 'pool' | 'halo' | 'ice' | 'dash' | 'cloud' | 'smoke' | 'flame' | 'bang' | 'cage';
 export interface BitLook {
   /** Width in shares of the height. */
   wide?: number;
@@ -14,22 +14,36 @@ export interface BitLook {
   flat?: boolean;
 }
 /** Light and smoke have no edge that one could cut out of paper. */
-const SOFT: Partial<Record<Bit, THREE.Blending>> = { puff: THREE.NormalBlending, spark: THREE.AdditiveBlending, halo: THREE.AdditiveBlending, ice: THREE.NormalBlending, dash: THREE.NormalBlending };
+const SOFT: Partial<Record<Bit, THREE.Blending>> = { puff: THREE.NormalBlending, spark: THREE.AdditiveBlending, halo: THREE.AdditiveBlending, ice: THREE.NormalBlending, dash: THREE.NormalBlending, smoke: THREE.NormalBlending, flame: THREE.NormalBlending };
 const MOST = 90;
 
+const cloud = (shadow: string) => rimmed(160, 128, (g) => {
+  g.fillStyle = shade(g, [0, 12, 0, 112], [[0, '#ffffff'], [0.55, '#f1ecf6'], [1, shadow]]);
+  for (const [x, y, r] of [[44, 78, 26], [74, 52, 34], [110, 66, 28], [80, 82, 30], [122, 86, 20]] as const) {
+    oval(g, x, y, r, r);
+    g.fill();
+  }
+}, 5);
 const PICTURES: Record<Bit, () => HTMLCanvasElement> = {
   drop: tearPicture,
   puff: () => painted(128, 128, (g) => {
     g.fillStyle = halo(g, 64, 64, 4, 62, [[0, 'rgba(255,252,246,.55)'], [0.5, 'rgba(236,228,236,.30)'], [1, 'rgba(220,210,226,0)']]);
     g.fillRect(0, 0, 128, 128);
   }),
-  cloud: () => rimmed(160, 128, (g) => {
-    g.fillStyle = shade(g, [0, 12, 0, 112], [[0, '#ffffff'], [0.55, '#f1ecf6'], [1, '#b9aecb']]);
-    for (const [x, y, r] of [[44, 78, 26], [74, 52, 34], [110, 66, 28], [80, 82, 30], [122, 86, 20]] as const) {
-      oval(g, x, y, r, r);
+  cloud: () => cloud('#b9aecb'),
+  /** The same, but light grey in the darkest room. */
+  smoke: () => cloud('#d3cedb'),
+  flame: () => rimmed(128, 192, (g) => {
+    for (const [k, colour] of [[1, '#ff8a1e'], [0.7, '#ffc531'], [0.4, '#fff6cf']] as const) {
+      g.fillStyle = colour;
+      g.beginPath();
+      g.moveTo(64, 178 - 160 * k);
+      g.bezierCurveTo(64 + 14 * k, 178 - 112 * k, 64 + 54 * k, 178 - 84 * k, 64 + 50 * k, 178 - 42 * k);
+      g.bezierCurveTo(64 + 46 * k, 178 + 6 * k, 64 - 46 * k, 178 + 6 * k, 64 - 50 * k, 178 - 42 * k);
+      g.bezierCurveTo(64 - 52 * k, 178 - 78 * k, 64 - 14 * k, 178 - 104 * k, 64, 178 - 160 * k);
       g.fill();
     }
-  }, 5),
+  }, 6),
   /** Where a hand has landed: a jagged star out of a comic. */
   bang: () => rimmed(320, 320, (g) => {
     g.translate(160, 160);

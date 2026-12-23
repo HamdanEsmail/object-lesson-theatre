@@ -69,7 +69,10 @@ export function rest(p: Pose, body: Build): Pose {
   p.scale = p.legs = p.stride = p.face = p.kit = p.arms = 1;
   p.hidden = false;
   moodFace('calm', p.mask);
-  for (const side of [0, 1] as const) hold(p, body, side, 'side', 'hang', 1);
+  for (const side of [0, 1] as const) {
+    hold(p, body, side, 'side', 'hang', 1);
+    p.hands[side].scale = 1;
+  }
   return p;
 }
 

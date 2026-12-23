@@ -171,14 +171,18 @@ export const BODYWEAR = {
     g.fill();
   }, 6),
 
-  pearls: () => rimmed(500, 190, (g) => {
-    for (let i = 0; i <= 16; i++) {
-      const q = i / 16, x = 30 + q * 440, y = 30 + Math.sin(q * Math.PI) * 104, r = 19 + 7 * Math.sin(q * Math.PI);
-      g.fillStyle = halo(g, x - r * 0.3, y - r * 0.4, 2, r * 1.4, [[0, '#ffffff'], [0.6, '#f0e8ef'], [1, '#a99bb5']]);
+  // Large beads with a gap between them and a red stone in the middle: from far away a tight white row looks like teeth.
+  pearls: () => rimmed(500, 210, (g) => {
+    for (let i = 0; i <= 12; i++) {
+      const q = i / 12, x = 28 + q * 444, y = 28 + Math.sin(q * Math.PI) * 104, r = 17 + 6 * Math.sin(q * Math.PI);
+      g.fillStyle = halo(g, x - r * 0.3, y - r * 0.4, 1, r * 1.5, [[0, '#ffffff'], [0.45, '#f7dfe4'], [1, '#a8748c']]);
       oval(g, x, y, r, r);
       g.fill();
     }
-  }, 6),
+    g.fillStyle = halo(g, 242, 160, 2, 44, [[0, '#ff9aa8'], [0.35, '#e0143c'], [1, '#6d0420']]);
+    oval(g, 250, 168, 25, 32);
+    g.fill();
+  }, 4),
 
   cape: () => rimmed(420, 590, (g) => {
     g.fillStyle = shade(g, [0, 0, 420, 0], [[0, '#16101f'], [0.5, '#2a1f3a'], [1, '#0f0a16']]);

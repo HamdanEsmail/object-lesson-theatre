@@ -49,6 +49,7 @@ export const GESTURES = {
   show: 'presents with an open palm',
   fists: 'shakes both fists',
   stop: 'flat hand: stop',
+  yawn: 'an enormous yawn with stretched arms, no word needed',
 } as const;
 export type Gesture = keyof typeof GESTURES;
 
@@ -187,13 +188,15 @@ export const EFFECTS = {
   grow: 'gets bigger', shrink: 'gets smaller', swell: 'puffs up round', squash: 'pressed flat', stretch: 'pulled long',
   wrinkle: 'folds into wrinkles', smooth: 'becomes smooth again', limp: 'goes soft and hangs down', stiff: 'goes hard and straight',
   tilt: 'leans over', fill: 'fills up from below with a colour', drain: 'runs empty', tint: 'takes on a colour', glow: 'glows',
-  smoke: 'smokes', freeze: 'frost creeps over it', melt: 'drips and sags', shiver: 'trembles', drip: 'drops fall from it',
+  open: 'is cut through: one sees its inside in the colour you name (cream, white, pink, yellow ...), only the peel stays as a rim; once more with another colour, and only the inside slowly changes',
+  out: 'its flame goes out, a thin thread of smoke rises: for a candle, a match, a stove', lit: 'its flame burns, or burns again',
+  smoke: 'light smoke rises from its top', freeze: 'frost creeps over it', melt: 'drips and sags', shiver: 'trembles', drip: 'drops fall from it',
   crack: 'cracks run through it', split: 'breaks into two halves', multiply: 'becomes many small copies', sink: 'sinks into the ground',
   float: 'rises into the air', spin: 'turns round', sparkle: 'sparkles clean', vanish: 'dissolves',
 } as const;
 export type Effect = keyof typeof EFFECTS;
 
-export const COLOURS = ['red', 'orange', 'yellow', 'green', 'blue', 'violet', 'brown', 'grey', 'white', 'gold'] as const;
+export const COLOURS = ['red', 'orange', 'yellow', 'green', 'blue', 'violet', 'brown', 'grey', 'white', 'gold', 'cream', 'pink'] as const;
 export type Colour = (typeof COLOURS)[number];
 
 /** The set pieces: scenes that were directed once by hand and play with any cast. */

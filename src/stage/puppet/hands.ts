@@ -11,8 +11,10 @@ const SHAPES: Record<Glove, { palm: [number, number, number, number]; fingers: F
   // The finger stands at the edge of the hand and the thumb far out. A single finger in the middle would be a rude sign.
   point: { palm: [138, 160, 46, 44], fingers: [[104, 138, 94, 24, 34], [140, 134, 144, 128, 34], [166, 146, 172, 140, 31]], thumb: [108, 178, 42, 152, 33] },
   fist: { palm: [128, 140, 50, 44], fingers: [[96, 122, 92, 108, 34], [122, 114, 121, 100, 35], [150, 118, 154, 104, 34], [170, 136, 176, 126, 31]], thumb: [92, 156, 136, 152, 30] },
-  up: { palm: [128, 150, 48, 42], fingers: [[156, 122, 178, 122, 31], [160, 146, 186, 146, 32], [156, 170, 180, 170, 30]], thumb: [104, 124, 98, 46, 34] },
-  flat: { palm: [128, 140, 52, 34], fingers: [[156, 122, 214, 108, 28], [162, 138, 226, 134, 28], [158, 156, 214, 162, 27]], thumb: [108, 120, 96, 72, 29] },
+  // An open palm that offers something: the fingers bend upwards, and so does the thumb.
+  up: { palm: [122, 156, 45, 43], fingers: [[100, 130, 100, 56, 30], [122, 120, 136, 36, 31], [146, 128, 178, 56, 30]], thumb: [154, 168, 212, 146, 31] },
+  // The edge of a hand, the fingers side by side.
+  flat: { palm: [128, 158, 42, 44], fingers: [[106, 130, 106, 56, 29], [128, 124, 130, 42, 30], [150, 130, 154, 58, 29]], thumb: [98, 164, 70, 124, 28] },
   hang: { palm: [128, 112, 42, 44], fingers: [[104, 142, 94, 190, 29], [126, 150, 124, 206, 30], [150, 144, 158, 192, 29]], thumb: [96, 104, 62, 136, 28] },
   claw: { palm: [128, 154, 46, 46], fingers: [[92, 122, 56, 74, 27], [118, 108, 112, 40, 27], [148, 112, 170, 46, 27], [168, 132, 214, 92, 26]], thumb: [96, 166, 44, 156, 27] },
 };

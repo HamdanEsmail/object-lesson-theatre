@@ -10,8 +10,8 @@ export const secret: Piece = {
   gaps: { head: 1.2, tail: 1 },
   make(ctx) {
     const who = ctx.scene.opts.who ?? present(ctx)[0] ?? '', { film } = ctx, { world } = film, love = soap(ctx);
-    // Meant for one alone. If the script lets somebody answer, that one stands beside and is seen.
-    const cast = [...new Set([who, ...ctx.beats.flatMap(({ beat }) => (isLine(beat) && film.actor(beat.who) ? [beat.who] : []))])], home = love || film.gentle ? (cast.length > 1 ? -1.5 : 0) : -2.6;
+    // Meant for one alone. If the script lets somebody answer or come in, that one stands beside and is seen.
+    const cast = [...new Set([who, ...ctx.beats.flatMap(({ beat }) => (isLine(beat) ? [beat.who] : beat.args.slice(0, 1)).filter((id) => film.actor(id)))])], home = love || film.gentle ? (cast.length > 1 ? -1.5 : 0) : -2.6;
     return talk(ctx, {
       cast, light: film.gentle ? 'gentle' : love ? 'red' : 'cold', tighten: true, tune: tuneOf(ctx, false),
       places: () => cast.map((_, i) => ({ x: home + 3.4 * i, z: 0 })),

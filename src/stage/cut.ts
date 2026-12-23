@@ -1,8 +1,10 @@
 import type { Thing } from '@shared/types';
 import type { TablePhoto } from './api';
 import type { Point } from './anatomy';
-import { COPIES, canvas, inkOf, painted, type Ink } from './canvas';
+import { COPIES, blurred, canvas, inkOf, painted, type Ink } from './canvas';
 import { type Rgb, parse } from './colour';
+import { type Exposure, expose, exposed, exposureFor, lampOf, paleness } from './exposure';
+import { type Flame, findFlame, mayBurn } from './flame';
 import { TAU } from './math';
 import { traced, upright } from './outline';
 
@@ -17,6 +19,8 @@ export interface Cutout {
   /** So many times wider than in the photo. */
   chunk?: number;
   colour: Rgb;
+  /** The flame that burns on it in the photo. */
+  flame?: Flame | null;
 }
 
 export type PhotoSource = TablePhoto['photo'];
@@ -33,20 +37,40 @@ export function cutThing(photo: PhotoSource, thing: Thing, tall = 620): Cutout {
   const k = h / frame.h; // canvas pixels per photo height
   const w = Math.round(frame.w * k * chunk);
   const rim = Math.round(Math.sqrt(w * h) * 0.02);
-  const front = painted(w + 2 * rim, h + 2 * rim, (g) => {
-    rimAround(g, points, w, h, rim);
-    g.save();
-    trace(g, points, w, h, rim);
-    g.clip();
-    g.translate(rim - frame.left * k * chunk, rim - frame.top * k);
-    g.scale(chunk, 1);
-    g.rotate(frame.turn);
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(photo, -frame.cx * k, -frame.cy * k, (pw / ph) * k, k);
-    g.restore();
+  const inside = canvas(w + 2 * rim, h + 2 * rim), g = inside.getContext('2d', { willReadFrequently: true })!;
+  trace(g, points, w, h, rim);
+  g.clip();
+  g.translate(rim - frame.left * k * chunk, rim - frame.top * k);
+  g.scale(chunk, 1);
+  g.rotate(frame.turn);
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(photo, -frame.cx * k, -frame.cy * k, (pw / ph) * k, k);
+  g.resetTransform();
+  const flame = mayBurn(thing) ? findFlame(pixelsOf(inside, 48, 96), 48, 96) : null;
+  const fair = develop(inside, photo, thing);
+  const front = painted(w + 2 * rim, h + 2 * rim, (f) => {
+    rimAround(f, points, w, h, rim);
+    f.drawImage(inside, 0, 0);
   });
-  const back = painted(w + 2 * rim, h + 2 * rim, (g) => rimAround(g, points, w, h, rim));
-  return { front, back, rim, w, h, outline: points, colour: parse(thing.colour), chunk };
+  const back = painted(w + 2 * rim, h + 2 * rim, (f) => rimAround(f, points, w, h, rim));
+  return { front, back, rim, w, h, outline: points, colour: exposed(parse(thing.colour), fair), chunk, flame };
+}
+
+const lamps = new WeakMap<PhotoSource, Rgb>();
+const pixelsOf = (picture: PhotoSource, w: number, h: number): Uint8ClampedArray => {
+  const g = canvas(w, h).getContext('2d', { willReadFrequently: true })!;
+  g.drawImage(picture, 0, 0, w, h);
+  return g.getImageData(0, 0, w, h).data;
+};
+/** Gives a cut-out the exposure that it lacked in the photo: see exposure.ts. */
+function develop(inside: HTMLCanvasElement, photo: PhotoSource, thing: Thing): Exposure {
+  let lamp = lamps.get(photo);
+  if (!lamp) lamps.set(photo, (lamp = lampOf(pixelsOf(photo, 48, 48))));
+  const { width: w, height: h } = inside, fair = exposureFor(pixelsOf(inside, 40, 40), lamp, paleness(thing));
+  const g = inkOf(inside), picture = g.getImageData(0, 0, w, h);
+  expose(picture.data, pixelsOf(blurred(inside, Math.max(4, Math.min(w, h) / 9)), w, h), fair);
+  g.putImageData(picture, 0, 0);
+  return fair;
 }
 
 /** Makes a cut-out of a drawing on a transparent ground. */

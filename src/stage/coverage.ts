@@ -1,7 +1,7 @@
 import { isLine } from '../../shared/script';
 import type { ShotSize } from './camera';
 import { clamp, hash } from './math';
-import type { TimedBeat } from './timing';
+import { type TimedBeat, YAWN_SECONDS } from './timing';
 
 /** Which shot when: the part of a director that can be written down as rules. */
 export interface Shot {
@@ -33,6 +33,9 @@ export interface Coverage {
   shown?: (beat: TimedBeat) => string | null;
 }
 
+/** Somebody who has to be in the picture from `a` to `b`. */
+export interface Must { who: string; a: number; b: number }
+
 export const SHORTEST = 1.1;
 /** See acts.ts: how long the big moment holds its breath. */
 export const HOLD = 1.25;
@@ -42,6 +45,10 @@ export const hitOf = (d: { a: number; big: boolean }): number => (d.big ? d.a + 
 const LONG = 4.2;
 /** So long a paper that is new on stage stays in the picture, and for as long as somebody talks about it. */
 const NEW = 3;
+/** After somebody has come in or something has happened to them, one sees them for so long. */
+const AFTER = 0.7;
+/** A word that begins this much before a cut is not noticed. */
+const BLINK = 0.06;
 const SIZES: ShotSize[] = ['wide', 'full', 'medium', 'close', 'tight'];
 
 export function cover(beats: readonly TimedBeat[], length: number, o: Coverage): Shot[] {
@@ -110,15 +117,66 @@ export function cover(beats: readonly TimedBeat[], length: number, o: Coverage):
       add(a - 0.12, size, near || o.narrow ? [beat.who] : [beat.who, ...partner]);
     }
     if (b - a > LONG && !o.tighten) {
-      // a look at the one who has to listen, then back
-      if (partner.length) add(a + (b - a) * 0.52, 'close', partner);
+      // a look at both of them, then back
+      if (partner.length) add(a + (b - a) * 0.52, 'medium', [beat.who, ...partner]);
       add(a + (b - a) * 0.52 + (partner.length ? 1.25 : 0), partner.length || size !== 'close' ? 'close' : 'medium', [beat.who]);
     }
   }
   const last = beats.at(-1);
   if (last && length - last.b > SHORTEST) everybody(last.b + 0.3);
   if (o.shown) keepNew(raw, beats, o.shown, o.cast);
-  return vary(tidy(raw, length));
+  return vary(inSight(tidy(raw, length), musts(beats, o), o.cast));
+}
+
+/**
+ * Whoever speaks is seen from the first word to the last, and whoever comes in, or has something done to them, is seen when
+ * it happens and a moment longer.
+ */
+export const musts = (beats: readonly TimedBeat[], o: Pick<Coverage, 'cast' | 'subjects'>): Must[] =>
+  beats.flatMap((timed, i): Must[] => {
+    const { beat, a, b } = timed;
+    if (isLine(beat)) return o.cast.includes(beat.who) ? [{ who: beat.who, a, b: beat.gesture === 'yawn' ? Math.max(b, a + YAWN_SECONDS) : b }] : [];
+    if (beat.verb === 'link') return [];
+    // Whoever goes is let go, and what happens next has a picture of its own.
+    const next = beats[i + 1], until = beat.verb === 'leave' || beat.verb === 'hide' ? a + (b - a) / 2 : next && !isLine(next.beat) ? Math.min(b + AFTER, next.a - 0.12) : b + AFTER;
+    return (o.subjects?.(timed) ?? []).filter((id) => !id.startsWith('pin:')).map((who) => ({ who, a: hitOf({ a, big: beat.big }), b: until }));
+  });
+
+/** The last word on every list of shots: a new shot, or a wider one, wherever somebody would be missed. */
+export function inSight(shots: readonly Shot[], must: readonly Must[], cast: readonly string[]): Shot[] {
+  const out: Shot[] = [];
+  const keep = (shot: Shot) => {
+    const before = out.at(-1);
+    if (before && before.size === shot.size && before.who.join() === shot.who.join()) before.b = shot.b;
+    else out.push(shot);
+  };
+  const queue = shots.map((s) => ({ ...s }));
+  for (let shot = queue.shift(); shot; shot = queue.shift()) {
+    const { a, b, who } = shot, here = must.filter((m) => m.a < b - BLINK && m.b > a + BLINK), missed = here.filter((m) => !who.includes(m.who));
+    if (!missed.length) {
+      keep(shot);
+      continue;
+    }
+    const before = out.at(-1), said = Math.max(...here.map((m) => m.b));
+    // A card can wait until the sentence is finished.
+    if (before && who.every((id) => id.startsWith('pin:')) && said - a < SHORTEST && b - said > SHORTEST && here.every((m) => before.who.includes(m.who))) {
+      before.b = said;
+      keep({ ...shot, a: said });
+      continue;
+    }
+    // Where somebody else becomes important there is a cut, if one can read what comes before and after it.
+    const cut = here.flatMap((m) => [m.a - 0.12, m.b + 0.05]).filter((t) => t - a >= SHORTEST && b - t >= SHORTEST).toSorted((x, y) => x - y)[0];
+    if (cut !== undefined) {
+      queue.unshift({ ...shot, b: cut }, { ...shot, a: cut, via: 'cut' });
+      continue;
+    }
+    // Cards and papers stay, and so does everybody who was there before it began.
+    const people = [...new Set(here.map((m) => m.who))], early = Math.min(...here.map((m) => m.a)) > a + 0.3;
+    const whole = [...people, ...who.filter((id) => (early || !cast.includes(id)) && !people.includes(id))];
+    delete shot.to;
+    keep({ ...shot, who: whole, via: 'cut', size: whole.length > 2 ? 'full' : whole.length > 1 || shot.size === 'full' || shot.size === 'wide' ? 'medium' : shot.size });
+  }
+  return out;
 }
 
 /** What has just been put on stage is what the talk is about: every shot shows it, together with whoever speaks. */
@@ -128,7 +186,7 @@ function keepNew(raw: Shot[], beats: readonly TimedBeat[], shown: NonNullable<Co
     if (!paper) continue;
     const from = move.a - 0.1, talk = beats.find((b) => isLine(b.beat) && b.b > move.a + 0.3), until = Math.max(move.a + NEW, talk && talk.a < move.a + 1 ? talk.b : 0);
     for (const shot of raw) {
-      if (shot.a <= from || shot.a >= until || shot.who.includes(paper)) continue;
+      if (shot.a <= from || shot.a >= until || shot.who.includes(paper) || shot.who.some((id) => id.startsWith('pin:'))) continue;
       const alone = shot.who.length < cast.length || cast.length === 1;
       Object.assign(shot, { who: [...(alone ? shot.who.slice(0, 1) : shot.who), paper], size: alone ? 'medium' : 'full', via: 'cut' });
       delete shot.to;

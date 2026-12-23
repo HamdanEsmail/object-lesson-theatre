@@ -116,8 +116,8 @@ function alone(world: World, puppet: Puppet, pose: () => void) {
   return world.canvas;
 }
 
-async function one(id: string, wears: Wear[]) {
-  const table = await loadTable();
+async function one(id: string, wears: Wear[], name?: string) {
+  const table = await loadTable(name);
   const thing = table.things.find((t) => t.id === id)!;
   const world = room(330, 330);
   const puppet = new Puppet(cutThing(table.photo, thing), { cm: thing.cm, wears, seed: 3 });
@@ -128,19 +128,25 @@ export async function moodSheet(id = 't1'): Promise<HTMLCanvasElement> {
   const { world, puppet } = await one(id, []);
   return contactSheet(names(MOODS).map((mood) => ({ name: mood, draw: () => alone(world, puppet, () => act(puppet, mood)) })), 8);
 }
-export async function gestureSheet(id = 't6'): Promise<HTMLCanvasElement> {
-  const { world, puppet } = await one(id, ['pearls']);
+/** All gestures of one thing, or one of them from its beginning to its end: `gestures t6`, `gestures t6 yawn`. */
+/** Moments of a line, for a gesture that is looked at alone. */
+const TIMES = [0.15, 0.4, 0.7, 1.1, 1.4, 1.6, 1.8, 2.1, 2.3, 2.55, 2.9];
+export async function gestureSheet(words = 't6', name?: string): Promise<HTMLCanvasElement> {
+  const [id = 't6', only] = words.split(' '), { world, puppet } = await one(id, ['pearls'], name);
+  if (only) return contactSheet(only.split(',').flatMap((g) => TIMES.map((q) => ({ name: `${g} ${q}`, draw: () => alone(world, puppet, () => act(puppet, 'calm', g as Gesture, q)) }))), TIMES.length);
   return contactSheet(names(GESTURES).map((g) => ({ name: g, draw: () => alone(world, puppet, () => act(puppet, 'calm', g)) })), 8);
 }
-export async function wearSheet(id = 't1'): Promise<HTMLCanvasElement> {
-  const table = await loadTable();
-  const thing = table.things.find((t) => t.id === id)!;
+export async function wearSheet(words = 't1', name?: string, cast?: string): Promise<HTMLCanvasElement> {
+  const table = await loadTable(name), asked = words.split(/[ ,]+/), clothes = names(WEARS).filter((w) => asked.includes(w));
+  const things = table.things.filter((t) => (cast ? cast.split(',') : clothes.length ? [t.id] : asked).includes(t.id));
   const world = room(300, 330);
-  const cut = cutThing(table.photo, thing);
-  return contactSheet(names(WEARS).map((wear) => {
-    const puppet = new Puppet(cut, { cm: thing.cm, wears: [wear], seed: 3 });
-    puppet.group.visible = false;
-    world.scene.add(puppet.group);
-    return { name: wear, draw: () => alone(world, puppet, () => act(puppet, 'calm')) };
-  }), 8);
+  return contactSheet(things.flatMap((thing) => {
+    const cut = cutThing(table.photo, thing);
+    return (clothes.length ? clothes : names(WEARS)).map((wear) => {
+      const puppet = new Puppet(cut, { cm: thing.cm, wears: [wear], seed: 3 });
+      puppet.group.visible = false;
+      world.scene.add(puppet.group);
+      return { name: `${thing.name}, ${wear}`, draw: () => alone(world, puppet, () => act(puppet, 'happy')) };
+    });
+  }), clothes.length || 8);
 }

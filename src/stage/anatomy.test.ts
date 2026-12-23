@@ -27,6 +27,13 @@ describe('anatomy', () => {
     const fork = [[-0.04, 0], [0.04, 0], [0.06, 1], [-0.06, 1]] as const;
     expect(measure(fork).face.r).toBeGreaterThan(0.12);
   });
+  it('hangs a necklace under the face, not at one leg', () => {
+    // a head on the right, and a leg far on the left
+    const toy = [[-1.2, 0], [-0.8, 0], [-0.7, 0.35], [0.2, 0.35], [0.4, 0.2], [0.9, 0.2], [0.9, 1], [0.1, 1], [0, 0.6], [-1.2, 0.6]] as const, { collar, face } = measure(toy);
+    expect(face.x).toBeGreaterThan(0.3);
+    expect(Math.abs(collar.x - face.x)).toBeLessThan(face.r);
+    expect(collar.y).toBeGreaterThan(0.18);
+  });
   it('takes the slice that is nearest', () => {
     const cup = [[-1, 0], [1, 0], [1, 1], [0.5, 1], [0.5, 0.5], [-0.5, 0.5], [-0.5, 1], [-1, 1]] as const;
     expect(slice(cup, 0.8, -0.7)).toEqual([-1, -0.5]);

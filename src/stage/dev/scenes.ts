@@ -105,6 +105,27 @@ export async function effectSheet(o: Options): Promise<HTMLCanvasElement> {
   return contactSheet(cells, Number(o.columns ?? 8));
 }
 
+/** One effect after the other on one thing of any table: `then t9 out,lit --table b9`, `then t2 open-cream,open-brown`. A paper goes by its name. */
+export async function thenSheet(o: Options): Promise<HTMLCanvasElement> {
+  await loadFonts();
+  const [id = 't1', list = 'open-cream,open-brown'] = (o.words ?? '').split(' '), effects = list.split(',').map((e) => e.split('-'));
+  const table = await loadTable(o.table), { kind, header } = modelPlay('bath', table, `${id},${table.things.filter((t) => t.id !== id).map((t) => t.id).join()}`);
+  const aspect = Number(o.aspect ?? 1), w = Number(o.w ?? 300), world = new World(canvas(8, 8), { keep: true, shadows: 1024 });
+  world.resize(w, Math.round(w / aspect), 1);
+  const film = produce(world, table, { kind, header, seed: 3, gentle: false, calm: false }), who = header.cast.find((r) => r.body === id)?.id ?? id;
+  const wait: ReadyScene['beats'][number] = { k: 'move', verb: 'wait', args: [], big: false };
+  const scene: ReadyScene = { n: 5, piece: 'meet', opts: {}, clips: [], drawn: [], pins: [], beats: [wait, ...effects.flatMap((words) => [{ k: 'move' as const, verb: 'fx' as const, args: [who, ...words], big: o.big === 'yes' }, wait, wait])] };
+  const reel = stage(film, scene), moves = reel.beats.filter(({ beat }) => isMove(beat) && beat.verb === 'fx');
+  const cells = [{ name: 'before', u: 0.7 }, ...moves.flatMap(({ a, b }, i) => [0.3, 0.6, 1, 1.7].map((q) => ({ name: `${effects[i]!.join(' ')} ${q}`, u: a + (b - a) * q })))].map(({ name, u }) => ({
+    name,
+    draw() {
+      project(film, reel, u);
+      return world.canvas;
+    },
+  }));
+  return contactSheet(cells, Number(o.columns ?? cells.length));
+}
+
 /** Every move of the script, early, in the middle and at its end: `acts`, `acts slap,arrest`. */
 export async function actSheet(o: Options): Promise<HTMLCanvasElement> {
   await loadFonts();
