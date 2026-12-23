@@ -13,7 +13,7 @@ export function office({ table, dress }: SetStuff): StageSet {
   group.add(
     floor(planks(table), 26, 11, 1.4),
     wall(panels(table), 26, 2.5, 1.25, WALL_Z + 0.03),
-    wall(wallpaper(), 26, 11, 5.5, WALL_Z),
+    wall(wallpaper(), 26, 11, 5.5, WALL_Z, 0.5),
   );
 
   const window = new THREE.Group();

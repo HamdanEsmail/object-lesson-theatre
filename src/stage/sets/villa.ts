@@ -14,7 +14,7 @@ export function villa({ table, dress }: SetStuff): StageSet {
   group.add(
     floor(wood(table, { from: 0.5, to: 1, w: 1600, h: 700, dark: 0.06 }), 26, 11, 1.4),
     wall(wood(table, { from: 0, to: 0.5, w: 2000, h: 300, dark: 0.3 }), 26, 2.6, 1.3, WALL_Z),
-    wall(wallpaper(), 26, 9.4, 7.1, WALL_Z + 0.02),
+    wall(wallpaper(), 26, 9.4, 7.1, WALL_Z + 0.02, 0.5),
   );
   const rug = flat(rugPicture(), 11.5, { h: 4.6, shadow: false });
   rug.rotation.x = -Math.PI / 2;
@@ -45,7 +45,9 @@ export function villa({ table, dress }: SetStuff): StageSet {
   chandelier.position.set(-3.1, 8.6, -1.4);
   const crystal = flat(chandelierPicture(), 3.8);
   crystal.geometry.translate(0, -1.5, 0);
-  chandelier.add(crystal);
+  const chain = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 8), new THREE.MeshLambertMaterial({ color: '#c98a1c' }));
+  chain.position.set(0, 3.9, -0.02); // an upright picture sees high up
+  chandelier.add(crystal, chain);
   group.add(chandelier);
 
   const entry = door('soap', { dress });

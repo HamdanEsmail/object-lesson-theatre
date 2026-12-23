@@ -150,7 +150,7 @@ export class Acts {
     if (!p) {
       const s = this.show.subject(id);
       if (s && this.doing.some((d) => d.verb === 'arrest' && d.args[0] === id && this.now >= d.a)) return { ...s, half: s.half + 0.6, top: Math.max(s.top, 0.9 + this.show.part(id)!.puppet.tall) };
-      return s && this.signed(id, this.now) ? { ...s, top: s.top + 0.95 } : s;
+      return s && this.signed(id, this.now) ? { ...s, top: s.top + 0.95, sign: true } : s;
     }
     const { x, y, z, width, height, scale } = p.shape, many = this.doing.some((d) => d.verb === 'fx' && d.args[0] === id && d.args[1] === 'multiply');
     const reach = many ? 1.9 : 0.25;

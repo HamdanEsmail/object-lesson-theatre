@@ -17,6 +17,8 @@ export interface Subject {
   faceX: number; faceY: number; faceR: number;
   /** A card: it has no face, all of it has to be in the picture at any size. */
   whole?: boolean;
+  /** Words hang above the head: a close shot shows them too. */
+  sign?: boolean;
 }
 
 export interface Framing {
@@ -50,7 +52,10 @@ function boxOf(s: Subject, size: ShotSize): Box {
     const waist = around(1.9, 1.9, 1.7);
     return { ...waist, left: Math.min(waist.left, s.x - s.half * 0.8), right: Math.max(waist.right, s.x + s.half * 0.8), high: Math.max(waist.high, s.top + 0.08), low: Math.max(waist.low, s.feet) };
   }
-  if (size === 'close') return around(1.65, 1.5, 1.6);
+  if (size === 'close') {
+    const head = around(1.65, 1.5, 1.6);
+    return s.sign ? { ...head, high: Math.max(head.high, s.top + 0.08) } : head;
+  }
   if (size === 'tight') return around(1.1, 0.85, 1.0);
   return whole;
 }

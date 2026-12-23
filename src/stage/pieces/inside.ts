@@ -68,7 +68,7 @@ export const inside: Piece = {
           });
           pose.hidden = k <= 0.001;
           if (pose.hidden) return;
-          const size = Math.min((high * (world.aspect < 1 ? 0.34 : 0.56)) / build.height, (wide * 0.42) / build.width);
+          const size = Math.min((high * (world.aspect < 1 ? 0.34 : 0.56)) / build.height, (wide * (world.aspect < 1 ? 0.6 : 0.42)) / build.width);
           const w = build.width * size, x = -left * (wide / 2 - w * 0.56), y = -high * (0.5 + (world.aspect < 1 ? 0 : 0.02)) - build.height * size * (1.1 - k);
           at.set(...cam.p).addScaledVector(ahead, far).addScaledVector(side, x).addScaledVector(up, y);
           pose.x = at.x;
