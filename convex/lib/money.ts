@@ -25,7 +25,7 @@ export function costOf(model: Model, usage: Usage): number {
 }
 
 /** What a call may well cost, in cents. That much is set aside before it. */
-const EXPECTED: Record<string, number> = { look: 3, gate: 0.2, grumble: 0.3, sheet: 7, script: 20, check: 2, draw: 2 };
+const EXPECTED: Record<string, number> = { look: 3, glance: 0.2, gate: 0.2, grumble: 0.3, sheet: 7, script: 20, check: 2, draw: 2 };
 export const expected = (ask: string): number => (EXPECTED[ask] ?? 5) * MICROS_A_CENT;
 /** There has to be money for a whole show before one may start. */
 export const WHOLE_SHOW = 60 * MICROS_A_CENT;

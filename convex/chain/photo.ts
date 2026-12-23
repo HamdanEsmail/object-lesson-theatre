@@ -1,5 +1,5 @@
 import { v } from 'convex/values';
-import { FEWEST_THINGS, type Seen, lookAsk } from '../../writer';
+import { FEWEST_THINGS, type Seen, glanceAsk, lookAsk } from '../../writer';
 import { CAN_ACT, type PhotoProblem, type Thing } from '../../shared/types';
 import { internal } from '../_generated/api';
 import { internalAction } from '../_generated/server';
@@ -55,12 +55,23 @@ export const run = internalAction({
         photo, things, place: seen.place, ...size, bytes: empty?.size ?? 0,
         ...(empty && { empty: await ctx.storage.store(empty) }), ...(isFake() && { emptyPath: '/tables/breakfast/empty.jpg' }),
       });
+      if (done.row) await recognised(done.row);
+
+      /** The show does not wait for this, and without it the writer trusts the names. */
+      async function recognised(row: string) {
+        const ids = seen.things.map((t) => t.id), actors = things.filter((t) => t.quality >= CAN_ACT).map((t) => ids.indexOf(t.id) + 1);
+        const plan = { key: 'glance', label: 'Checking who is recognised on a stage', partner: 'Claude', reserve: expected('glance') } as const;
+        const taken = await log.run(plan, () => crew.ask(glanceAsk(row, actors)), (found) => `${found.size} looked at`).catch((error: unknown) => report(error, 'glance'));
+        if (!taken?.size) return;
+        const alone = [...taken].flatMap(([n, sees]) => (ids[n - 1] ? [{ id: ids[n - 1]!, sees }] : []));
+        await ctx.runMutation(internal.photos.recognised, { photo, alone });
+      }
 
       /** The step for the visitor begins when there is a name to show, although the workshop is opened before that. */
       async function cutting(look: Promise<Seen>, photo: string): Promise<{ seen: Seen; done: CutResult }> {
         const job: Promise<CutJob> = look.then((s) => ({
           photo,
-          things: s.things.map(({ id, box: b }) => ({ id, box: [b.x, b.y, Math.min(1, b.x + b.w), Math.min(1, b.y + b.h)] })),
+          things: s.things.map(({ id, up, box: b }) => ({ id, up, box: [b.x, b.y, Math.min(1, b.x + b.w), Math.min(1, b.y + b.h)] })),
         }));
         const work = crew.cut(job);
         work.catch(() => {}); // awaited below

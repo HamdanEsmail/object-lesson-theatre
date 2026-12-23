@@ -1,5 +1,5 @@
 import type { Mesh, MeshBasicMaterial, Object3D } from 'three';
-import type { Header, Paper } from '@shared/types';
+import type { Header, Paper, Role } from '@shared/types';
 import type { FilmKind } from '@shared/words';
 import type { RigId } from '../../shared/rigs';
 import { ARTS, SHADOW } from '../../shared/words';
@@ -58,12 +58,17 @@ export function* producing(world: World, table: TablePhoto, o: FilmOptions): Ste
 
   const actors = new Map<string, Puppet>();
   const asleep = new Map<string, Puppet>();
-  for (const role of header.cast) {
+  const paperOf = (role: Role) => role.body.replace('paper:', '');
+  const dressed = (role: Role): Puppet => {
     const thing = things.get(role.body), seed = seedOf(role.id) + o.seed;
     const actor = thing
       ? new Puppet(cutThing(table.photo, thing), { wears: role.wears, cm: thing.cm, seed, gentle: o.gentle })
-      : new Puppet(cutPicture(picture(role.body.replace('paper:', ''))), { wears: role.wears, height: 2.4, seed, gentle: o.gentle });
+      : new Puppet(cutPicture(picture(paperOf(role))), { wears: role.wears, height: 2.4, seed, gentle: o.gentle });
     actor.group.visible = false;
+    return actor;
+  };
+  for (const role of header.cast) {
+    const thing = things.get(role.body), actor = dressed(role);
     actors.set(role.id, actor);
     if (thing) asleep.set(thing.id, actor);
     yield;
@@ -133,7 +138,24 @@ export function* producing(world: World, table: TablePhoto, o: FilmOptions): Ste
       world.bars = 0;
     },
     learn(drawn) {
-      for (const p of drawn) papers.set(p.id, p);
+      for (const p of drawn) {
+        if (papers.get(p.id)?.svg === p.svg) continue;
+        papers.set(p.id, p);
+        small.delete(p.id);
+        // Until now this role was played by a seal with its name on it.
+        const role = header.cast.find((r) => r.body === `paper:${p.id}`), before = role && actors.get(role.id);
+        if (!role || !before) continue;
+        small.delete(role.id);
+        const actor = dressed(role);
+        actors.set(role.id, actor);
+        world.scene.add(actor.group);
+        world.scene.remove(before.group);
+        before.dispose();
+      }
+    },
+    painted(id) {
+      const role = roles.get(id), paper = role ? paperOf(role) : id;
+      return things.has(role?.body ?? '') || paper in ARTS || !!papers.get(paper)?.svg || (papers.get(paper)?.art ?? '') in ARTS;
     },
     cut(id) {
       if (papers.has(id) || roles.has(id) || id in ARTS) sheetFrom(film.picture(id));

@@ -26,10 +26,10 @@ const SYSTEM = `You are the last one to read a scene before it is spoken and pla
 You get the answer sheet with the quotes it stands on, the cast, the scenes before, and one scene. Test it in this order.
 
 1. Every line that says something about the real world. Is it covered by the facts it names in braces, or by another fact of the sheet? More certain than the quote, a wrong cause, a wrong order, an invented number, a wrong "always" or "only": all of that is wrong. Feelings, wants and quarrels of the figures are play and need no proof, as long as they map the right cause to the right effect. What everybody can see in their own kitchen needs no proof either: a teapot has a spout, an omelette is flat.
-2. Every picture. Moves claim something as well. Does the rig show what really happens: the right thing moving in the right direction, getting smaller or bigger, tighter or wider, in the right order? Are the labels true? Do sentence and move say the same?
+2. Every picture. Moves claim something as well, and the audience believes them more than the words. Play each move before your eyes, exactly as the table below describes it: what is there before it, what changes, what is there after it. Then hold that against the line beside it and against the facts. The same thing, the same colour, the same side, more or less, up or down, in the right order? "It gets weaker behind the wall" with a wave that stays as high as before is wrong, "BROWN!" over something green is wrong. Then take the move that shows it, or let the line say what one sees. Are the labels true?
 3. Who is who. A figure stands for one real thing in all scenes and does only what that thing can do.
-4. The vote. Until it is over nothing may give the right answer away. Somebody may be wrong before the vote, boast or lie: that is the false trail, leave it alone. After the vote nobody may be wrong without being corrected at once.
-5. The first line of truth answers the question directly and names the cause.
+4. The vote. Until it is over nothing may give the right answer away. Somebody may be wrong before the vote, boast or lie: that is the false trail, leave it alone. After the vote nobody may be wrong without being corrected at once, and in plain words.
+5. proof: if a wrong suspect had done it, would one see the same? Then the line claims too much. truth: the first line answers the question directly and names the cause; if the answer of the sheet holds only sometimes, truth says so. "Nobody knows" only when a fact says so. A simpler word may say less, never something else.
 6. Clear the first time it is heard, also for a child and for somebody whose first language is not English: no joke that needs a fact the film has not shown, no rare word. Repair only what they could not follow, and keep the joke.
 7. Nothing that is dangerous to copy, no brand, no real person.
 8. What the program found. That has to be repaired in any case.
@@ -66,11 +66,11 @@ Rigs. The scene inside knows only the moves of its own rig, and wait
 ${rigs()}
 Organs: ${ORGAN_WORDS}`;
 
-/** Here most of the claims about the world are made. */
+/** Here most of the claims about the world are made. The last laugh likes to twist a fact for the sake of the joke. */
 const HEAVY: readonly PieceId[] = ['evidence', 'inside', 'proof', 'truth'];
 /** A quarrel, an entrance, a joke: nothing in it leans on a fact, and code has already looked for the secret words. */
 export const isLight = (s: Scene, found: Problem[]): boolean =>
-  !found.length && ![...HEAVY, 'guess', 'end'].includes(s.piece) && !s.beats.some((b) => (isLine(b) ? b.facts.length > 0 : b.verb === 'pin'));
+  !found.length && ![...HEAVY, 'guess', 'button', 'end'].includes(s.piece) && !s.beats.some((b) => (isLine(b) ? b.facts.length > 0 : b.verb === 'pin'));
 
 export type Verdict = { fine: true } | { fine: false; text: string };
 

@@ -74,7 +74,7 @@ export interface Cue {
   gain?: number;
 }
 
-/** One of the twelve paper models for the scene `inside`. */
+/** One of the thirteen paper models for the scene `inside`. */
 export interface Rig {
   readonly group: THREE.Group;
   /** Draws the model at time u (seconds since the scene began) and says where the camera should stand. */

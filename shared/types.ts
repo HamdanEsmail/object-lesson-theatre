@@ -37,6 +37,8 @@ export interface Thing {
   colour: string;
   /** 0 to 1: how clean the cut is. From CAN_ACT on it may play a part; 0 is a second copy of another thing. */
   quality: number;
+  /** What somebody takes the cut-out for who sees it alone on the stage and has never seen the photo. Missing until somebody has looked. */
+  alone?: string;
 }
 export const CAN_ACT = 0.5;
 

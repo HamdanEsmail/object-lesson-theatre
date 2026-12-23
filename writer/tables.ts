@@ -1,6 +1,6 @@
 import { ORGANS, RIGS } from '../shared/rigs';
 import {
-  ACTS, ARTS, AUTOMATIC, COLOURS, EFFECTS, GESTURES, MOODS, PIECES, TIMES, VOICES, WEARS, WEATHERS,
+  ACTS, ARTS, AUTOMATIC, COLOURS, EFFECTS, GESTURES, MOODS, PIECES, PLACES, TIMES, VOICES, WEARS, WEATHERS,
   type FilmKind, type Piece, type PieceId, type Verb,
 } from '../shared/words';
 
@@ -36,5 +36,5 @@ export const rigs = () =>
     })
     .join('\n');
 
-export const SET_WORDS = `weather: ${WEATHERS.join(', ')}. time: ${TIMES.join(', ')}.`;
+export const SET_WORDS = `place, one of:\n${glossary(PLACES)}\nweather: ${WEATHERS.join(', ')}. time: ${TIMES.join(', ')}.`;
 export const ORGAN_WORDS = ORGANS.join(', ');

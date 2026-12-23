@@ -38,6 +38,7 @@ export function fakeCrew(kind: FilmKind): Crew {
     ],
     sheet: () => structuredClone(sheet),
     check: () => ({ fine: true }),
+    glance: () => new Map(),
     draw: () => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect x="30" y="40" width="140" height="120" rx="24" fill="#e8b04a"/><circle cx="100" cy="100" r="34" fill="#c4622d"/></svg>',
   };
   return {

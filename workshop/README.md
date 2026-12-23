@@ -2,8 +2,9 @@
 
 Gets a photo and boxes around things, gives back scissors outlines and the emptied table. No graphics card, no key.
 
-- `POST /cut` with `{photo: <base64 JPEG, at most 6 MB>, things: [{id, box: [x0, y0, x1, y1]}]}`, 1 to 12 things, boxes in
-  fractions of the photo. Answer: `{things: [{id, outline, box, colour, quality, inside?}], empty: <base64 JPEG>, ms}`.
+- `POST /cut` with `{photo: <base64 JPEG, at most 6 MB>, things: [{id, box: [x0, y0, x1, y1], up?}]}`, 1 to 12 things, boxes in
+  fractions of the photo. Answer: `{things: [{id, outline, box, colour, quality, inside?}], empty: <base64 JPEG>, row: <base64 JPEG>, ms}`.
+  `row` shows everybody who may act side by side, alone and turned upright by `up` degrees, with the place in the list as number.
   A request that cannot be used gets status 400 and `{error: "One sentence."}`.
 - `GET /health` answers when the models are loaded and warm.
 

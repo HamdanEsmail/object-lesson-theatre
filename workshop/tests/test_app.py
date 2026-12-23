@@ -24,8 +24,8 @@ def test_cut(web, body):
     d = r.json()
     assert [t["id"] for t in d["things"]] == ["t1", "t2", "t3"]
     assert {"id", "outline", "box", "colour", "quality"} <= set(d["things"][0])
-    assert set(d["ms"]) == {"decode", "look", "cut", "empty", "total"}
-    assert base64.b64decode(d["empty"])[:2] == b"\xff\xd8"
+    assert set(d["ms"]) == {"decode", "look", "cut", "empty", "row", "total"}
+    assert all(base64.b64decode(d[p])[:2] == b"\xff\xd8" for p in ("empty", "row"))
 
 
 BAD = {

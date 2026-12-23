@@ -16,17 +16,17 @@ Work in this order.
 facts: 5 to ${MOST_FACTS} statements that explain WHY or HOW, each proven by a quote.
 - quote: 6 to 30 words copied letter by letter from ONE page, one unbroken piece. A program looks for it on the page and throws the fact away when a single word differs. Never join two places, never repair or shorten. Never from a page that wants to sell something.
 - say: the same in one plain sentence. It claims no more than the quote does: "may" stays "may". If they tested something else than the question names, say what it was: "a block of aluminium", not "a spoon"; "mice", not "people".
-- kind: cause and step for the mechanism; evidence for something researchers saw or tried, above all something that rules out what people believe; myth for what many people think; number for an amount that surprises; doubt for what experts still argue about.
+- kind: cause and step for the mechanism; evidence for something researchers saw or tried, above all something that would have come out differently if most people were right; myth for what many people think; number for an amount that surprises; doubt for what experts still argue about.
 - page: the number of the page.
 Try hard to have two to four steps of the mechanism, one piece of evidence against the common belief, and one doubt.
 chain: the facts that ARE the mechanism, in the order of cause and effect, two to four of them.
 - simply: this step as a child tells it to somebody who missed the film. At most ten words, no expert's word, no more than the fact says. Read one after the other they explain it, each because of the one before: "The nerves feel the water." "They tell the vessels to get tight." "The skin above them sinks into folds."
 
-answer: one or two sentences that a ten-year-old understands and can repeat. The first one answers the question directly, with its own key word. If the question assumes something false, say kindly that it is not so, and what is true instead.
+answer: one or two sentences that a ten-year-old understands and can repeat. The first one answers the question directly, with its own key word. If the question assumes something false, say kindly that it is not so, and what is true instead. If the answer holds only sometimes and a page says so (only for some cheeses, only from far away), say that too, in a few words.
 picture: the one visible change that is the answer, something that can be shown with paper: "the vessels under the skin get tight, and the skin above them sinks into folds". Not a summary, one thing that moves.
 
 ask and choices: in the middle of the film the family votes between three answers.
-- ask: at most nine words. Usually the visitor's question itself, short. The film puts it to the family, so "our cat" and "my ears" become "your cat" and "your ears", and "me" becomes "you". If nearly every adult knows that answer, ask the next thing: what helps, what happens if, which one wins. The best votes can be settled by looking: two things side by side, and one wins. When the pages tell of a test whose result surprises, let the family vote on that test. Not on one with fire, knives or anything else that a child must not copy.
+- ask: at most nine words. Nearly always the visitor's question itself, short. The film puts it to the family, so "our cat" and "my ears" become "your cat" and "your ears", and "me" becomes "you". Only if nearly every adult could explain that answer correctly, ask the next thing: what helps, what happens if, which one wins. The best votes can be settled by looking: two things side by side, and one wins. When the pages tell of a test whose result surprises, let the family vote on that test. Not on one with fire, knives or anything else that a child must not copy.
 - If the question assumes something false, ask it as the family did. The right choice says that it is not so ("Nothing. It isn't"), between two tempting reasons.
 - One choice is right, literally right for the real thing, and proven by your facts.
 - One wrong choice is what most people really believe: common = true.
@@ -37,7 +37,7 @@ ask and choices: in the middle of the film the family votes between three answer
 
 secret: 3 to 7 single words, lower case, singular, that give the right choice away when somebody says them before the vote: the culprit's name and its helpers ("nerve", "vessel", "blood"). Not words that stand in the question, that a wrong suspect needs, or without which nobody could tell the story at all: "air" in a film about ears on a plane.
 
-doubt: what experts still argue about, with the id of its fact, or else, without an id, the most important thing this explanation makes simpler. One or two sentences.
+doubt: what experts still argue about, with the id of its fact, or else, without an id, the most important thing this explanation makes simpler. One or two sentences. "Nobody knows" only when a page says so, never because these pages do not say it.
 tryIt: an experiment for the dinner table that shows the effect or a piece of it: one to three sentences, one or two minutes or a wait that is worth it, things every kitchen has. Safe for a child alone: no flame, no knife, no boiling water, no medicine, no cleaning agent, nothing to swallow that is not food. null when you know no good one.
 
 publishers: one for every page, in the order of the pages: who runs the site, as one would say it aloud, at most four words: "University of Illinois", "NASA". Its address when you do not know.

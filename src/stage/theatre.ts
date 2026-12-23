@@ -78,7 +78,9 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
     if (made || !scene || !film || unplayed(n)) return made ?? null;
     const production = film, cards = film.gentle ? [] : introductions(n, scenes, film.header.cast, (piece) => STAGINGS[piece].gaps);
     if (!cards) return null;
-    const next = loadVoices(scene, cards).then((voices) => chores.do(n, staging(production, scene, { voices, cards })));
+    // A picture comes with the first scene that needs it, and that scene may be one that is passed over.
+    const drawn = [...scenes].flatMap(([m, s]) => (m < n ? s.drawn : []));
+    const next = loadVoices(scene, cards).then((voices) => chores.do(n, staging(production, scene, { voices, cards, drawn })));
     reels.set(n, next);
     // A scene that is waited for begins without a rehearsal.
     void next.then((r) => chores.do(n, rehearsing(production, r, () => wanted < n && painting()))).catch(() => {}); // whatever is wrong with it will show when it plays

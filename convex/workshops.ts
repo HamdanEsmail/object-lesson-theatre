@@ -100,11 +100,13 @@ function after(ms: number): AbortSignal {
 
 export interface CutJob {
   photo: string; // base64
-  things: { id: string; box: [number, number, number, number] }[];
+  things: { id: string; box: [number, number, number, number]; up: number }[];
 }
 export interface CutResult {
   things: { id: string; outline: number[]; box: { x: number; y: number; w: number; h: number }; colour: string; quality: number }[];
   empty: string; // base64
+  /** All actors side by side as the audience will see them, each with its place in the list. An older workshop does not send it. */
+  row?: string; // base64
 }
 
 /**

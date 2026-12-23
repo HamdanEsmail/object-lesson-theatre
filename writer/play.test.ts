@@ -6,6 +6,7 @@ import type { Thing } from '../shared/types';
 import { requestOf } from './ask';
 import { checkAsk, isLight, writeScene } from './check';
 import { gentleScript } from './gentle';
+import { stranger } from './handbook';
 import { scriptAsk } from './script';
 
 const thing = (id: string, name: string, quality: number): Thing => ({
@@ -46,6 +47,22 @@ describe('scriptAsk', () => {
     expect(requestOf(ask).system[0]).toHaveProperty('cache_control');
     // Nothing of this visitor may stand in the part that is kept for all.
     expect(ask.system).not.toContain('an old napkin');
+  });
+
+  it('warns of actors whom nobody recognises, but not of those with another word for the same thing', () => {
+    const alone = (sees: string) => all(scriptAsk({ ...wish, things: [{ ...thing('t4', 'black mouse', 0.8), alone: sees }] }));
+    expect(alone('potato')).toMatch(/t4 = black mouse.*a stranger sees: potato/);
+    expect(alone('potato')).toContain('a small part or none');
+    expect(alone('black potato')).toContain('a stranger sees: black potato');
+    expect(alone('computer mouse')).not.toMatch(/stranger sees|small part or none/);
+  });
+
+  it('says what is used up, and lets the stranger of the vote be right only now and then', () => {
+    expect(all(scriptAsk({ ...wish, used: ['The Fall Guy', 'Rocco'] }))).toContain('take others: The Fall Guy, Rocco.');
+    expect(all(scriptAsk(wish))).not.toContain('last films');
+    const right = Array.from({ length: 1000 }, (_, i) => stranger(i * 7919)).filter((s) => s.endsWith('for the right choice.'));
+    expect(right.length).toBeGreaterThan(150);
+    expect(right.length).toBeLessThan(250);
   });
 
   it('asks for the whole play again with everything that was wrong', () => {
@@ -94,7 +111,7 @@ describe('checkAsk', () => {
   it('thinks longer about scenes that explain, and gives a scene without a fact to the small model', () => {
     expect(ask('inside')).toMatchObject({ model: 'claude-sonnet-5-6', effort: 'medium' });
     expect(ask('guess')).toMatchObject({ model: 'claude-sonnet-5-6', effort: 'low' });
-    expect(['entrance', 'meet'].map((p) => isLight(scenes[at(p)]!, []))).toEqual([true, false]);
+    expect(['entrance', 'meet', 'button'].map((p) => isLight(scenes[at(p)]!, []))).toEqual([true, false, false]);
     expect(isLight(scenes[at('entrance')]!, [{ level: 'broken', where: 'scene', say: 'too long' }])).toBe(false);
     expect(checkAsk(scenes[at('entrance')]!, [], script.header, onionSheet, [], true).model).toBe('claude-haiku-5-5');
     expect(ask('entrance').model).toBe('claude-sonnet-5-6');

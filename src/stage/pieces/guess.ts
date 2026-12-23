@@ -45,13 +45,14 @@ export const guess: Piece = {
         const subjects: Subject[] = [];
         if (box) box.visible = true;
         for (const { part, paper, x, y, z, wide, t, plate } of stands) {
-          const k = ramp(u, t, 0.42, ease.bounce), drop = 6.5 * (1 - k);
+          const k = ramp(u, t, 0.42, ease.bounce), drop = (narrow ? 11 : 6.5) * (1 - k);
           let top = 2.4, belly = 0.75;
           if (part) {
             const { pose, build } = part.puppet;
             // wide things have to share the wall with two others
             pose.scale = Math.min(wide / (build.width + 0.3), 3 / (part.puppet.tall + part.puppet.hat * 0.6));
             pose.y += drop;
+            pose.hidden = k <= 0; // an upright picture is so high that they would be seen waiting
             pose.squash += 0.15 * pulse(u, t + 0.3, 0.3);
             pose.ry += 0.14 * Math.sin(u * 0.9 + x);
             pose.mask.lookX = 0.6 * Math.sin(u * 0.7 + x * 2);
@@ -60,7 +61,7 @@ export const guess: Piece = {
             subjects.push({ ...subjectOf(part.puppet), feet: 0, top: y + top, half: wide / 2 });
           } else {
             paper?.set({ x, y: y + 0.1 + drop, z, k: 1, squash: 0.15 * pulse(u, t + 0.3, 0.3), rz: 0.03 * Math.sin(u + x) }, u);
-            if (paper) paper.group.visible = true;
+            if (paper) paper.group.visible = k > 0;
             subjects.push({ x, z, half: wide / 2, feet: 0, top: y + top, faceX: x, faceY: 1.4, faceR: 0.8 });
           }
           const show1 = ramp(u, t + 0.45, 0.3, ease.back);

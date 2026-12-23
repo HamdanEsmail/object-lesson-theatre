@@ -185,7 +185,7 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
   };
 
   const bubbles = new Bubbles(world, named.filter((m) => {
-    if (ids.includes(m.id) || o.board) return false;
+    if (ids.includes(m.id) || o.board || !film.painted(m.id)) return false;
     play(m.a + 0.3);
     return !acts.subject(m.id) && !acts.pinned(m.a + 0.3);
   }), (id) => film.picture(id));

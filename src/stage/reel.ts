@@ -1,4 +1,4 @@
-import type { ReadyScene } from '@shared/types';
+import type { Paper, ReadyScene } from '@shared/types';
 import { isLine } from '../../shared/script';
 import type { Caption } from './api';
 import { collecting } from './afterwards';
@@ -28,8 +28,8 @@ export interface Reel {
   props: Props;
 }
 
-/** What comes to a scene from outside: the voices, by the number of their beat, and who is introduced in it. */
-export interface Extras { voices?: ReadonlyMap<number, Voice>; cards?: readonly Freeze[] }
+/** What comes to a scene from outside: the voices, by the number of their beat, who is introduced in it, and the papers of the scenes before. */
+export interface Extras { voices?: ReadonlyMap<number, Voice>; cards?: readonly Freeze[]; drawn?: readonly Paper[] }
 
 export const stage = (film: Production, scene: ReadyScene, extras?: Extras): Reel => atOnce(staging(film, scene, extras));
 
@@ -39,8 +39,9 @@ export const stage = (film: Production, scene: ReadyScene, extras?: Extras): Ree
  */
 export const staging = (film: Production, scene: ReadyScene, extras: Extras = {}): Steps<Reel> => tidying(making(film, scene, extras), () => film.veil());
 
-function* making(film: Production, scene: ReadyScene, { voices = new Map(), cards = [] }: Extras): Steps<Reel> {
-  film.learn(scene.drawn);
+function* making(film: Production, scene: ReadyScene, { voices = new Map(), cards = [], drawn = [] }: Extras): Steps<Reel> {
+  film.learn([...drawn, ...scene.drawn]);
+  yield;
   // The papers first, one by one: cutting them out takes the longest.
   for (const word of new Set([...Object.values(scene.opts), ...scene.beats.flatMap((b) => (isLine(b) ? [] : b.args))])) {
     if (!word) continue;

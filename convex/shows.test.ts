@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
+import table from '../public/tables/breakfast/table.json';
 import { bathScript, bathSheet } from '../shared/examples/bath';
 import { api, internal } from './_generated/api';
 import { CUT_OFF, instead } from './partners/fake';
@@ -37,6 +38,21 @@ describe('a show', () => {
     expect(show.status).toBe('done');
     expect(show.header!.title).toBe('Toxic Love');
     expect(show.photo.things.map((x) => x.id)).not.toContain('t8');
+  });
+
+  test('tells the writer whom nobody recognises without the photo', async () => {
+    const t = backend();
+    instead.cut = ({ things }: { things: { id: string; up: number }[] }) => ({
+      things: table.things.filter((x) => things.some((y) => y.id === x.id && y.up === x.up)), empty: '', row: 'jpeg',
+    });
+    instead.glance = () => new Map([[1, 'dark lump'], [40, 'nobody']]);
+    let wish = '';
+    instead.script = (a: { user: { text: string }[] }) => ((wish = JSON.stringify(a.user)), bathScript);
+    const { photoId } = await photograph(t);
+    await until(() => t.query(api.photos.view, { photoId }), (p) => p!.steps.some((s) => s.key === 'glance' && s.endedAt !== null));
+    const { code } = (await t.mutation(api.shows.ask, { device: DEVICE, photoId, question: 'Why do my fingers go wrinkly?', kind: 'detective' })) as { code: string };
+    expect((await theEnd(t, code)).status).toBe('done');
+    expect(wish).toMatch(/t1 = [^\\]*a stranger sees: dark lump/);
   });
 
   test('that is asked before the photo is cut waits for it', async () => {
@@ -139,14 +155,14 @@ describe('when something is wrong with the play', () => {
     for (const second of [{ fine: true }, { fine: false, text: 'SCENE: guess\npott (calm): I know it already.' }]) {
       const models: string[] = [];
       instead.check = (a: { model: string; user: { text: string }[] }) => {
-        if (!/# The scene to test[\s\S]*SCENE: button/.test(a.user[1]!.text)) return { fine: true };
+        if (!/# The scene to test[\s\S]*SCENE: meet/.test(a.user[1]!.text)) return { fine: true };
         models.push(a.model);
         return models.length === 1 ? { fine: false, text: 'SCENE: guess\npott (calm): I know it already.' } : second;
       };
       const { scenes } = await wholeShow(backend());
       expect(models).toEqual(['claude-haiku-5-5', 'claude-sonnet-5-6']);
       expect(scenes.some((s) => s.skip)).toBe(false);
-      expect(JSON.stringify(scenes[9]!.beats)).toContain('MYSELF');
+      expect(JSON.stringify(scenes[3]!.beats)).toContain('IRONED');
     }
   });
 

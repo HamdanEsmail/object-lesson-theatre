@@ -54,6 +54,7 @@ async def cut(request: Request) -> JSONResponse:
             for c in done["things"]
         ],
         "empty": base64.b64encode(done["empty"]).decode(),
+        "row": base64.b64encode(done["row"]).decode(),
         "ms": done["ms"],
     })
 
@@ -101,5 +102,8 @@ def read(body: object) -> tuple[bytes, list[dict]]:
         x0, y0, x1, y1 = box
         if not (0 <= x0 < x1 <= 1 and 0 <= y0 < y1 <= 1):
             raise BadPhoto("A box lies outside of the photo.")
-        seen.append({"id": name, "box": [x0, y0, x1, y1]})
+        up = t.get("up", 0)
+        if not (type(up) in (int, float) and math.isfinite(up)):
+            raise BadPhoto("How far a thing has to be turned is a number.")
+        seen.append({"id": name, "box": [x0, y0, x1, y1], "up": up % 360})
     return photo, seen

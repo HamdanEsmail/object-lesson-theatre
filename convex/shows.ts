@@ -166,6 +166,9 @@ export const keep = mutation({
 export const row = internalQuery({ args: { show: v.id('shows') }, handler: (ctx, { show }) => ctx.db.get(show) });
 
 /** What the writer of the play needs. The cast was frozen by `advance`. */
+/** So many films back a name is still in the family's ears. */
+const LATELY = 12;
+
 export const job = internalQuery({
   args: { show: v.id('shows') },
   handler: async (ctx, { show: id }) => {
@@ -174,7 +177,9 @@ export const job = internalQuery({
     const table = await tableOf(ctx, { ...show });
     if (!table || table === 'failed') return null;
     const all = show.photo ? ((await ctx.db.get(show.photo))?.things ?? []) : table.things;
-    return { sheet: show.sheet, kind: show.kind, seed: show.seed, place: table.place, things: all.filter((t) => show.cast!.includes(t.id)) };
+    const lately = await ctx.db.query('shows').order('desc').take(LATELY);
+    const used = lately.flatMap(({ header }) => (header ? [header.title, ...header.cast.map((r) => r.name)] : []));
+    return { sheet: show.sheet, kind: show.kind, seed: show.seed, place: table.place, used: [...new Set(used)], things: all.filter((t) => show.cast!.includes(t.id)) };
   },
 });
 

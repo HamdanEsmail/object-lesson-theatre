@@ -1,25 +1,27 @@
 import type { Problem } from '../shared/script';
 import type { Sheet, SheetChoice, Thing } from '../shared/types';
-import type { FilmKind } from '../shared/words';
+import { COLOURS, type FilmKind } from '../shared/words';
 import { type Ask, type Effort, WriterError, quoteIn, text } from './ask';
-import { handbook, sparks } from './handbook';
+import { handbook, sparks, stranger } from './handbook';
 
 export interface ScriptWish {
   sheet: Sheet;
-  things: Pick<Thing, 'id' | 'name' | 'look' | 'material' | 'cm' | 'quality'>[];
+  things: Pick<Thing, 'id' | 'name' | 'look' | 'material' | 'cm' | 'quality' | 'alone'>[];
   kind: FilmKind;
   /** Where the photo was taken, as the look at it says: "a messy desk at night". */
   place?: string;
-  /** Any number that belongs to this show; it picks the two sparks. */
+  /** Any number that belongs to this show; it picks the two sparks and the part of the stranger. */
   seed: number;
+  /** Titles and names from the last films, so that the next one sounds different. */
+  used?: string[];
   effort?: Effort;
   /** The first try and what was wrong with it. */
   again?: { text: string; problems: Problem[] };
 }
 
 /** The play. Its answer is read while it is still being written, so `read` only hands the text through. */
-export function scriptAsk({ sheet, things, kind, place, seed, effort = 'low', again }: ScriptWish): Ask<string> {
-  const user = [text(theSheet(sheet)), text(theTable(things, place)), text(theTask(sheet, kind, seed))];
+export function scriptAsk({ sheet, things, kind, place, seed, used = [], effort = 'low', again }: ScriptWish): Ask<string> {
+  const user = [text(theSheet(sheet)), text(theTable(things, place)), text(theTask(sheet, kind, seed, used))];
   if (again) {
     user.push(
       text(`${quoteIn('first-version', again.text)}\n\nThis first version cannot be played as it is:\n${problemList(again.problems)}\n\nKeep what is good in it, repair this, and write the whole play again from TITLE on.`),
@@ -67,11 +69,21 @@ export function theSheet(sheet: Sheet, quotes = false): string {
 }
 
 function theTable(things: ScriptWish['things'], place = ''): string {
-  const lines = [...things].sort((a, b) => b.quality - a.quality).map((t) => `${t.id} = ${t.name}: ${t.look} (${t.material}, about ${Math.round(t.cm)} cm)`);
-  return `# On the table, the best cut-outs first\n\n${quoteIn('things', [...lines, ...(place ? [`Where: ${place}`] : [])].join('\n'))}`;
+  const lines = [...things].sort((a, b) => b.quality - a.quality).map((t) => `${t.id} = ${t.name}: ${t.look} (${t.material}, about ${Math.round(t.cm)} cm)${t.alone && !sameName(t.name, t.alone) ? `. Alone on the stage a stranger sees: ${t.alone}` : ''}`);
+  const doubtful = lines.some((l) => l.includes('a stranger sees:'));
+  return `# On the table, the best cut-outs first\n\n${doubtful ? 'Somebody who has never seen the photo has looked at the cut-outs. Whoever is taken for something quite different gets a small part or none: the audience would not know who that is.\n\n' : ''}${quoteIn('things', [...lines, ...(place ? [`Where: ${place}`] : [])].join('\n'))}`;
 }
 
-function theTask(sheet: Sheet, kind: FilmKind, seed: number): string {
+/** Words that say how something looks and not what it is. */
+const LOOKS = new Set<string>([...COLOURS, 'black', 'silver', 'dark', 'big', 'small', 'little', 'tall', 'long', 'round', 'old']);
+/** "computer mouse" and "mouse": whoever sees it knows who that is. */
+function sameName(name: string, alone: string): boolean {
+  const nouns = (words: string) => words.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 2 && !LOOKS.has(w)).map((w) => w.replace(/s$/, ''));
+  const seen = new Set(nouns(alone));
+  return nouns(name).some((w) => seen.has(w));
+}
+
+function theTask(sheet: Sheet, kind: FilmKind, seed: number, used: string[]): string {
   if (sheet.tone === 'gentle') return 'Write the quiet play now, from TITLE on.';
   const [one, two] = sparks(seed);
   // Said again at the very end: a slip in the header costs a whole second play while the family waits.
@@ -82,5 +94,7 @@ Two ideas from the script department. Take one if it fits the mechanism as if ma
 - ${one}
 - ${two}
 
-${mum}The curtain is waiting. Thinking makes the family wait and is only worth it for the story as a whole, never for single scenes or lines: settle who plays what, the big moment and the turn, then answer directly. Your answer begins with TITLE.`;
+${stranger(seed)}
+
+${used.length ? `Titles and names of the last films, so take others: ${used.join(', ')}.\n\n` : ''}${mum}The curtain is waiting. Thinking makes the family wait and is only worth it for the story as a whole, never for single scenes or lines: settle who plays what, the big moment and the turn, then answer directly. Your answer begins with TITLE.`;
 }

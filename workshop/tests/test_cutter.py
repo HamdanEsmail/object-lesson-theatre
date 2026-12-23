@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 from conftest import fill
 
-from cutter import cores, crosses, cut_off, line_of, snip
+from cutter import Cut, cores, crosses, cut_off, line_of, line_up, snip
 
 
 def iou(a, b):
@@ -112,3 +112,18 @@ def test_odd_photos(cutter, photo, shape):
 def test_a_grey_photo(cutter, photo):
     p = cv2.imdecode(np.frombuffer(photo, np.uint8), cv2.IMREAD_GRAYSCALE)
     assert cutter.cut(cv2.imencode(".jpg", p)[1].tobytes(), [{"id": "t1", "box": [0.3, 0.5, 0.65, 0.78]}])["things"][0].quality > 0.5
+
+
+def test_the_actors_stand_alone_and_upright():
+    photo = np.full((300, 400, 3), 40, np.uint8)
+    photo[100:120, 50:250] = (0, 0, 255)  # a red stick that lies flat, its top on the right
+    photo[100:120, 230:250] = (0, 255, 0)
+    mask = np.zeros((300, 400), np.uint8)
+    mask[100:120, 50:250] = 1
+    lying = Cut(id="t1", outline=[], box={}, colour="", quality=0.2)
+    stick = Cut(id="t2", outline=[], box={}, colour="", quality=0.9)
+    row = cv2.imdecode(np.frombuffer(line_up(photo, [mask, mask], [lying, stick], [0, 270]), np.uint8), 1)
+    assert row.shape == (240, 960, 3)
+    top, foot, beside = row[30, 120], row[200, 120], row[120, 200]
+    assert top[1] > 200 > top[2] and foot[2] > 200 > foot[1]  # green above, red below
+    assert abs(int(beside[0]) - 72) < 12

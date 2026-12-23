@@ -90,6 +90,8 @@ export interface Film {
   paper(id: string, height?: number): PaperSprite;
   /** The picture of a role or a paper, cut out, a few hundred pixels high. */
   picture(id: string): HTMLCanvasElement;
+  /** Whether there is a real picture of it by now. Of a paper that is still being drawn only a seal with its name can be shown. */
+  painted(id: string): boolean;
   label(words: string): Label;
   rig(id: string): MakeRig;
   /** Hangs something into the world that belongs to one scene. Everything is hidden before each picture. */

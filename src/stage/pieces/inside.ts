@@ -77,7 +77,9 @@ export const inside: Piece = {
             if (who !== id) return;
             // stays in the corner while the next line is their own
             const next = lines[i + 1], stays = next && (next.beat as Line).who === who && next.a - l.b < 0.8 && sides[i + 1] === sides[i];
-            const here = ramp(u, l.a - 0.35, 0.4, ease.back) * (stays ? (u < next.a + 0.1 ? 1 : 0) : 1 - ramp(u, l.b + 0.25, 0.35, ease.in));
+            // and is gone before somebody else opens the mouth: two in one corner, and nobody knows who speaks.
+            const leaves = next && (next.beat as Line).who !== who ? Math.min(l.b + 0.25, next.a - 0.5) : l.b + 0.25;
+            const here = ramp(u, l.a - 0.35, 0.4, ease.back) * (stays ? (u < next.a + 0.1 ? 1 : 0) : 1 - ramp(u, leaves, 0.3, ease.in));
             if (here > k) [k, left] = [here, sides[i]!];
           });
           pose.hidden = k <= 0.001;

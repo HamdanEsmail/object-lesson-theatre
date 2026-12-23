@@ -4,6 +4,7 @@ import { bathSheet } from '../shared/examples/bath';
 import { requestOf } from './ask';
 import { cleanSvg, drawAsk } from './draw';
 import { gateAsk } from './gate';
+import { glanceAsk } from './glance';
 import { grumbleAsk } from './grumble';
 import type { Page } from './research';
 import type { Sheet } from '../shared/types';
@@ -28,7 +29,7 @@ describe('every ask', () => {
       }
       Object.values(node).forEach(visit);
     };
-    for (const ask of [gateAsk('a'), grumbleAsk('a', things, 'soap'), sheetAsk('a', pages, false)]) visit(ask.schema);
+    for (const ask of [gateAsk('a'), glanceAsk('a', [1]), grumbleAsk('a', things, 'soap'), sheetAsk('a', pages, false)]) visit(ask.schema);
   });
 });
 
@@ -68,6 +69,17 @@ describe('grumbleAsk', () => {
     ];
     expect(ask.read(JSON.stringify({ remarks }))).toEqual([remarks[0]]);
     expect(() => ask.read(JSON.stringify({ remarks: remarks.slice(1) }))).toThrow('nobody');
+  });
+});
+
+describe('glanceAsk', () => {
+  const { read, user } = glanceAsk('jpeg', [1, 3]);
+
+  it('only takes answers about the actors that are there', () => {
+    expect(JSON.stringify(user)).toContain('number 1, 3?');
+    const cutouts = [{ number: 1, sees: 'A dark lump.' }, { number: 2, sees: 'cup' }, { number: 3, sees: ' ' }];
+    expect([...read(JSON.stringify({ cutouts }))]).toEqual([[1, 'dark lump']]);
+    expect(() => read('{"cutouts": []}')).toThrow('glance');
   });
 });
 

@@ -5,6 +5,7 @@ SAM 2.1 (tiny) looks at the photo once and answers every box; LaMa paints over t
 
 from __future__ import annotations
 
+import math
 import os
 import time
 from dataclasses import dataclass, field
@@ -21,6 +22,7 @@ GRID = 256  # and answers with masks of this size
 PAINT = 512  # LaMa's fixed square
 PAPER = 1600  # the scissors work at this length of the longer side, whatever the photo has
 CLEAN = 0.5  # from this quality on a thing may act
+CELL, ACROSS, STAGE = 240, 4, (72, 46, 52)  # the line-up: so large is one actor, so many stand side by side, on this blue
 
 MEAN = np.array([0.485, 0.456, 0.406], np.float32)
 STD = np.array([0.229, 0.224, 0.225], np.float32)
@@ -184,7 +186,7 @@ class Cutter:
         self.paint(np.full((PAINT, PAINT, 3), 128, np.uint8), np.eye(PAINT, dtype=np.uint8))
 
     def cut(self, data: bytes, things: list[dict]) -> dict:
-        """things: [{id, box: [x0, y0, x1, y1]}] in fractions of the photo."""
+        """things: [{id, box: [x0, y0, x1, y1], up: degrees clockwise until it stands}], the box in fractions of the photo."""
         ms, t0 = {}, time.perf_counter()
 
         def lap(name: str, since: float) -> float:
@@ -201,9 +203,11 @@ class Cutter:
         t = lap("cut", t)
         empty = self.clear(photo, [m for m, c in zip(masks, cuts) if c.quality >= 0.4])
         jpeg = cv2.imencode(".jpg", empty, [cv2.IMWRITE_JPEG_QUALITY, 88])[1].tobytes()
-        lap("empty", t)
+        t = lap("empty", t)
+        row = line_up(photo, masks, cuts, [a.get("up", 0) for a in things])
+        lap("row", t)
         lap("total", t0)
-        return {"things": cuts, "empty": jpeg, "ms": ms}
+        return {"things": cuts, "empty": jpeg, "row": row, "ms": ms}
 
     def look(self, photo: np.ndarray) -> list[np.ndarray]:
         how = cv2.INTER_AREA if max(photo.shape[:2]) > LOOK else cv2.INTER_CUBIC
@@ -398,6 +402,29 @@ class Cutter:
             "mask": m.astype(np.float32)[None, None],
         })[0][0].transpose(1, 2, 0)
         return y[a:a + n, a:a + n].astype(np.float32)
+
+
+def line_up(photo: np.ndarray, masks: list[np.ndarray], cuts: list[Cut], ups: list[float]) -> bytes:
+    """The actors as the audience will see them: alone, upright, with a paper rim on a dark ground. The number is the place in the list."""
+    h, w = photo.shape[:2]
+    actors = [i for i, c in enumerate(cuts) if c.quality >= CLEAN]
+    page = np.full((max(1, math.ceil(len(actors) / ACROSS)) * CELL, ACROSS * CELL, 3), STAGE, np.uint8)
+    for at, i in enumerate(actors):
+        m = cv2.resize(masks[i], (w, h), interpolation=cv2.INTER_NEAREST)
+        a = math.radians(ups[i])
+        turn = np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]])  # y points down, so this is clockwise
+        p = cv2.findNonZero(m).reshape(-1, 2) @ turn.T
+        low, high = p.min(0), p.max(0)
+        k = CELL * 0.8 / max(1.0, float((high - low).max()))
+        move = np.hstack([turn * k, (CELL / 2 - (low + high) / 2 * k).reshape(2, 1)])
+        how = cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC
+        alone = cv2.warpAffine(photo, move, (CELL, CELL), flags=how, borderMode=cv2.BORDER_REPLICATE)
+        inside = cv2.warpAffine(m * 255, move, (CELL, CELL), flags=cv2.INTER_LINEAR) > 127
+        cell = page[at // ACROSS * CELL:, at % ACROSS * CELL:][:CELL, :CELL]
+        cell[cv2.dilate(inside.astype(np.uint8), disc(4)) > 0] = 255
+        cell[inside] = alone[inside]
+        cv2.putText(cell, str(i + 1), (8, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (90, 220, 255), 2, cv2.LINE_AA)
+    return cv2.imencode(".jpg", page, [cv2.IMWRITE_JPEG_QUALITY, 85])[1].tobytes()
 
 
 def gaps(photo: np.ndarray, masks: list[np.ndarray]) -> np.ndarray:

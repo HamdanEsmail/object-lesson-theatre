@@ -2,6 +2,7 @@ export * from './ask';
 export * from './check';
 export * from './draw';
 export * from './gate';
+export * from './glance';
 export * from './grumble';
 export { handbook } from './handbook';
 export * from './look';

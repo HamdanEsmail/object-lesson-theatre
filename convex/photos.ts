@@ -103,6 +103,17 @@ export const cut = internalMutation({
   },
 });
 
+/** What a stranger took each cut-out for. A film that is already being written goes on without it. */
+export const recognised = internalMutation({
+  args: { photo: v.id('photos'), alone: v.array(v.object({ id: v.string(), sees: v.string() })) },
+  handler: async (ctx, { photo, alone }) => {
+    const row = await ctx.db.get(photo);
+    if (!row) return;
+    const sees = new Map(alone.map((a) => [a.id, a.sees]));
+    await ctx.db.patch(photo, { things: row.things.map((t) => (sees.has(t.id) ? { ...t, alone: sees.get(t.id)! } : t)) });
+  },
+});
+
 export const giveUp = internalMutation({
   args: { photo: v.id('photos'), problem: photoProblem, why: v.string() },
   handler: async (ctx, { photo, problem, why }) => {
