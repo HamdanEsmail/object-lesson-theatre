@@ -78,13 +78,15 @@ window.perform = async ({ model, show, clips, dressed }) => {
     const look = () => (desk.now() >= until ? done() : void setTimeout(look, 8));
     look();
   });
-  await wait(began + 2.5);
+  const speak = (scene: ReadyScene) => Promise.all(scene.clips.map(async (c) => {
+    const line = scene.beats[c.beat]!, mood = isLine(line) ? line.mood : 'calm';
+    return [c.beat, await desk.voice(c.url, dressed && isLine(line) ? { part: partOf(header, line.who), mood, seconds: c.seconds } : { seconds: c.seconds })] as const;
+  }));
+  const spokenAhead = new Map(reels.map(({ scene }) => [scene.n, speak(scene)]));
+  await Promise.all([...spokenAhead.values(), wait(began + 3)]);
   tape.length = 0;
   for (const { scene, reel } of reels) {
-    const voices = await Promise.all(scene.clips.map(async (c) => {
-      const line = scene.beats[c.beat]!, mood = isLine(line) ? line.mood : 'calm';
-      return [c.beat, await desk.voice(c.url, dressed && isLine(line) ? { part: partOf(header, line.who), mood, seconds: c.seconds } : { seconds: c.seconds })] as const;
-    }));
+    const voices = await spokenAhead.get(scene.n)!;
     // from here on as in Theatre.roll
     desk.hush();
     const zero = desk.now() + 0.06, spoken = new Map(voices);

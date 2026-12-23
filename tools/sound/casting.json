@@ -1,6 +1,6 @@
 {
   "about": "Who could play which part. Three voices from AssemblyAI's library for each part of shared/words.ts, two lines each from our own plays: one calm, one with too much feeling.",
-  "round": 2,
+  "round": 3,
   "parts": {
     "velvet": { "try": ["aai-gregorio", "aai-irwin", "aai-antonioluis"],
       "calm": "Enzo and Sulfina live in the same onion cell. One thin wall apart.",

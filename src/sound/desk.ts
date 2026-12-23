@@ -39,7 +39,7 @@ export function createDesk(base = '/sound/'): Desk {
 
   const live = () => graph;
   const duck = new Duck(clock, () => graph?.fader ?? null);
-  const music = new Music(clock, live, files), noises = new Noises(clock, live, files), voices = new Voices(clock, live, duck);
+  const music = new Music(clock, live, files), noises = new Noises(clock, live, files), voices = new Voices(clock, live, duck, () => music.stay());
 
   const running = () => graph?.ctx.state === 'running';
   const resume = () => void graph?.ctx.resume().catch(() => {});
@@ -100,7 +100,10 @@ export function createDesk(base = '/sound/'): Desk {
   return {
     now: () => clock.now(),
     voice: (url, line) => voices.load(url, line),
-    noise: (name: Noise, at, gain = 1) => noises.play(name, at, gain),
+    noise(name: Noise, at, gain = 1) {
+      music.stay();
+      noises.play(name, at, gain);
+    },
     tune: (name: Tune | null, at) => music.tune(name, at),
     hush() {
       voices.hush();

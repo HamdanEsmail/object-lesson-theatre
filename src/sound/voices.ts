@@ -35,7 +35,7 @@ interface Take {
 
 export class Voices {
   private readonly sounding = new Set<() => void>();
-  constructor(private readonly clock: DeskClock, private readonly graph: () => Graph | null, private readonly duck: Duck) {}
+  constructor(private readonly clock: DeskClock, private readonly graph: () => Graph | null, private readonly duck: Duck, private readonly begins: () => void) {}
 
   /** Never fails. A voice that is late is silent at first and can still be heard when its line comes later. */
   async load(url: string, line: LineOf = {}): Promise<Spoken> {
@@ -80,6 +80,7 @@ export class Voices {
     source.buffer = file;
     source.connect(gain);
     source.start(this.clock.toAudio(at), missed);
+    this.begins();
     const quiet = this.duck.add({ a: at, b: at + file.duration });
     const stop = () => {
       if (!this.sounding.delete(stop)) return;

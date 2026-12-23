@@ -20,7 +20,7 @@ export function wire(ctx: AudioContext, volume: number): Graph {
     return node;
   };
   // A compressor of the browser adds its own make-up gain; the last fader takes it back and leaves one decibel of air.
-  const last = gain(0.74, ctx.destination);
+  const last = gain(0.84, ctx.destination);
   const ceiling = ctx.createDynamicsCompressor();
   ceiling.threshold.value = -4;
   ceiling.knee.value = 2;

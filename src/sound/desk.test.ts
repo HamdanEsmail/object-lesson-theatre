@@ -193,6 +193,21 @@ describe('music', () => {
     expect(faderOf(loops()[0]!).goal(ctx().currentTime)).toBe(1);
   });
 
+  it('plays on when the next scene says nothing about it, and ends when it asks for silence', async () => {
+    const desk = await ready();
+    desk.tune('soap-theme', desk.now());
+    await pass(4);
+    desk.hush();
+    desk.noise('whoosh', desk.now() + 0.06);
+    await pass(3);
+    expect(loops()[0]!.stopped).toBeNull();
+    desk.hush();
+    desk.noise('whoosh', desk.now() + 0.06);
+    desk.tune(null, desk.now() + 0.06);
+    await pass(3);
+    expect(loops()[0]!.stopped).not.toBeNull();
+  });
+
   it('takes up its thread after a pause', async () => {
     const desk = await ready();
     desk.tune('inside', desk.now());

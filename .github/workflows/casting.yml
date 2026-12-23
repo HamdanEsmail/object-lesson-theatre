@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v5
       - name: Fetch the clips that exist
         run: mkdir -p /tmp/casting && git fetch -q origin +notes/casting:refs/remotes/origin/notes/casting && git archive refs/remotes/origin/notes/casting | tar x -C /tmp/casting || true
-      - run: node tools/sound/cast.mjs /tmp/casting
+      - run: node tools/sound/cast.mjs /tmp/casting && node tools/sound/zones.mjs /tmp/casting/zones.json
         env:
           ASSEMBLYAI_API_KEY: ${{ secrets.ASSEMBLYAI_API_KEY }}
       - name: Leave the clips on their own branch

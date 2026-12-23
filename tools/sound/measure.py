@@ -23,21 +23,21 @@ def decode(path):
     return np.frombuffer(raw, np.float32).astype(float)
 
 
-def seam(x, seconds):
-    """Spectra left and right of the seam against all neighbours in the loop: under 1 it is as smooth as the median bar line."""
+def seam(x, seconds, bars):
+    """How much the sound changes over the seam, against the other bar lines of the loop: about 1 is a bar line like any other."""
     a, n, w = round(BEFORE * RATE), round(seconds * RATE), 2048
     loop = x[a:a + n]
     twice = np.concatenate([loop, loop])
     shape = lambda i: np.log(np.abs(np.fft.rfft(twice[i:i + w] * np.hanning(w))) + 1e-3)
     change = lambda i: float(np.abs(shape(i) - shape(i - w)).mean())
-    steps = [change(i) for i in range(w, n - w, w // 2)]
+    lines = [change(round(n * b / bars)) for b in range(1, bars)]
     click = np.abs(np.diff(twice[n - 64:n + 64])).max() / (np.abs(np.diff(loop)).max() + 1e-9)
-    return change(n) / np.quantile(steps, .95), click
+    return change(n) / np.quantile(lines, .75), click
 
 
 def pitch_at(x, t, d):
     """The pitch of a single voice as a MIDI number, by autocorrelation."""
-    w = x[int((t + d * .35) * RATE):][:int(max(.09, min(.25, d * .5)) * RATE)]
+    w = x[int((t + d * .5) * RATE):][:int(max(.09, min(.25, d * .4)) * RATE)]
     w = w * np.hanning(len(w))
     size = 2 ** int(np.ceil(np.log2(len(w) * 2)))
     auto = lambda y: np.fft.irfft(np.abs(np.fft.rfft(y, size)) ** 2)
@@ -62,9 +62,10 @@ def main():
     for name, make in TUNES.items():
         score, x = make(), decode(PUBLIC / f'{name}.mp3')
         loop = x[round(BEFORE * RATE):][:round(score.seconds * RATE)]
-        smooth, click = seam(x, score.seconds)
+        smooth, click = seam(x, score.seconds, score.bars)
         steps = wink(score)
-        right = any(all(abs(a - b) < .6 for a, b in zip(steps, w)) for w in WINK.values())
+        # An octave too low is a slip of the listener: the strings of a piano ring together.
+        right = any(all(abs((a - b + 6) % 12 - 6) < .6 for a, b in zip(steps, w)) for w in WINK.values())
         print(f'{name:14}{score.seconds:8.1f}{lufs(loop, RATE):8.1f}{peak(loop):7.1f}{smooth:7.2f}{click:7.2f}  {" ".join(f"{s:+.1f}" for s in steps)}  {"yes" if right else "NO"}')
     x = decode(PUBLIC / 'noises.mp3')
     print(f'noises: peak {peak(x):.1f} dB')

@@ -71,6 +71,12 @@ export class Music {
     }
   }
 
+  /** The next scene begins and says nothing about music: what was playing plays on. */
+  stay(): void {
+    const now = this.clock.now(), last = this.layers.findLast((l) => l.hushed && l.until > now);
+    if (last) this.keep(last);
+  }
+
   /** The speakers are new (after a crash of the sound): what should be heard begins again on them. */
   rewire(): void {
     const playing = this.layers.find((l) => l.until === Infinity);
