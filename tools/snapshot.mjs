@@ -12,8 +12,8 @@ const key = (process.env.DAYTONA_API_KEY ?? '').trim();
 // Named after what is in the image, so that a changed test or README does not ask for a new one, and after its size.
 const PARTS = ['Dockerfile', 'app.py', 'cutter.py', 'fetch_models.py', 'models.json', 'requirements.txt'];
 const tree = execFileSync('git', ['ls-tree', 'HEAD', ...PARTS.map((f) => `workshop/${f}`)], { encoding: 'utf8' });
-// The account allows 10 GiB in all, so with 8 only one cutter runs at a time. A cut takes up to 3.6 GB (12 megapixels).
-const SIZE = { cpu: 4, memory: 8, disk: 6 };
+// The account allows 10 GiB in all, so with 5 two cutters can run. A cut takes up to 3.6 GB, and only for 12 megapixels.
+const SIZE = { cpu: 4, memory: 5, disk: 6 };
 const name = PREFIX + createHash('sha256').update(tree + JSON.stringify(SIZE)).digest('hex').slice(0, 8);
 const notes = { when: new Date().toISOString(), snapshot: name, seconds: {} };
 const api = daytona(key);
@@ -114,6 +114,12 @@ try {
   notes.health = up.health;
   notes.cuts = [];
   for (let i = 0; i < 3; i++) notes.cuts.push(await cut(up.door));
+  // Two visitors at once: both have to fit into the account, and neither may slow the other down.
+  const second = await timed('create the second', () => api.create({ snapshot: name, label: LABEL, stopAfterMinutes: 5 }));
+  born = Date.now();
+  const other = await timed('second to healthy', () => healthy(second.id));
+  notes.bothAtOnce = await Promise.all([cut(up.door), cut(other.door)]);
+  await api.remove(second.id);
   // The way it goes for the first visitor after a quiet hour.
   await fetch(`https://app.daytona.io/api/sandbox/${id}/stop`, { method: 'POST', headers: { Authorization: `Bearer ${key}` } });
   for (let i = 0; i < 100 && (await api.get(id)).state !== 'stopped'; i++) await wait(300);
