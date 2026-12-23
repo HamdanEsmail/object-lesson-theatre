@@ -46,6 +46,14 @@ narrator: The brain gets an order.
 *! signal brain hand
 * swell lungs
 narrator: And everything moves.` },
+  apple: { kind: 'detective', papers: 'PAPER: stuff = apple juice stuff | art=molecule\nPAPER: air = oxygen | art=oxygen\nPAPER: brown = brown stuff | art=pigment', scene: `SCENE: inside | rig=crowd | a=stuff | na=8 | b=air | nb=8 | box=inside the cut apple | shell=open
+narrator: The cut spilled her insides, and the air gets in.
+* mix
+* pair
+narrator: The helper joins them.
+*! colour a brown
+narrator: New stuff, and at last it is brown.
+* turn a brown` },
   spoon: { kind: 'detective', papers: 'PAPER: bit = metal bits | art=atom', scene: `SCENE: inside | rig=crowd | a=bit | na=24 | box=metal spoon | shell=closed
 narrator: In the metal the tiny bits stand in rows, side by side.
 * calm
@@ -161,6 +169,21 @@ narrator: White light comes in.
 *! scatter blue
 * pass red
 narrator: Blue flies everywhere.
+* arrive` },
+  sunset: { kind: 'detective', papers: 'PAPER: sun = sun | art=sun\nPAPER: eye = your eye | art=eye\nPAPER: air = air | art=molecule', scene: `SCENE: inside | rig=wave | kind=light | from=sun | to=eye | through=air | stuff=air
+narrator: In the evening the light has much more air to cross.
+* thicken
+* send
+*! scatter blue
+narrator: On the long way all the blue is thrown out.
+* pass red
+* arrive` },
+  wifi: { kind: 'detective', papers: 'PAPER: router = the router | art=tower\nPAPER: phone = the phone | art=phone', scene: `SCENE: inside | rig=wave | kind=radio | from=router | to=phone | through=the wall
+narrator: The radio wave sets out.
+* send
+* pass
+*! weaken
+narrator: The wall lets only part of it through.
 * arrive` },
   echo: { kind: 'soap', papers: 'PAPER: mouth = you | art=person\nPAPER: ear = your ear | art=ear', scene: `SCENE: inside | rig=wave | kind=sound | from=mouth | to=ear | through=tiled wall
 narrator: You sing.

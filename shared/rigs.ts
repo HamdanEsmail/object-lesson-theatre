@@ -40,7 +40,7 @@ export const RIGS = {
     },
   },
   crowd: {
-    shows: 'A box seen from the inside, full of tiny things that move.',
+    shows: 'A box seen from the inside, full of tiny things that move. Above it a and b hang once more with their names.',
     goodFor: 'heat, gas, bubbles, dissolving, colours in a leaf, pressure, smell, people',
     parts: { a: 'paper', na: 'n', b: 'paper?', nb: 'n?', box: 'text', shell: 'open|closed|none' },
     verbs: {
@@ -57,7 +57,8 @@ export const RIGS = {
       mix: { args: '', does: 'the two kinds mingle' },
       sort: { args: '', does: 'the two kinds separate' },
       pair: { args: '', does: 'every a grabs a b' },
-      turn: { args: 'who:a|b into:paper', does: 'they change into something else' },
+      turn: { args: 'who:a|b into:paper', does: 'they change into something else: into the picture of this paper, whatever its name says' },
+      colour: { args: 'who:a|b colour:colour', does: 'they take on this colour one after the other, for example brown' },
       press: { args: '', does: 'they push against the walls, the box bulges' },
       burst: { args: '', does: 'the box bursts open' },
     },
@@ -106,6 +107,8 @@ export const RIGS = {
       split: { args: '', does: 'white light fans out into its colours' },
       scatter: { args: 'colour:colour', does: 'this colour is thrown in all directions' },
       pass: { args: 'colour?:colour', does: 'it goes straight through to the other side' },
+      weaken: { args: '', does: 'the thing in the middle lets only part of it through: behind it the wave is a third as high, in front of it as high as before' },
+      thicken: { args: '', does: 'the thing in the middle becomes three times as wide, so the way through it is long' },
       bounce: { args: '', does: 'it is thrown back' },
       bend: { args: '', does: 'it changes direction' },
       soak: { args: 'colour?:colour', does: 'it is swallowed, what swallows it warms up' },

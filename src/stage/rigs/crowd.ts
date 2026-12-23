@@ -1,18 +1,20 @@
 import * as THREE from 'three';
 import type { Cue, MakeRig, PaperSprite, TimedMove } from '../api';
+import type { Colour } from '@shared/words';
 import { clamp, ease, hash, mix, pulse, ramp } from '../math';
 import { backdrop } from './backdrop';
 import { Strip, cardboard, glow, place, sheet } from './cut';
 import { Eye } from './eye';
 import { Halos, Swarm, apart } from './swarm';
-import { COLD, HOT } from './tints';
+import { Legend } from './legend';
+import { COLD, HOT, PAINT } from './tints';
 import { Track, springy, tremble } from './track';
 
 const MOST = 46;
-/** Crowds that do not glow when they run: a rush of people is not hot. */
 /** In these the tiny things keep their places, whatever happens; they can only tremble. */
 const SOLID = /spoon|fork|knife|metal|pan|wood|ice|solid|crystal|iron|copper|steel|silver|gold|rock|stone|glass|handle|plate|cup|mug|wall/i;
 const PALE = /bubble|steam|air|ice|snow|cloud|bub/i;
+/** Crowds that do not glow when they run: a rush of people is not hot. */
 const NEVER_HOT = /person|people|coin|money|car|blood|bee|germ|virus|letter|phone|star|smell|baby|bird|fish|cell|seed|dust/i;
 
 /** One kind of tiny things: where they live, how wild they are, what has become of them. */
@@ -23,6 +25,7 @@ class Kind {
   readonly there: Track;
   readonly turned: { swarm: Swarm; at: number; long: number }[] = [];
   readonly escapes: { m: TimedMove; from: number; to: number }[] = [];
+  readonly colours: { css: string; at: number; long: number }[] = [];
   readonly arrivals: { m: TimedMove; from: number }[] = [];
   /** Its first place in the lists of everybody. */
   first = 0;
@@ -90,6 +93,7 @@ export const crowd: MakeRig = (ctx) => {
   for (const k of kinds) set.add(k.swarm.mesh);
   const name = ctx.label(opts.box ?? '');
   if (opts.box) group.add(name.group);
+  const legends = new Map(kinds.map((k) => [k, new Legend(ctx, group, k === a ? opts.a! : opts.b!)]));
 
   // ---------------------------------------------------------------- what the moves do
   const loose = new Track(0), speed = new Track(0.25), bulge = new Track(0), open = new Track(0), paired = new Track(0), heat = new Track(0);
@@ -104,11 +108,13 @@ export const crowd: MakeRig = (ctx) => {
   }
   loose.to(-1, -0.9, wild === 'calm' ? 0 : 1);
   speed.to(-1, -0.9, wild === 'calm' ? 0.2 : 0.55);
-  const eye = new Eye(ctx, { x: 0, y: middle + (shell === 'closed' ? 0.05 : 0.25), w: W + (upright ? 0.5 : 1.8), h: H + 1.35 });
+  /** The box stands a little above the middle of the picture: below it is the room for the captions. */
+  const LOW = -0.05;
+  const eye = new Eye(ctx, { x: 0, y: middle + LOW, w: W + (upright ? 0.5 : 1.8), h: H + 2.3 });
   const mayEscape = boxed && shell === 'closed';
   moves.forEach((m, i) => {
     const long = m.b - m.a, end = m.a + long * 0.92, k = kindOf(m.args[0]), all = m.args.length ? [k] : kinds;
-    let look = { x: 0, y: middle, w: W * 0.9, h: H * 0.98 };
+    let look = { x: 0, y: middle + LOW, w: W * 0.9, h: H * 1.25 };
     const noise = (n: Cue['noise'], gain = 1, t = m.a) => n && cues.push({ t, noise: n, gain });
     if (m.verb === 'calm') {
       loose.to(m.a, end, 0);
@@ -145,7 +151,7 @@ export const crowd: MakeRig = (ctx) => {
       k.escapes.push({ m, from: gone, to: gone + (1 - gone) * share });
       if (mayEscape) open.to(m.a - 0.1, m.a + 0.5, 1, ease.back);
       noise('whoosh', 0.6);
-      look = { x: 0, y: middle + H * 0.2, w: W * 0.9, h: H * 1.1 };
+      look = { x: 0, y: middle + H * 0.05, w: W * 0.9, h: H * 1.32 };
     } else if (m.verb === 'add') {
       const more = clamp(Number(m.args[1]) || 3, 1, MOST - k.n);
       k.arrivals.push({ m, from: k.n });
@@ -171,8 +177,13 @@ export const crowd: MakeRig = (ctx) => {
       const swarm = new Swarm(ctx.paper(m.args[1]), MOST);
       set.add(swarm.mesh);
       k.turned.push({ swarm, at: m.a, long });
+      legends.get(k)!.turn(m.args[1], m.a + long * 0.5);
       noise('pop', 1, m.a + long * 0.4);
       noise('sparkle', 0.6, m.a + long * 0.5);
+    } else if (m.verb === 'colour') {
+      k.colours.push({ css: PAINT[m.args[1] as Colour] ?? PAINT.white, at: m.a, long });
+      noise('slide-up', 0.5);
+      noise('sparkle', 0.7, m.a + long * 0.4);
     } else if (m.verb === 'press') {
       bulge.to(m.a, end, 1, springy);
       speed.to(m.a, end, Math.max(1.6, speed.end));
@@ -244,6 +255,13 @@ export const crowd: MakeRig = (ctx) => {
     return spot;
   };
 
+  /** The colour that the script gave to one of a kind; they take it on one after the other. What they turn into has its own. */
+  const colourOf = (k: Kind, u: number, late: number) => {
+    const since = k.turned.findLast((t) => u >= t.at + t.long * 0.5)?.at ?? -1, seen = k.colours.filter((c) => c.at > since && u >= c.at);
+    const [now, before] = [seen.at(-1), seen.at(-2)], q = now ? clamp(((u - now.at) / now.long) * 2 - late) : 0;
+    return !now ? undefined : { tint: before && q < 0.5 ? before.css : now.css, tintK: before ? 0.92 : 0.92 * q };
+  };
+
   return {
     group, cues,
     draw(u) {
@@ -312,20 +330,29 @@ export const crowd: MakeRig = (ctx) => {
             [x, y, z, turn] = [mix(x, X[p]! + Math.cos(angle) * beside, pairs), mix(y, Y[p]! + Math.sin(angle) * beside, pairs), mix(z, Z[p]! + 0.06, pairs), mix(turn, turns[p]!, pairs)];
           }
           const mine = latest ? clamp(q * 1.5 - hash(k.seed + i + 0.4) * 0.5) : 1, swarm = latest && mine < 0.5 ? before : shown, warmth = warm ? heats[n]! : 0, chill = chilly * (1 - warmth);
+          const paint = colourOf(k, u, hash(k.seed + i + 0.6));
           swarm.put(i, x, y, z, size * there * (latest ? 0.25 + 0.75 * Math.abs(Math.cos(mine * Math.PI)) + 0.3 * pulse(mine, 0.5, 0.5) : 1) * (1 + 0.1 * warmth), turn, {
-            tint: warmth > 0.3 ? HOT : COLD, tintK: (warmth > 0.3 ? (warmth - 0.3) * 0.85 : chill) * tinted, glow: warmth * 0.3 + (latest ? 0.4 * pulse(q, 0, 1) : 0),
+            ...(paint ?? { tint: warmth > 0.3 ? HOT : COLD, tintK: (warmth > 0.3 ? (warmth - 0.3) * 0.85 : chill) * tinted }), glow: warmth * 0.3 + (latest ? 0.4 * pulse(q, 0, 1) : 0),
           });
           halos.put(lights++, x, y, z - 0.04, size * 1.9, warmth * 0.55 * there * (0.8 + 0.2 * Math.sin(u * 9 + n)));
         }
         for (const s of [k.swarm, ...k.turned.map((t) => t.swarm)]) s.done();
       }
+      const cam = eye.at(u), high = floor + H + (upright ? 0.95 : 0.68), beside = kinds.reduce((sum, k) => sum + legends.get(k)!.wide(u) * 1.28 + 0.3, 0) < W + 1;
+      // both names in one row above the box, or one above the other when they are too long for that
+      const stacked = two && upright && !beside;
+      let row = stacked ? high + 1.12 : high;
+      kinds.forEach((k, i) => {
+        const legend = legends.get(k)!, wide = legend.wide(u) * 1.28, side = i ? 1 : -1, paint = colourOf(k, u, 1);
+        const below = legend.draw(u, two && beside ? side * (W / 2 - wide / 2 + 0.2) : two && !upright ? side * W : 0, row, eye, cam, { there: clamp(k.there.at(u) * 1.5), ...paint });
+        if (stacked) row = below;
+      });
       while (lights < halos.n) halos.put(lights++, 0, -50, 0, 1, 0);
       halos.done();
       set.position.x = moves.reduce((sum, m) => sum + (m.verb === 'burst' ? 0.1 * tremble(u, m.a + (m.b - m.a) * 0.25, m.a + (m.b - m.a) * 0.6) : 0), 0);
-      const cam = eye.at(u);
       if (opts.box) {
         const at = eye.inside(0, floor - 0.1, 0.75, name, cam);
-        name.set({ x: 0, y: at.y, z: 0.75, k: ramp(u, 0.4, 0.5, ease.back) * at.k });
+        name.set({ x: 0, y: Math.max(at.y, (name.h * at.k) / 2 + 0.06), z: 0.75, k: ramp(u, 0.4, 0.5, ease.back) * at.k });
       }
       return cam;
     },
