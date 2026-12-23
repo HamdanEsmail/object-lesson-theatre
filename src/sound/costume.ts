@@ -42,13 +42,17 @@ const FEELING: Partial<Record<Mood, readonly [number, number]>> = {
 
 const LOWEST = 65, HIGHEST = 460; // Hz
 const HOP = 0.01;
+/** A melody that swings over so many semitones needs no help. */
+const LIVELY = 15;
 const NOISE_BEAT = 0.005;
 
 export function dress(x: Float32Array, rate: number, costume: Costume, mood?: Mood): Float32Array<ArrayBuffer> {
   const [lift, wider] = (mood && FEELING[mood]) ?? [0, 1];
   const melody = track(x, rate), middle = median(melody.filter((f) => f > 0));
   if (!middle) return x.slice();
-  const shift = 2 ** ((costume.pitch + lift) / 12), swing = costume.swing * wider;
+  const shift = 2 ** ((costume.pitch + lift) / 12);
+  // Who reads flatly gets all of it, who sings already only a little.
+  const flat = Math.min(1, Math.max(0.2, (LIVELY - span(melody)) / 6)), swing = 1 + (Math.min(1.7, costume.swing * wider) - 1) * flat;
   /** How much faster the cords should beat at this place. Never more than a fifth beyond the shift: that would be yodelling. */
   const faster = (f: number) => shift * Math.min(1.5, Math.max(0.67, (f / middle) ** (swing - 1)));
 
@@ -73,6 +77,12 @@ function read(x: Float32Array, at: number): number {
   const i = Math.floor(at), t = at - i;
   const a = x[i - 1] ?? 0, b = x[i] ?? 0, c = x[i + 1] ?? 0, d = x[i + 2] ?? 0;
   return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+}
+
+/** From the low notes to the high ones, in semitones. */
+function span(melody: number[]): number {
+  const f = melody.filter((v) => v > 0).sort((a, b) => a - b);
+  return 12 * Math.log2(f[Math.floor(f.length * 0.9)]! / f[Math.floor(f.length * 0.1)]!);
 }
 
 const median = (list: number[]) => [...list].sort((a, b) => a - b)[list.length >> 1] ?? 0;
