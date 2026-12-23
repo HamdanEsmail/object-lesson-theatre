@@ -101,6 +101,14 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
       const who = shot.who.flatMap((id) => acts.subject(id) ?? []);
       found.push(...(who.length ? who : show.parts.filter((p) => !p.puppet.pose.hidden).map((p) => subjectOf(p.puppet))));
     }
+    // Whoever jumps with fright at the beginning keeps their head in the picture; whoever only arrives does not count.
+    for (const t of [0.2, 0.32]) {
+      play(shot.a + t);
+      for (const id of shot.who) {
+        const s = acts.subject(id);
+        if (s && found.some((f) => Math.abs(f.x - s.x) < 0.4 && s.top > f.top + 0.1)) found.push(s);
+      }
+    }
     return found.length ? found : [{ x: 0, z: 0, half: 2.4, feet: 0, top: 3, faceX: 0, faceY: 2, faceR: 0.7 }];
   });
 
