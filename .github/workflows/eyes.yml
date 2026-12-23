@@ -1,0 +1,50 @@
+name: Try the eyes
+
+# Costs money: about two cents a photo, twenty photos. It therefore starts by hand, or when this file itself changes.
+# Leaves answers, times and small contact sheets on the branch notes/eyes.
+# Runs so far: 1
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/eyes.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daytona
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Tools
+        run: |
+          npm install --prefix /tmp/tools --no-audit --no-fund --silent @anthropic-ai/sdk@1.25.0 esbuild@0.28.1
+          ln -s /tmp/tools/node_modules node_modules
+          python3 -m venv /tmp/py && /tmp/py/bin/pip install -q numpy opencv-python-headless==5.1.0.95
+          git fetch -q origin +notes/workshop:refs/remotes/origin/notes/workshop
+      - run: node tools/try-eyes.mjs
+        env:
+          OUT: /tmp/eyes
+          ESBUILD: /tmp/tools/node_modules/.bin/esbuild
+          DAYTONA_API_KEY: ${{ secrets.DAYTONA_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - name: Leave the sheets on their own branch
+        if: always()
+        run: |
+          /tmp/py/bin/python workshop/sheets.py /tmp/eyes /tmp/sheets
+          cp /tmp/eyes/eyes.json /tmp/sheets/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan notes/eyes
+          rm -f node_modules && git rm -rfq --cached . && git clean -fdxq
+          cp /tmp/sheets/* .
+          git add . && git commit -qm "What Claude saw and what the cutter made of it"
+          git push -f origin notes/eyes
