@@ -4,7 +4,7 @@ import type { Subject } from '../camera';
 import { quoteCard } from '../cards';
 import { type Ink, rimmed } from '../canvas';
 import { LOUD, TEXT } from '../fonts';
-import { ease, hash, mix, pulse, ramp } from '../math';
+import { clamp, ease, hash, mix, pulse, ramp } from '../math';
 import { at, dot, flat } from './kit';
 
 /** A card that is put up: a found quote, or a picture with a few words. */
@@ -25,11 +25,15 @@ export class Pinboard {
   private readonly cards: { mesh: THREE.Mesh; it: Pinned; spot: Spot; w: number; h: number }[];
   private readonly places = new Map<string, Spot>();
   readonly threads: { line: THREE.Mesh; ends: THREE.Mesh[]; it: Thread }[];
+  private readonly lift: number;
   private readonly photos: { mesh: THREE.Mesh; id: string }[] = [];
 
-  constructor(kind: FilmKind, pins: Pinned[], suspects: Portrait[], threads: Thread[], private readonly narrow: boolean) {
+  constructor(kind: FilmKind, pins: Pinned[], suspects: Portrait[], threads: Thread[], private readonly narrow: boolean, tallest = 0) {
     const { group } = this, soap = kind === 'soap';
     const base: Spot = narrow ? [0, 4.75] : [2.1, 2.75];
+    // on an upright phone they stand under the cards: a tall hat pushes the wall up
+    this.lift = narrow ? clamp(tallest - 3.35, 0, 1.2) : 0;
+    group.position.y = this.lift;
     this.cards = pins.map((it, i) => {
       const picture = it.picture ? polaroid({ id: it.key, name: it.words, picture: it.picture }, i) : quoteCard(it.words, it.quote, it.site, kind), w = it.picture ? 2.7 : CARD, h = (w * picture.height) / picture.width;
       const mesh = flat(picture, w, { lit: false });
@@ -66,14 +70,21 @@ export class Pinboard {
 
   /** Where the card is, for the camera; `wall` is all of it, and a suspect is their photo. */
   subject(key: string): Subject | null {
-    const box = (x: number, y: number, half: number, high: number): Subject => ({ x, z: DEEP, half, feet: y - high, top: y + high, faceX: x, faceY: y, faceR: high, whole: true });
+    const box = (x: number, y: number, half: number, high: number): Subject => ({ x, z: DEEP, half, feet: y + this.lift - high, top: y + this.lift + high, faceX: x, faceY: y + this.lift, faceR: high, whole: true });
     if (key === 'wall') return this.narrow ? box(0, 5, 2.7, 3) : box(0.3, 3.8, 5.6, 2.8);
     const photo = this.photos.find((p) => p.id === key)?.mesh.position;
     if (photo) return box(photo.x, photo.y, 0.85, 0.95);
     const card = this.cards.find((c) => c.it.key === key);
     if (!card) return null;
-    const [x, y] = card.spot, half = card.w / 2 + 0.08;
+    const x = card.spot[0], y = card.spot[1] + this.lift, half = card.w / 2 + 0.08;
     return { x, z: DEEP, half, feet: y - card.h / 2, top: y + card.h / 2 + 0.05, faceX: x, faceY: y, faceR: card.h / 2, whole: true };
+  }
+
+  /** A thread starts at the pin. One that runs down would cross the words, so it starts at the lower corner. */
+  private startOf(key: string, to: Spot): Spot {
+    const pin = this.places.get(key)!, card = this.cards.find((c) => c.it.key === key);
+    if (!card || to[1] > card.spot[1]) return pin;
+    return [card.spot[0] + Math.sign(to[0] - card.spot[0] || 1) * (card.w / 2 - 0.3), card.spot[1] - card.h / 2 + 0.18];
   }
 
   draw(u: number): void {
@@ -88,7 +99,7 @@ export class Pinboard {
       mesh.rotation.z = mix(-0.7, -0.03 + i * 0.05, k) + 0.02 * Math.sin((u - it.a) * 9) * Math.exp(-(u - it.a - 0.4) * 2.4) * (k >= 1 ? 1 : 0);
     });
     for (const { line, ends, it } of this.threads) {
-      const a = this.places.get(it.from)!, b = this.places.get(it.to)!, k = ramp(u, it.a, it.long, ease.out);
+      const b = this.places.get(it.to)!, a = this.startOf(it.from, b), k = ramp(u, it.a, it.long, ease.out);
       const long = Math.hypot(b[0] - a[0], b[1] - a[1]) * k, turn = Math.atan2(b[1] - a[1], b[0] - a[0]);
       line.visible = k > 0.01;
       line.position.set(a[0], a[1], DEEP + 0.14);

@@ -116,7 +116,7 @@ export class Acts {
       return [{ from: d.args[0] ?? '', to: free?.args[0] ?? '?', a: d.b - 0.2, long: 0.8 }];
     });
     const suspects = film.kind === 'soap' ? [] : film.header.cast.filter((r) => film.actor(r.id)).slice(0, 5).map((r) => ({ id: r.id, name: r.name, picture: film.picture(r.id) }));
-    const board = new Pinboard(film.kind, pins, suspects, threads, film.world.aspect < 1);
+    const board = new Pinboard(film.kind, pins, suspects, threads, film.world.aspect < 1, Math.max(0, ...this.show.parts.map(({ puppet }) => puppet.tall + puppet.hat)));
     film.hang(board.group);
     return board;
   }
