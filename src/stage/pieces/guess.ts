@@ -17,7 +17,7 @@ export const guess: Piece = {
   make(ctx) {
     const { film, scene } = ctx, { world } = film;
     const choices = scene.choices ?? [], narrow = world.aspect < 1;
-    const step = narrow ? 2.35 : 3.5;
+    const step = narrow ? 2.35 : 3.15;
     const places = choices.map((_, i) => ({ x: (i - (choices.length - 1) / 2) * step, z: 0 }));
     const show = new Performance(ctx, choices.map((c) => c.who), places);
     const board = (picture: HTMLCanvasElement) => {
@@ -44,7 +44,7 @@ export const guess: Piece = {
           if (part) {
             const { pose, build } = part.puppet;
             // wide things have to share the wall with two others
-            pose.scale = Math.min(1, (step * 0.92) / build.width, 3.1 / part.puppet.tall);
+            pose.scale = Math.min((step * 1.02) / (build.width + 0.3), 3 / (part.puppet.tall + part.puppet.hat * 0.6));
             pose.y += drop;
             pose.squash += 0.15 * pulse(u, t + 0.3, 0.3);
             pose.ry += 0.14 * Math.sin(u * 0.9 + x);
@@ -66,8 +66,8 @@ export const guess: Piece = {
             const s = ramp(u, t + 0.7, 0.3, ease.back), ratio = sign.geometry.parameters.height;
             sign.visible = s > 0.01;
             sign.scale.setScalar(Math.min(step * 0.96, 1.15 / ratio) * s);
-            sign.position.set(x, Math.max(3, top) + 0.55, 0.3);
-            subjects.at(-1)!.top = Math.max(3, top) + 0.95;
+            sign.position.set(x, 3.75, 0.3);
+            subjects.at(-1)!.top = 4.1;
           }
         }
         show.draw(u);

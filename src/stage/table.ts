@@ -1,7 +1,7 @@
 import type { Thing } from '@shared/types';
 import * as THREE from 'three';
 import type { Cam, TablePhoto } from './api';
-import { averageAround, blurred, canvas, inkOf } from './canvas';
+import { averageAround, blurred, canvas, inkOf, painted, textureOf } from './canvas';
 import { type PhotoSource, cutThing, sizeOf } from './cut';
 import { TAU, clamp, ease, mix, ramp, seedOf } from './math';
 import { upright } from './outline';
@@ -38,13 +38,14 @@ export class TableView {
   private readonly reachX: number;
 
   /** `actors`: things that already have a puppet, because they play in the film. The others get a plain one. */
-  constructor(private readonly world: World, private readonly table: TablePhoto, actors: ReadonlyMap<string, Puppet> = new Map()) {
+  constructor(private readonly world: World, readonly table: TablePhoto, actors: ReadonlyMap<string, Puppet> = new Map()) {
     const [pw, ph] = sizeOf(table.photo);
     const high = (this.high = (WIDE * ph) / pw);
     const empty = smooth(table.empty ?? patched(table));
     const lit = (map: THREE.Texture) => new THREE.MeshLambertMaterial({ map, transparent: true });
 
-    const mirrored = empty.clone();
+    // Beyond the edge the table goes on, out of focus.
+    const mirrored = textureOf(dimmed(empty.image as HTMLCanvasElement));
     mirrored.wrapS = mirrored.wrapT = THREE.MirroredRepeatWrapping;
     mirrored.repeat.set(3, 3);
     mirrored.offset.set(-1, -1);
@@ -105,9 +106,9 @@ export class TableView {
     this.group.visible = true;
     this.cover.material.opacity = cover;
     this.cover.visible = cover > 0.004;
-    this.around.material.opacity = 1 - ramp(fold, 0, 0.5);
-    this.around.visible = fold < 0.5;
     this.hinge.rotation.x = -(TAU / 4) * (1 - ease.soft(fold));
+    this.hinge.scale.setScalar(mix(1, 1.75, ease.soft(fold)));
+    this.hinge.position.z = -2.6 * ease.soft(fold);
   }
   hide(): void {
     this.group.visible = false;
@@ -139,6 +140,13 @@ export class TableView {
     });
   }
 }
+
+const dimmed = (picture: HTMLCanvasElement) => painted(256, 192, (g) => {
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(blurred(picture, 40), 0, 0, 256, 192);
+  g.fillStyle = 'rgba(20,6,14,.42)';
+  g.fillRect(0, 0, 256, 192);
+});
 
 const lying = <T extends THREE.Mesh>(m: T, y: number): T => {
   m.rotation.x = -TAU / 4;

@@ -30,7 +30,7 @@ export const inside: Piece = {
       draw(u): Cam {
         film.set('tunnel').draw(u);
         rig.group.visible = true;
-        const cam = rig.draw(u);
+        let cam = rig.draw(u);
         mixLight(LIGHTS.day, LIGHTS.gold, 0.35, world.light);
         world.lens.vignette = 0.3;
 
@@ -39,6 +39,13 @@ export const inside: Piece = {
         ahead.set(cam.l[0] - cam.p[0], cam.l[1] - cam.p[1], cam.l[2] - cam.p[2]).normalize();
         side.set(-ahead.z, 0, ahead.x).normalize();
         up.crossVectors(side, ahead);
+        // The model makes room for whoever explains it.
+        const lean = lines.map((l, i) => {
+          const { who } = l.beat as Line, before = lines[i - 1], after = lines[i + 1];
+          const come = before && l.a - before.b < 0.8 ? 1 : ramp(u, l.a - 0.5, 0.6, ease.soft), go = after && after.a - l.b < 0.8 ? (u < after.a - 0.35 ? 1 : 0) : 1 - ramp(u, l.b + 0.2, 0.6, ease.soft);
+          return u < l.a - 0.5 ? 0 : come * go * (speakers.indexOf(who) % 2 ? -1 : 1);
+        }).reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a), 0);
+        cam = aside(cam, lean, world.aspect);
         const far = 7, high = 2 * Math.tan((cam.f / 720) * TAU) * far, wide = high * world.aspect;
         show.parts.forEach(({ id, puppet }) => {
           const { pose, build } = puppet;
@@ -71,3 +78,13 @@ export const inside: Piece = {
     };
   },
 };
+
+/** Moves the picture away from the corner in which somebody talks, and a little back. */
+function aside(cam: Cam, lean: number, aspect: number): Cam {
+  if (!lean) return cam;
+  const much = Math.abs(lean), far = Math.hypot(cam.l[0] - cam.p[0], cam.l[1] - cam.p[1], cam.l[2] - cam.p[2]);
+  const high = 2 * Math.tan((cam.f / 720) * TAU) * far, back = 1 + (aspect < 1 ? 0.28 : 0.2) * much;
+  const x = aspect < 1 ? 0 : -lean * high * aspect * 0.15, y = aspect < 1 ? -high * 0.16 * much : 0;
+  const move = (i: 0 | 1 | 2, by: number) => cam.l[i] + (cam.p[i] - cam.l[i]) * back + by;
+  return { ...cam, p: [move(0, x), move(1, y), move(2, 0)], l: [cam.l[0] + x, cam.l[1] + y, cam.l[2]] };
+}

@@ -10,6 +10,9 @@ import { TAU, clamp, ease } from '../math';
 import { Performance, lineUp, subjectOf } from '../performance';
 import type { PieceContext, SetId, Staging } from './api';
 
+/** World units. */
+const ASIDE = 3.4;
+
 /** What a piece can change while the scene is drawn. */
 export interface Stage {
   readonly ctx: PieceContext;
@@ -61,15 +64,27 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
   const base: LightName = film.gentle ? 'gentle' : (o.light ?? (film.kind === 'soap' ? 'warm' : 'office'));
   const { world } = film;
 
+  let shots: Shot[] = [];
   const play = (u: number) => {
     show.attention = null;
     show.pose(u);
+    if (shots.length) makeRoom(u);
     acts.apply(u, base, world.light);
     o.dress?.(u, stage);
   };
 
+  /** In a picture with one face nobody else is half cut off at the edge: they take a step aside, as actors do for the camera. */
+  const makeRoom = (u: number) => {
+    const i = shotAt(shots, u), shot = shots[i]!;
+    const alone = shot.who.length === 1 && shot.size !== 'full' && shot.size !== 'wide' ? show.part(shot.who[0]!) : undefined;
+    if (!alone) return;
+    const k = shot.via === 'glide' ? ease.soft(clamp((u - shot.a) / 0.6)) : 1;
+    const wide = ASIDE * (world.aspect < 1 ? 0.6 : acts.pinned(shot.a + 0.2) ? 1.8 : 1);
+    for (const p of show.parts) if (p !== alone) p.puppet.pose.x += (Math.sign(p.x - alone.x) || 1) * wide * k;
+  };
+
   const narrow = world.aspect < 1;
-  const shots = cover(beats, length, {
+  shots = cover(beats, length, {
     seed: ctx.seed, cast: ids, tighten: o.tighten ?? false, narrow, subjects: (t) => acts.subjects(t),
   });
   // The camera must not follow every twitch: a shot is measured twice and then keeps its place.

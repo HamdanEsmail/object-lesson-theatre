@@ -42,6 +42,7 @@ const FX_NOISE: Partial<Record<Effect, Cue['noise']>> = {
 export class Acts {
   readonly cues: Cue[] = [];
   readonly mood: Mood = { shake: 0, flash: 0, storm: 0, fade: 0, spot: null };
+  private now = 0;
   private readonly doing: Doing[];
   private readonly props = new Map<string, Prop>();
   private readonly cards = new Map<number, HudCard>();
@@ -108,7 +109,10 @@ export class Acts {
   }
   subject(id: string): Subject | null {
     const p = this.props.get(id);
-    if (!p) return this.show.subject(id);
+    if (!p) {
+      const s = this.show.subject(id);
+      return s && this.signed(id, this.now) ? { ...s, top: s.top + 0.95 } : s;
+    }
     const { x, y, z, width, height, scale } = p.shape, many = this.doing.some((d) => d.verb === 'fx' && d.args[0] === id && d.args[1] === 'multiply');
     const reach = many ? 2.2 : 0.25;
     return { x, z, half: (width / 2) * scale + reach, feet: Math.max(0, y - 0.2), top: y + height * scale + (many ? 1.6 : 0.2), faceX: x, faceY: y + (height * scale) / 2, faceR: (height * scale) / 2 };
@@ -119,6 +123,7 @@ export class Acts {
   /** Changes the poses that `Performance.pose` has made. */
   apply(u: number, base: LightName, into: Light): void {
     const { mood } = this;
+    this.now = u;
     mood.shake = mood.flash = mood.storm = mood.fade = 0;
     mood.spot = null;
     mixLight(LIGHTS[base], LIGHTS[base], 0, into);
@@ -293,9 +298,9 @@ export class Acts {
       case 'petals': film.petals.draw(u); film.petals.mesh.visible = true; break;
       case 'pin': {
         const card = this.cards.get(d.index), upright = film.world.aspect < 1;
-        const later = this.doing.find((x) => x.verb === 'pin' && x.a > d.a), gone = later ? ramp(u, later.a, 0.3) : 0;
+        const later = this.doing.find((x) => (x.verb === 'pin' || x.verb === 'clear') && x.a > d.a), gone = later ? ramp(u, later.a, 0.3) : 0;
         card?.set({
-          x: upright ? 0.5 : 0.73, y: (upright ? 0.27 : 0.42) - 0.7 * (1 - ramp(u, d.a, 0.5, ease.back)) - gone, w: upright ? 0.86 : 0.42, tall: upright ? 0.42 : 0.66,
+          x: upright ? 0.5 : 0.73, y: (upright ? 0.27 : 0.42) - 0.7 * (1 - ramp(u, d.a, 0.5, ease.back)) - gone * 1.2, w: upright ? 0.86 : 0.42, tall: upright ? 0.42 : 0.66,
           rz: -0.035 + 0.012 * Math.sin(u * 1.3), k: 1 + 0.04 * pulse(u, d.a + 0.45, 0.2),
         });
         mood.shake += 0.03 * pulse(u, d.a + 0.42, 0.2);
@@ -304,7 +309,7 @@ export class Acts {
       case 'link': break; // red thread: comes with the board
       case 'clear': {
         const slam = ramp(u, d.a + 0.05, 0.2, ease.in);
-        this.cards.get(d.index)?.set({ x: 0.5, y: film.world.aspect < 1 ? 0.3 : 0.36, w: film.world.aspect < 1 ? 0.8 : 0.42, k: mix(3, 1, slam) * (slam > 0.02 ? 1 : 0), rz: 0.16, alpha: slam * (1 - ramp(u, d.b + 1.4, 0.3)) });
+        this.cards.get(d.index)?.set({ x: 0.5, y: 0.7, w: film.world.aspect < 1 ? 0.8 : 0.42, k: mix(3, 1, slam) * (slam > 0.02 ? 1 : 0), rz: 0.16, alpha: slam * (1 - ramp(u, d.b + 1.4, 0.3)) });
         mood.shake += film.calm ? 0 : 0.22 * pulse(u, d.a + 0.24, 0.35);
         if (pose) pose.squash += 0.16 * pulse(u, d.a + 0.24, 0.3);
         break;
@@ -387,6 +392,7 @@ export class Acts {
     return !!last?.text;
   }
   pinned(u: number): boolean {
-    return this.doing.some((d) => d.verb === 'pin' && u >= d.a - 0.1);
+    const last = this.doing.findLast((d) => (d.verb === 'pin' || d.verb === 'clear') && u >= d.a - 0.1);
+    return last?.verb === 'pin';
   }
 }

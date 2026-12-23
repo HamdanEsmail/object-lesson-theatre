@@ -52,10 +52,14 @@ export function wood(table: TablePhoto, o: { from: number; to: number; w: number
   });
 }
 
+/** Goes on towards the audience as its own mirror image, so that no camera ever sees its edge. */
 export function floor(picture: HTMLCanvasElement, w: number, d: number, z: number): THREE.Mesh {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshLambertMaterial({ map: textureOf(picture) }));
+  const map = textureOf(picture), geometry = new THREE.PlaneGeometry(w, d * 2), uv = geometry.attributes.uv!;
+  map.wrapT = THREE.MirroredRepeatWrapping;
+  for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * 2 - 1);
+  const m = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ map }));
   m.rotation.x = -Math.PI / 2;
-  m.position.set(0, 0, z);
+  m.position.set(0, 0, z + d / 2);
   m.receiveShadow = true;
   return m;
 }

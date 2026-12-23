@@ -64,6 +64,7 @@ function arch(tone: string, i: number): HTMLCanvasElement {
     hole(g, 4);
     g.stroke();
     g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = '#000000';
     hole(g, 0);
     g.fill();
   });

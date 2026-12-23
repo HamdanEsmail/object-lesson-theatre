@@ -52,7 +52,10 @@ export const wake: Piece = {
             p.squash += 0.014 * Math.sin(u * 2.2 + nap.z);
           }
           const { x, z, rx, ry, rz, scale, bend } = p;
-          const up = ramp(u, t + 0.42, 0.5, ease.back);
+          // Only those who have something to say get up; the others just look. So nobody stands in front of anybody.
+          const talks = part && part.lines.length > 0;
+          const rise = part === show.part(first ?? '') ? t + 0.42 : Math.max(t + 0.42, (part?.lines[0]?.timed.a ?? 0) - 0.75);
+          const up = talks ? ramp(u, rise, 0.5, ease.back) : 0;
           view.place(nap, p, up);
           p.face = ramp(u, t, 0.28, ease.back);
           p.mask.open = mix(0, p.mask.open, ramp(u, t + 0.16, 0.16)) * blink(u - t + 2, nap.x);
@@ -92,7 +95,7 @@ export const wake: Piece = {
           const near = (who: string) => {
             const part = show.part(who);
             if (!part) return cam.chair;
-            const close = frame([subjectOf(part.puppet)], { size: 'medium', aspect: world.aspect, pitch: 0.42, yaw: part.puppet.pose.x > 0 ? -0.12 : 0.12 });
+            const close = frame([subjectOf(part.puppet)], { size: 'medium', aspect: world.aspect, pitch: 0.62, yaw: part.puppet.pose.x > 0 ? -0.12 : 0.12 });
             return between(cam.chair, close, world.aspect < 1 ? 0.62 : 0.7);
           };
           const start = before ? near((before.beat as Line).who) : at;

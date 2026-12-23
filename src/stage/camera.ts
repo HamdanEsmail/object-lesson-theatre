@@ -63,7 +63,7 @@ export function frame(who: readonly Subject[], o: Framing): Cam {
   const slope = Math.tan((fov / 720) * TAU);
   const caption = o.aspect > 1.2 && o.size !== 'tight' ? CAPTION : 0.03;
   const usedH = 1 - 2 * EDGE - caption, lead = o.lead ?? 0;
-  const usedW = 1 - 2 * EDGE - Math.abs(lead) * (o.aspect > 1.2 ? 0.34 : 0);
+  const usedW = 1 - 2 * EDGE - Math.abs(lead) * (o.aspect > 1.2 ? 0.42 : 0);
   const far = Math.max((high - low) / 2 / slope / usedH, (right - left) / 2 / (slope * o.aspect) / usedW);
   const push = 1 - 0.12 * clamp(o.push ?? 0);
   const yaw = o.yaw ?? 0, pitch = o.pitch ?? { wide: 0.05, full: 0.04, medium: 0.03, close: 0.01, tight: 0 }[o.size];
@@ -72,7 +72,7 @@ export function frame(who: readonly Subject[], o: Framing): Cam {
   for (let tries = 0; ; tries++) {
     const tall = 2 * slope * distance, wide = tall * o.aspect;
     // the middle of the used part of the picture lies a little above its real middle, because of the captions
-    const x = (left + right) / 2 + (o.aspect > 1.2 ? lead * wide * 0.17 : 0);
+    const x = (left + right) / 2 + (o.aspect > 1.2 ? lead * wide * 0.21 : 0);
     const y = (low + high) / 2 - (tall * caption) / 2;
     const d = distance * (o.size === 'tight' || tries < 14 ? push : 1);
     const cam: Cam = {

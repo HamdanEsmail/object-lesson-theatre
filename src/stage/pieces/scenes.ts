@@ -181,7 +181,7 @@ export const truth: Piece = {
       dress(u, { acts, show }) {
         if (!card) return;
         const k = ramp(u, t, 0.16, ease.in);
-        card.set({ x: 0.5, y: world.aspect < 1 ? 0.3 : 0.34, w: world.aspect < 1 ? 0.9 : 0.6, tall: 0.34, alpha: k, k: mix(3.4, 1, k) * (1 + 0.05 * pulse(u, t + 0.16, 0.2)), rz: 0.1 });
+        card.set({ x: 0.5, y: 0.69, w: world.aspect < 1 ? 0.9 : 0.56, tall: 0.34, alpha: k, k: mix(3.4, 1, k) * (1 + 0.05 * pulse(u, t + 0.16, 0.2)), rz: 0.1 });
         if (!film.calm) acts.mood.shake += 0.25 * pulse(u, t + 0.14, 0.4);
         for (const { puppet: { pose } } of show.parts) pose.squash += 0.14 * pulse(u, t + 0.14, 0.3);
       },
@@ -231,7 +231,7 @@ export const end: Piece = {
       camera(u, cam, { show }) {
         if (u < bow - 0.3) return cam;
         const all = show.parts.map((p) => ({ ...subjectOf(p.puppet), feet: 0, x: p.x, half: p.puppet.build.width / 2 + 0.4, top: p.puppet.tall + p.puppet.hat + 0.5 }));
-        return frame(all, { size: 'full', aspect: world.aspect });
+        return frame(all, { size: 'full', aspect: world.aspect * 0.8 });
       },
     });
   },

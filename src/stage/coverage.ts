@@ -41,7 +41,7 @@ export function cover(beats: readonly TimedBeat[], length: number, o: Coverage):
   };
   add(0, o.cast.length > 1 ? 'full' : 'medium', o.cast);
   const lines = beats.filter((b) => isLine(b.beat) && o.cast.includes(b.beat.who));
-  let spoken = 0;
+  let spoken = 0, told = 0;
   for (const timed of beats) {
     const { beat, a, b } = timed;
     if (!isLine(beat)) {
@@ -53,7 +53,9 @@ export function cover(beats: readonly TimedBeat[], length: number, o: Coverage):
       continue;
     }
     if (!o.cast.includes(beat.who)) {
-      add(a - 0.1, 'full', o.cast); // the narrator speaks: show them all
+      // The narrator speaks: show them all, then somebody whom it concerns.
+      add(a - 0.1, 'full', o.cast);
+      if (b - a > 2.6 && o.cast.length > 1) add(a + (b - a) * 0.52, 'close', [o.cast[told++ % o.cast.length]!], 'glide');
       continue;
     }
     const partner = beat.to && o.cast.includes(beat.to) ? [beat.to] : [];
@@ -66,12 +68,14 @@ export function cover(beats: readonly TimedBeat[], length: number, o: Coverage):
       add(a - 0.12, 'medium', [beat.who, ...partner]);
       add(a + (b - a) * 0.5, 'close', [beat.who], 'glide');
     } else {
-      add(a - 0.12, hash(o.seed + a) > 0.45 ? 'close' : 'medium', [beat.who]);
+      // Seen from the waist up there is room for the one who listens; closer, a face has the picture to itself.
+      const near = hash(o.seed + a) > 0.4;
+      add(a - 0.12, near ? 'close' : 'medium', near || o.narrow ? [beat.who] : [beat.who, ...partner]);
     }
     if (b - a > LONG && !o.tighten) {
       // a look at the one who has to listen, then back
       if (partner.length) add(a + (b - a) * 0.52, 'close', partner);
-      add(a + (b - a) * 0.52 + (partner.length ? 1.25 : 0), 'medium', [beat.who]);
+      add(a + (b - a) * 0.52 + (partner.length ? 1.25 : 0), 'close', [beat.who]);
     }
   }
   const last = beats.at(-1);

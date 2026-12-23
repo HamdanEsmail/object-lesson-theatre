@@ -41,7 +41,7 @@ export const title: Piece = {
         // the actors get the lower half, the words the upper one
         const top = Math.max(3, ...all.map((s) => s.top));
         for (const s of all) s.top = top * (narrow ? 2.1 : 1.62);
-        const cam = frame(all, { size: 'full', aspect: world.aspect, push: ramp(u, 0, length), yaw: 0.06 * Math.sin(u * 0.4) });
+        const cam = frame(all, { size: 'full', aspect: world.aspect * (narrow ? 0.86 : 0.76), push: ramp(u, 0, length), yaw: 0.06 * Math.sin(u * 0.4) });
         words.forEach((card, i) => {
           const k = ramp(u, land[i]!, 0.16, ease.in);
           const y = narrow ? 0.2 + i * 0.105 : 0.2 + i * 0.165;

@@ -45,10 +45,12 @@ function babble(q: number, long: number, seed: number): number {
   return loud * Math.abs(Math.sin(n * Math.PI)) * (hash(Math.floor(n / 6) + seed) > 0.12 ? 1 : 0.15);
 }
 
-/** Draws second `u` of a scene. */
-export function project(film: Production, reel: Reel, u: number): void {
+/** Draws second `u` of a scene. `shut` closes the curtain in front of it, because the next scene is late. */
+export function project(film: Production, reel: Reel, u: number, shut = 0): void {
   film.veil();
-  film.world.aim(reel.staging.draw(u));
+  const cam = reel.staging.draw(u);
+  if (shut > 0) film.front.draw(u, shut, shut);
+  film.world.aim(cam);
   film.world.shoot();
 }
 
