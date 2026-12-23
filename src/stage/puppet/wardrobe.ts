@@ -57,6 +57,8 @@ export function fit(wears: readonly Wear[], a: Anatomy, floor = 0.2): Place[] {
     // however large it is: the eyes stay free
     return { garment, x: crown.x, y: Math.max(top + h * (0.5 - sink), face.y + face.r * 0.66 + h * 0.5), w, z, turn };
   };
+  // What hangs round a neck goes with the face: across a wide belly it would look like a set of teeth.
+  const round = Math.min(chest * 1.1, face.r * (a.width > 1.05 ? 1.75 : 2.7));
   for (const wear of wears) {
     switch (wear) {
       case 'fedora': out.push(hat('fedora', 1.12, 0.3, 0.05)); break;
@@ -85,8 +87,8 @@ export function fit(wears: readonly Wear[], a: Anatomy, floor = 0.2): Place[] {
       case 'scarf': out.push({ garment: 'scarf', x: neck.x, y: neck.y - chest * 0.24, w: chest * 1.2, z: 0.08 }); break;
       case 'tie': out.push({ garment: 'tie', x: neck.x, y: neck.y - face.r * 0.45, w: face.r * 0.62, z: 0.08, swing: 0.3 }); break;
       case 'bow': out.push({ garment: 'bow', x: neck.x, y: neck.y, w: face.r * 1.05, z: 0.08 }); break;
-      case 'chain': out.push({ garment: 'chain', x: neck.x, y: neck.y - chest * 0.16, w: chest * 1.12, z: 0.08 }); break;
-      case 'pearls': out.push({ garment: 'pearls', x: neck.x, y: neck.y - chest * 0.02, w: chest * 1.1, z: 0.08 }); break;
+      case 'chain': out.push({ garment: 'chain', x: neck.x, y: neck.y - round * 0.15, w: round, z: 0.08 }); break;
+      case 'pearls': out.push({ garment: 'pearls', x: neck.x, y: neck.y - round * 0.02, w: round, z: 0.08 }); break;
       case 'flower': out.push({ garment: 'flower', x: crown.x - face.r * 0.85, y: Math.min(brim, Math.max(a.temples[0], face.y + face.r * 0.8)) - face.r * 0.04, w: face.r * 1.25, z: 0.09, swing: 0.2 }); break;
       case 'hoops': {
         const half = Math.min(head * 0.5, face.r * 1.35);

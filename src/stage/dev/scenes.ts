@@ -2,16 +2,20 @@ import type { ReadyScene } from '@shared/types';
 import type { Act, Effect, PieceId } from '@shared/words';
 import { ACTS, EFFECTS } from '../../../shared/words';
 import { isMove } from '../../../shared/script';
+import type { TablePhoto } from '../api';
 import { canvas, inkOf } from '../canvas';
 import { type Production, produce } from '../film';
 import { loadFonts } from '../fonts';
 import { type Reel, project, stage } from '../reel';
 import { TableTop } from '../tabletop';
 import { World } from '../world';
-import { modelPlay } from './model-play';
+import { modelPlay as written } from './model-play';
 import { contactSheet, loadTable } from './sheets';
 
-export { modelPlay } from './model-play';
+/** Where all sheets take their play from. Tools outside of the clone put real shows in its place. */
+export function modelPlay(name: string, table?: TablePhoto, cast?: string) {
+  return written(name, table, cast);
+}
 
 interface Options { words?: string | undefined; aspect?: string | undefined; w?: string | undefined; columns?: string | undefined; table?: string | undefined; cast?: string | undefined; calm?: string | undefined; as?: string | undefined; gentle?: string | undefined; big?: string | undefined }
 

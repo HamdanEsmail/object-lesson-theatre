@@ -81,6 +81,7 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
   const play = (u: number) => {
     show.attention = null;
     show.pose(u);
+    acts.beside = null;
     if (shots.length) makeRoom(u);
     acts.apply(u, base, world.light);
     o.dress?.(u, stage);
@@ -89,14 +90,17 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
   /** Nobody is half cut off at the edge of a picture that is not about them: they take a step aside, as actors do for the camera. */
   const makeRoom = (u: number) => {
     const i = shotAt(shots, u), shot = shots[i]!;
-    const meant = show.parts.filter((p) => shot.who.includes(p.id));
+    const meant = show.parts.filter((p) => shot.who.includes(p.id)), host = meant.length === 1 ? meant[0]! : null;
+    const paper = host && shot.who.find((id) => acts.loose(id)), size = paper ? acts.loose(paper)! : null, room = size?.w ?? 0;
+    // Beside the face of whoever talks about it, on the side to which they point; on an upright phone above them.
+    if (host && paper && size) acts.beside = world.aspect < 1 ? { id: paper, x: host.x } : { id: paper, x: host.x + host.puppet.build.width / 2 + 0.6 + room / 2, y: Math.max(0.35, host.puppet.tall - size.h * 0.95) };
     if (!meant.length || meant.length === show.parts.length || shot.size === 'wide') return;
     const left = Math.min(...meant.map((p) => p.x)), right = Math.max(...meant.map((p) => p.x));
     const k = shot.via === 'glide' ? ease.soft(clamp((u - shot.a) / 0.6)) : 1;
     const wide = ASIDE * (world.aspect < 1 ? 0.6 : acts.pinned(shot.a + 0.2) ? 1.8 : 1);
     for (const p of show.parts) {
       const side = p.x < left ? -1 : p.x > right ? 1 : 0;
-      p.puppet.pose.x += side * (wide + p.puppet.build.width * 0.4) * k;
+      p.puppet.pose.x += side * (wide + p.puppet.build.width * 0.4 + (side > 0 ? room : 0)) * k;
     }
   };
 
@@ -107,6 +111,7 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
   shots = cover(beats, length, {
     seed: ctx.seed, cast: ids, tighten: o.tighten ?? false, narrow, subjects: (t) => acts.subjects(t),
     about: (t) => show.about.get(t.index) ?? null,
+    shown: ({ beat }) => (!isLine(beat) && beat.verb === 'show' && !beat.big && acts.loose(beat.args[0] ?? '') ? beat.args[0]! : null),
   });
   shots = o.cut?.(shots, stage) ?? shots;
   // The camera must not follow every twitch: a shot is measured twice and then keeps its place.

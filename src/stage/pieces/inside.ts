@@ -76,7 +76,7 @@ export const inside: Piece = {
             if (who !== id) return;
             // stays in the corner while the next line is their own
             const next = lines[i + 1], stays = next && (next.beat as Line).who === who && next.a - l.b < 0.8 && sides[i + 1] === sides[i];
-            const here = ramp(u, l.a - 0.35, 0.4, ease.back) * (stays ? 1 : 1 - ramp(u, l.b + 0.25, 0.35, ease.in));
+            const here = ramp(u, l.a - 0.35, 0.4, ease.back) * (stays ? (u < next.a + 0.1 ? 1 : 0) : 1 - ramp(u, l.b + 0.25, 0.35, ease.in));
             if (here > k) [k, left] = [here, sides[i]!];
           });
           pose.hidden = k <= 0.001;
@@ -149,8 +149,8 @@ const shown = (o: THREE.Object3D | null): boolean => !o || (o.visible && shown(o
 function aside(cam: Cam, lean: number, aspect: number, small: boolean): Cam {
   if (!lean) return cam;
   const much = Math.abs(lean), far = Math.hypot(cam.l[0] - cam.p[0], cam.l[1] - cam.p[1], cam.l[2] - cam.p[2]);
-  const high = 2 * Math.tan((cam.f / 720) * TAU) * far, back = 1 + (aspect < 1 ? 0.28 : small ? 0.3 : 0.2) * much;
-  const x = aspect < 1 ? 0 : -lean * high * aspect * (small ? 0.19 : 0.15), y = aspect < 1 ? -high * 0.16 * much : 0;
+  const high = 2 * Math.tan((cam.f / 720) * TAU) * far, back = 1 + (aspect < 1 ? 0.28 : small ? 0.36 : 0.2) * much;
+  const x = aspect < 1 ? 0 : -lean * high * aspect * (small ? 0.165 : 0.15), y = aspect < 1 ? -high * 0.16 * much : 0;
   const move = (i: 0 | 1 | 2, by: number) => cam.l[i] + (cam.p[i] - cam.l[i]) * back + by;
   return { ...cam, p: [move(0, x), move(1, y), move(2, 0)], l: [cam.l[0] + x, cam.l[1] + y, cam.l[2]] };
 }

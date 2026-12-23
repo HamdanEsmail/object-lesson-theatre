@@ -29,6 +29,8 @@ export interface Coverage {
   subjects?: (beat: TimedBeat) => string[];
   /** Whom a line is about, when they are on stage. */
   about?: (beat: TimedBeat) => string | null;
+  /** The paper that a move brings on stage for everybody to see. */
+  shown?: (beat: TimedBeat) => string | null;
 }
 
 export const SHORTEST = 1.1;
@@ -38,6 +40,8 @@ export const HOLD = 1.25;
 export const hitOf = (d: { a: number; big: boolean }): number => (d.big ? d.a + HOLD : d.a);
 /** A sentence longer than this gets a second shot. */
 const LONG = 4.2;
+/** So long a paper that is new on stage stays in the picture, and for as long as somebody talks about it. */
+const NEW = 3;
 const SIZES: ShotSize[] = ['wide', 'full', 'medium', 'close', 'tight'];
 
 export function cover(beats: readonly TimedBeat[], length: number, o: Coverage): Shot[] {
@@ -113,7 +117,23 @@ export function cover(beats: readonly TimedBeat[], length: number, o: Coverage):
   }
   const last = beats.at(-1);
   if (last && length - last.b > SHORTEST) everybody(last.b + 0.3);
+  if (o.shown) keepNew(raw, beats, o.shown, o.cast);
   return vary(tidy(raw, length));
+}
+
+/** What has just been put on stage is what the talk is about: every shot shows it, together with whoever speaks. */
+function keepNew(raw: Shot[], beats: readonly TimedBeat[], shown: NonNullable<Coverage['shown']>, cast: readonly string[]): void {
+  for (const move of beats) {
+    const paper = shown(move);
+    if (!paper) continue;
+    const from = move.a - 0.1, talk = beats.find((b) => isLine(b.beat) && b.b > move.a + 0.3), until = Math.max(move.a + NEW, talk && talk.a < move.a + 1 ? talk.b : 0);
+    for (const shot of raw) {
+      if (shot.a <= from || shot.a >= until || shot.who.includes(paper)) continue;
+      const alone = shot.who.length < cast.length || cast.length === 1;
+      Object.assign(shot, { who: [...(alone ? shot.who.slice(0, 1) : shot.who), paper], size: alone ? 'medium' : 'full', via: 'cut' });
+      delete shot.to;
+    }
+  }
 }
 
 const replace = (before: Shot, { size, who, yaw, to }: Shot) => {

@@ -33,3 +33,16 @@ it('shows two at a time on a phone held upright, and everybody once', () => {
   for (const s of shots) expect(s.who.length).toBeLessThanOrEqual(2);
   expect(new Set(shots.flatMap((s) => s.who)).size).toBe(3);
 });
+
+it('keeps a paper in the picture while it is new', () => {
+  const beats = [
+    { index: 0, a: 1, b: 4, beat: { k: 'line', who: 'penny', mood: 'calm', text: 'I am safe.', facts: [] } },
+    { index: 1, a: 5, b: 6, beat: { k: 'move', verb: 'show', args: ['rod'], big: false } },
+    { index: 2, a: 5.3, b: 11, beat: { k: 'line', who: 'brown', mood: 'calm', text: 'Half copper, half wood. Paper around both of them.', facts: [] } },
+    { index: 3, a: 11.4, b: 14, beat: { k: 'line', who: 'penny', mood: 'calm', text: 'I take the wood.', facts: [] } },
+  ] as unknown as Parameters<typeof cover>[0];
+  const shots = cover(beats, 15, { seed: 4, cast: ['penny', 'stella', 'brown'], subjects: ({ beat }) => (isLine(beat) ? [] : beat.args), shown: ({ beat }) => (isLine(beat) ? null : beat.args[0]!) });
+  for (const s of shots.filter((x) => x.b > 5.2 && x.a < 10.9)) expect(s.who).toContain('rod');
+  expect(shots.some((s) => s.who.includes('brown') && s.who.includes('rod'))).toBe(true);
+  expect(shots.at(-1)!.who).not.toContain('rod');
+});

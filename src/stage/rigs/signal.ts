@@ -56,6 +56,8 @@ export const signal: MakeRig = (ctx) => {
     group.add(halo, holder, label.group);
     return { x, y, holder, bright, halo, art, label, lit: new Track(0), dark: new Track(0), size: new Track(1), shakes: [] as [number, number][], bumps: [] as number[] };
   });
+  // Many stations side by side are small. Their names are not: every second one stands above its station and has twice the room.
+  const large = upright || n < 4 ? 1 : n < 5 ? 1.35 : 1.6, high = large > 1 ? 3.05 : 2.55, above = (i: number) => large > 1 && i % 2 === 1;
   const index = (word?: string) => clamp(Number(word?.slice(1) ?? 1) - 1, 0, n - 1);
 
   const runs: Run[] = [];
@@ -200,14 +202,15 @@ export const signal: MakeRig = (ctx) => {
         const a = s.art, fit = (R * 1.42) / Math.max(a.w, a.h);
         a.set({ x: 0, y: (-a.h * fit) / 2, z: 0.1, k: fit * size ** 0.4, tint: dark > 0.02 ? '#1c1c44' : warm ? '#ff5a26' : '#ffffff', tintK: dark > 0.02 ? 0.72 * dark : warm ? 0.3 * lit : 0, glow: 0.22 * lit, squash: 0.35 * (1 - size) + 0.12 * bump, bend: 0.12 * shake }, u);
         // upright the last station stands on the table, so its name is beside it
-        const last = upright && i === n - 1, side = Math.sign(s.x), under = last ? s.y - R * 0.62 : s.y - R * (0.35 + 0.65 * size) - 0.26, x = last ? s.x - side * (R + s.label.w * 0.5) : s.x + side * 0.34;
-        const tag = upright ? eye.inside(x, under, 0.5, s.label, cam) : { x: s.x, y: under };
+        const last = upright && i === n - 1, side = Math.sign(s.x), under = last ? s.y - R * 0.62 : s.y + (above(i) ? 1 : -1) * (R * (0.35 + 0.65 * size) + 0.26 * large), x = last ? s.x - side * (R + s.label.w * 0.5) : s.x + side * 0.34;
+        // (a speaker takes a part of the picture, so the outer names come a little closer)
+        const tag = upright ? eye.inside(x, under, 0.5, s.label, cam) : { x: s.x * (large > 1 && !above(i) ? 0.86 : 1), y: under };
         // a name leaves the picture together with its station
-        const seen = clamp((0.3 - Math.abs(tag.y - under)) * 12) * clamp((upright ? 0.9 - Math.abs(tag.x - x) : 1) * 8);
-        s.label.set({ x: tag.x, y: tag.y, z: 0.5, k: arrive * seen * (n > 4 && !upright ? 0.85 : 1), lit: lit * 0.7 });
+        const seen = clamp((0.3 - Math.abs(tag.y - under)) * 12) * clamp((upright ? 1.6 - Math.abs(tag.x - x) : 1) * 8);
+        s.label.set({ x: tag.x, y: tag.y, z: 0.5, k: arrive * seen * large, lit: lit * 0.7 });
       });
       if (line) {
-        const at = eye.inside(upright ? 1.05 : 0, upright ? low + H + 0.2 : low + 2.55, 0.3, line, cam), off = Math.abs(at.y - (upright ? low + H + 0.2 : low + 2.55));
+        const at = eye.inside(upright ? 1.05 : 0, upright ? low + H + 0.2 : low + high, 0.3, line, cam), off = Math.abs(at.y - (upright ? low + H + 0.2 : low + high));
         line.set({ ...at, z: 0.3, k: at.k * clamp((0.75 - off) * 8) * ramp(u, 0.8, 0.4, ease.back) });
       }
       return cam;

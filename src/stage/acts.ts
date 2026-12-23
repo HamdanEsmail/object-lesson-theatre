@@ -19,7 +19,7 @@ import { inLimelight, plainPaper } from './paper-material';
 import type { Performance } from './performance';
 import type { PieceContext } from './pieces/api';
 import { mixFace, moodFace } from './puppet/moods';
-import { type Prop, drawProp, makeProp, resetProp } from './prop';
+import { type Beside, type Prop, drawProp, makeProp, resetProp } from './prop';
 import { both, hold } from './puppet/pose';
 import { Pinboard, type Pinned, type Thread } from './sets/pinboard';
 import type { TimedBeat } from './timing';
@@ -136,6 +136,14 @@ export class Acts {
     if (!this.props.has(id)) this.props.set(id, makeProp(this.ctx.film, this.show, id, d));
   }
 
+  /** In a shot with one actor a paper stands beside them, wherever its place is. */
+  beside: Beside | null = null;
+  /** The size of a paper that nobody holds. */
+  loose(id: string): { w: number; h: number } | null {
+    const p = this.props.get(id);
+    return p && !p.at ? { w: p.shape.width, h: p.shape.height } : null;
+  }
+
   /** Who should be in the picture while this happens. */
   subjects(t: TimedBeat): string[] {
     if (isLine(t.beat)) return [];
@@ -167,7 +175,7 @@ export class Acts {
     mood.spot = null;
     mixLight(LIGHTS[base], LIGHTS[base], 0, into);
     for (const part of this.show.parts) clean(part.puppet.material.surface);
-    for (const p of this.props.values()) resetProp(p, this.show);
+    for (const p of this.props.values()) resetProp(p, this.show, this.beside);
     this.board?.draw(u);
     for (const d of this.doing) {
       if (d.verb === 'enter' || u >= d.a || (d.big && u >= d.a - 0.5)) this.act(d, u, clamp((u - d.a) / (d.b - d.a)), into);

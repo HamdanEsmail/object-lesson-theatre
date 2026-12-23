@@ -11,6 +11,8 @@ import type { Performance } from './performance';
 import type { Film } from './pieces/api';
 
 export interface Prop { id: string; sprite: PaperSprite; shape: Shape; from: number; until: number; at: string | null; x: number; y: number; size: number }
+/** The place of a paper in a shot with one actor. */
+export interface Beside { id: string; x: number; y?: number }
 const css = ([r, g, b]: readonly number[]) => `rgb(${r},${g},${b})`;
 
 /** A paper that a move brings on stage: beside the people, in somebody's hand, or in the middle for the big moment. */
@@ -34,11 +36,11 @@ export function makeProp(film: Film, show: Performance, id: string, d: Doing): P
 }
 
 /** Back to its place, before the moves of this picture. */
-export function resetProp(p: Prop, show: Performance): void {
+export function resetProp(p: Prop, show: Performance, beside: Beside | null): void {
   const s = p.shape;
   const holder = p.at ? show.part(p.at) : undefined;
-  s.x = holder ? holder.x + holder.puppet.build.width / 2 + 0.35 : p.x;
-  s.y = holder ? holder.puppet.build.face.y : p.y;
+  s.x = holder ? holder.x + holder.puppet.build.width / 2 + 0.35 : beside?.id === p.id ? beside.x : p.x;
+  s.y = holder ? holder.puppet.build.face.y : beside?.id === p.id ? beside.y ?? p.y : p.y;
   s.z = holder ? 0.7 : 0.5;
   s.ry = s.rz = s.squash = s.bend = s.curl = s.puff = s.ripple = s.sag = s.gap = 0;
   s.scale = 1;
