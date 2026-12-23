@@ -20,7 +20,7 @@ export const paper = ours<Paper>();
 export const pin = ours<PinnedFact>();
 export const grumble = ours<Grumble>();
 export const problemKind = ours<ShowProblem>();
-export const clip = v.object({ beat: v.number(), file: v.id('_storage'), seconds: v.number() });
+export const clip = v.object({ beat: v.number(), file: v.id('_storage'), seconds: v.number(), voice: v.optional(v.string()) });
 
 export default defineSchema({
   photos: defineTable({

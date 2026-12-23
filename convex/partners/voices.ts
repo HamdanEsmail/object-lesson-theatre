@@ -17,12 +17,12 @@ export const VOICE_IDS: Record<Voice, string> = {
   rust: 'aai-arvid', // older, nasal, raspy
   dove: 'aai-selena', // young, warm
   silk: 'aai-kendra', // young woman with a deep, slow voice
-  matron: 'aai-darla', // middle-aged, warm, rich
+  matron: 'aai-malvina', // the best of three in a casting of all parts, December 23
   crisp: 'aai-nancy', // British, crisp
   granny: 'aai-charlotte', // older, storytelling
   chirp: 'aai-lawanda', // high, deliberate
   squeak: 'aai-wallace', // high, breathy
-  hush: 'aai-hipolito', // deep, slow
+  hush: 'aai-irwin', // the same casting
 };
 
 /** The narrator must not sound like one of the cast. */

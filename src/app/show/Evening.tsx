@@ -77,6 +77,7 @@ export function Evening({ data }: { data: ShowData }) {
   }, [stage, photo]);
   useEffect(() => {
     if (!stage || !laid || !header) return;
+    desk.expect(view.tone === 'gentle' ? 'gentle' : view.kind);
     stage.open({ kind: view.kind, header, seed: seedOf(view.code), gentle: view.tone === 'gentle' }).then(() => setOpened((n) => n + 1), report);
   }, [stage, laid, !header]);
   useEffect(() => {
@@ -92,6 +93,18 @@ export function Evening({ data }: { data: ShowData }) {
     document.addEventListener('visibilitychange', seen);
     return () => document.removeEventListener('visibilitychange', seen);
   }, [filming, guess]);
+  // A phone call takes the sound away, and the film stands still with it. Then it waits for a tap, like after a pause.
+  useEffect(() => {
+    if (!stage || !filming || paused || guess) return;
+    let silent = 0;
+    const look = setInterval(() => {
+      silent = desk.state() === 'locked' ? silent + 1 : 0;
+      if (silent < 4) return;
+      stage.pause();
+      setPaused(true);
+    }, 500);
+    return () => clearInterval(look);
+  }, [stage, filming, paused, guess]);
 
   const ready = opened > 0 && (view.status === 'done' || scenes.some((s) => s.n > 2));
   const raise = useCallback(() => {

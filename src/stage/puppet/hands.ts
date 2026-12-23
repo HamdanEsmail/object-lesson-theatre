@@ -8,7 +8,8 @@ export type Glove = 'open' | 'point' | 'fist' | 'up' | 'flat' | 'hang' | 'claw';
 type Finger = [x0: number, y0: number, x1: number, y1: number, thick: number];
 const SHAPES: Record<Glove, { palm: [number, number, number, number]; fingers: Finger[]; thumb: Finger }> = {
   open: { palm: [128, 150, 46, 50], fingers: [[92, 116, 62, 48, 30], [116, 104, 108, 26, 31], [146, 106, 158, 32, 31], [168, 124, 206, 66, 29]], thumb: [96, 166, 38, 142, 31] },
-  point: { palm: [128, 158, 46, 46], fingers: [[104, 128, 92, 22, 33], [134, 126, 142, 98, 34], [160, 136, 170, 110, 32]], thumb: [98, 170, 64, 136, 30] },
+  // The finger stands at the edge of the hand and the thumb far out. A single finger in the middle would be a rude sign.
+  point: { palm: [138, 160, 46, 44], fingers: [[104, 138, 94, 24, 34], [140, 134, 144, 128, 34], [166, 146, 172, 140, 31]], thumb: [108, 178, 42, 152, 33] },
   fist: { palm: [128, 140, 50, 44], fingers: [[96, 122, 92, 108, 34], [122, 114, 121, 100, 35], [150, 118, 154, 104, 34], [170, 136, 176, 126, 31]], thumb: [92, 156, 136, 152, 30] },
   up: { palm: [128, 150, 48, 42], fingers: [[156, 122, 178, 122, 31], [160, 146, 186, 146, 32], [156, 170, 180, 170, 30]], thumb: [104, 124, 98, 46, 34] },
   flat: { palm: [128, 140, 52, 34], fingers: [[156, 122, 214, 108, 28], [162, 138, 226, 134, 28], [158, 156, 214, 162, 27]], thumb: [108, 120, 96, 72, 29] },
@@ -70,13 +71,12 @@ function drawGlove(g: Ink, shape: Glove) {
       g.stroke();
     }
   }
-  if (shape === 'fist') {
-    for (const x of [110, 137, 162]) {
-      g.beginPath();
-      g.moveTo(x, 96);
-      g.lineTo(x, 126);
-      g.stroke();
-    }
+  const folded = shape === 'fist' ? { at: [110, 137, 162], from: 96, to: 126 } : shape === 'point' ? { at: [122, 156], from: 114, to: 140 } : null;
+  for (const x of folded?.at ?? []) {
+    g.beginPath();
+    g.moveTo(x, folded!.from);
+    g.lineTo(x, folded!.to);
+    g.stroke();
   }
 }
 

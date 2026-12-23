@@ -2,6 +2,7 @@ import { v } from 'convex/values';
 import { MOST_LETTERS } from '../writer';
 import { lastScene, plainEnding } from '../shared/script';
 import type { Programme, ReadyScene, ShowProblem, ShowView } from '../shared/types';
+import type { Voice } from '../shared/words';
 import { internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
 import { type MutationCtx, type QueryCtx, internalMutation, internalQuery, mutation, query } from './_generated/server';
@@ -129,7 +130,7 @@ export const scenes = query({
         const urls = await Promise.all(clips.map((c) => ctx.storage.getUrl(c.file)));
         return {
           ...scene, drawn, pins, ...(skip && { skip }),
-          clips: clips.flatMap(({ beat, seconds }, i) => (urls[i] ? [{ beat, seconds, url: urls[i] }] : [])),
+          clips: clips.flatMap(({ file: _, voice, ...clip }, i) => (urls[i] ? [{ ...clip, voice: voice as Voice | undefined, url: urls[i] }] : [])),
         };
       }),
     );

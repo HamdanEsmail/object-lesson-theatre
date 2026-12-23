@@ -1,6 +1,6 @@
 import type * as THREE from 'three';
 import type { Beat, Choice, Header, Move, Paper, ReadyScene, Thing } from '@shared/types';
-import type { FilmKind, Mood, PieceId } from '@shared/words';
+import type { FilmKind, Mood, PieceId, Voice } from '@shared/words';
 import type { Noise, Tune } from '../sound/names';
 
 /**
@@ -131,8 +131,8 @@ export interface StageEvents {
 export interface SoundDesk {
   /** Seconds of the audio clock. */
   now(): number;
-  /** Loads a spoken line. `loudness` has 50 values a second, 0 to 1, for the mouth. */
-  voice(url: string): Promise<{ seconds: number; loudness: Float32Array; play(at: number): () => void }>;
+  /** Loads a spoken line. `loudness` has 50 values a second, 0 to 1, for the mouth. The more it knows, the better it sounds. */
+  voice(url: string, line?: { part?: Voice; mood?: Mood; seconds?: number }): Promise<{ seconds: number; loudness: Float32Array; play(at: number): () => void }>;
   noise(name: Noise, at: number, gain?: number): void;
   tune(name: Tune | null, at: number): void;
   /** Stops everything that was planned. */

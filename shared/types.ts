@@ -183,6 +183,8 @@ export interface Clip {
   beat: number; // index in scene.beats
   url: string;
   seconds: number;
+  /** Who was cast for it, also for the narrator. The desk dresses the voice by it. */
+  voice?: Voice;
 }
 
 /** What a pinned fact shows: the quote and where it comes from. */

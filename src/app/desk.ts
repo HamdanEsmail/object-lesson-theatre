@@ -1,12 +1,5 @@
-import type { SoundDesk } from '../stage/api';
+import { createDesk, type Desk } from '../sound';
 import { devSwitch } from './route';
-
-export interface Desk extends SoundDesk {
-  /** Has to be called inside of a tap, or phones stay silent. */
-  unlock(): Promise<void>;
-  volume(v: number): void;
-  state(): 'locked' | 'on' | 'broken';
-}
 
 /** A desk that only knows what time it is. At a `rate` of 8 the evening is over eight times sooner. */
 function silentDesk(rate = 1): Desk {
@@ -17,13 +10,12 @@ function silentDesk(rate = 1): Desk {
     noise() {},
     tune() {},
     hush() {},
+    expect() {},
     unlock: async () => void (state = 'on'),
     volume() {},
     state: () => state,
   };
 }
-
-import { createDesk } from '../sound';
 
 const rate = Number(devSwitch('rate')) || 1;
 /** One for the whole visit: a phone allows sound once, with the first tap. */

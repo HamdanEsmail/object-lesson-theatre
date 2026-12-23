@@ -2,7 +2,7 @@ import { v } from 'convex/values';
 import { lintOpening, lintScene, lintWhole } from '../../shared/lint';
 import { type Problem, ScriptReader } from '../../shared/script';
 import type { FilmKind, Header, Paper, Scene, Sheet } from '../../shared/types';
-import { AUTOMATIC } from '../../shared/words';
+import { AUTOMATIC, type Voice } from '../../shared/words';
 import { type ScriptWish, checkAsk, drawAsk, scriptAsk, writeScene } from '../../writer';
 import { internal } from '../_generated/api';
 import type { Id } from '../_generated/dataModel';
@@ -28,7 +28,7 @@ const VOICE_LATE = { opening: 15 * SECOND, story: 30 * SECOND, running: 6 * SECO
 
 interface Made {
   scene: Scene;
-  clips: { beat: number; file: Id<'_storage'>; seconds: number }[];
+  clips: { beat: number; file: Id<'_storage'>; seconds: number; voice?: Voice }[];
   bytes: number;
   skip: boolean;
   ended: Ending[];
@@ -218,7 +218,7 @@ class Production {
         const spoken = await this.crew.speak(text, voice, this.neededBy(n));
         if (!spoken) return null;
         const file = await this.ctx.storage.store(new Blob([spoken.mp3], { type: 'audio/mpeg' }));
-        return { beat, file, seconds: spoken.seconds, bytes: spoken.mp3.byteLength };
+        return { beat, file, seconds: spoken.seconds, voice, bytes: spoken.mp3.byteLength };
       } catch (error) {
         report(error, `speaking a line of scene ${n}`);
         return 'lost';

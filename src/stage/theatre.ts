@@ -57,7 +57,8 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
   const loadVoices = async (scene: ReadyScene) => {
     const late = new Promise<null>((done) => setTimeout(done, PATIENCE * 1000, null));
     const found = await Promise.all(scene.clips.map(async (c): Promise<[number, Voice] | null> => {
-      const voice = await Promise.race([desk.voice(c.url).catch(() => null), late]);
+      const beat = scene.beats[c.beat], mood = beat && isLine(beat) ? beat.mood : undefined;
+      const voice = await Promise.race([desk.voice(c.url, { part: c.voice, mood, seconds: c.seconds }).catch(() => null), late]);
       return voice && [c.beat, voice];
     }));
     return new Map(found.filter((v) => v !== null));
