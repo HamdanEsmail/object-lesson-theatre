@@ -46,7 +46,7 @@ export default function VotePage({ code }: { code: string }) {
       <div className="wrap">
         <p className="cray vote-question">{board.question}</p>
         {over ? (
-          <h1 className="big" role="status">{mine === null ? 'The answer is out!' : won ? 'You knew it!' : 'Fooled you!'}</h1>
+          <div role="status"><h1 className="big">{mine === null ? 'The answer is out!' : won ? 'You knew it!' : 'Fooled you!'}</h1></div>
         ) : (
           <h1>{ask ?? 'The answers are still being written. Stay here.'}</h1>
         )}

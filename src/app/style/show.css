@@ -6,8 +6,8 @@
 .is-programme .screen { position: absolute; width: 320px; height: 180px; left: -9999px; visibility: hidden }
 
 /* ---------------------------------------------------------------- the dressing room */
-.is-dressing .screen { height: min(44svh, 104vw); min-height: 280px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), 88% calc(100% - 2px), 71% calc(100% - 11px), 54% calc(100% - 3px), 37% calc(100% - 10px), 19% calc(100% - 1px), 0 calc(100% - 8px)) }
-.over-table { position: absolute; left: 0; right: 0; top: 0; height: min(44svh, 104vw); min-height: 280px; pointer-events: none; overflow: hidden }
+.is-dressing .screen { height: min(40svh, 82vw); min-height: 270px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), 88% calc(100% - 2px), 71% calc(100% - 11px), 54% calc(100% - 3px), 37% calc(100% - 10px), 19% calc(100% - 1px), 0 calc(100% - 8px)) }
+.over-table { position: absolute; left: 0; right: 0; top: 0; height: min(40svh, 82vw); min-height: 270px; pointer-events: none; overflow: hidden }
 .sleeping { width: 100%; height: 100%; object-fit: cover; animation: doze 2.6s ease-in-out infinite alternate }
 @keyframes doze { from { scale: 1.02 } to { scale: 1.08; filter: brightness(.86) } }
 .bubble {
@@ -27,8 +27,8 @@
 .behind { display: grid; gap: 26px; padding-top: 18px; padding-bottom: 20px }
 .behind h2 { font-size: 27px }
 .asked { color: #ffd9e4; font-size: 29px }
-.curtain-up { display: grid; gap: 16px; padding: 22px 20px 24px; border-radius: 18px; background: repeating-linear-gradient(90deg, #b01f3f 0 18px, #9a1836 18px 36px); box-shadow: 0 0 0 4px var(--sun), var(--lift); text-align: center; animation: pop .5s both }
-.curtain-up h1 { font: 400 34px/1.05 var(--show); color: var(--sun); text-shadow: 0 3px 0 #5a0a1e }
+.curtain-up { position: sticky; z-index: 5; bottom: calc(14px + env(safe-area-inset-bottom)); display: grid; gap: 14px; padding: 16px 20px 20px; border-radius: 18px; background: repeating-linear-gradient(90deg, #b01f3f 0 18px, #9a1836 18px 36px); box-shadow: 0 0 0 4px var(--sun), var(--lift); text-align: center; animation: pop .5s both }
+.curtain-up h1 { font: 400 31px/1.05 var(--show); color: var(--sun); text-shadow: 0 3px 0 #5a0a1e }
 .curtain-up i { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--plum); color: var(--sun); font: 400 18px/35px var(--loud); animation: pop .3s }
 .first-guess { display: grid; gap: 10px; animation: rise .5s both }
 .first-guess > p { color: var(--blush) }
@@ -177,7 +177,7 @@
 
 @media (min-width: 900px) {
   .is-dressing .house { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(400px, 1fr); max-width: 1500px; margin: 0 auto; padding: 0 var(--edge); gap: 0 44px; align-items: start }
-  .is-dressing .screen, .is-dressing .over-table { height: calc(100svh - 120px); min-height: 440px; clip-path: none; border-radius: 14px }
+  .is-dressing .screen, .is-dressing .over-table { height: min(calc(100svh - 120px), 46vw); min-height: 400px; clip-path: none; border-radius: 14px }
   .is-dressing .screen { grid-column: 1; grid-row: 1; position: sticky; top: 24px }
   .is-dressing .over-table { position: sticky; top: 24px; grid-column: 1; grid-row: 1 }
   .behind { grid-column: 2; padding: 0; max-width: none }

@@ -31,7 +31,7 @@ export function DressingRoom({ data, stage, ready, touched, raise }: Props) {
   return (
     <>
       <div className="over-table">
-        {photo.status !== 'ready' && photo.photoUrl && <img className="sleeping" src={photo.photoUrl} alt="Your table, still asleep" />}
+        {!stage && photo.photoUrl && <img className="sleeping" src={photo.photoUrl} alt="Your table, still asleep" />}
         <Bubble view={view} stage={stage} touched={touched} />
         <ul className="found" aria-label="Pages that were read">
           {places.map((p, i) => <li key={p} style={{ rotate: `${[-5, 4, -2, 6, -4][i % 5]}deg` }}><span>We read</span>{p}</li>)}
@@ -39,15 +39,16 @@ export function DressingRoom({ data, stage, ready, touched, raise }: Props) {
       </div>
       <div className="behind wrap">
         <p className="cray asked">{view.question}</p>
-        {ready ? (
-          <section className="curtain-up" role="status">
-            <h1>{view.header?.title ?? 'Everybody is dressed.'}</h1>
-            <button className="btn" onClick={raise}>Raise the curtain{left !== null && left > 0 && <i key={left}>{left}</i>}</button>
-          </section>
-        ) : <h1 className="unseen">The dressing room</h1>}
+        {!ready && <h1 className="unseen">The dressing room</h1>}
         {!recorded && <FirstGuess data={data} />}
         <Mirror view={view} />
         {!recorded && <CallSheet rows={callSheet(steps, view.last)} begun={steps.length > 0} />}
+        {ready && (
+          <section className="curtain-up">
+            <div role="status"><h1>{view.header?.title ?? 'Everybody is dressed.'}</h1></div>
+            <button className="btn" onClick={raise}>Raise the curtain{left !== null && left > 0 && <i key={left} aria-hidden="true">{left}</i>}</button>
+          </section>
+        )}
       </div>
     </>
   );
@@ -113,11 +114,11 @@ function Bubble({ view, stage, touched }: { view: ShowData['view']; stage: Theat
   }, [remark, stage]);
 
   const name = remark && view.photo.things.find((t) => t.id === remark.thing)?.name;
-  const [x, y] = at, under = y < 0.42;
+  const [x, y] = at, under = y < 0.24;
   return (
     <div className="talk" aria-live="polite">
       {remark && (
-        <p key={remark.text} className={`bubble ${under ? 'under' : ''}`} style={{ left: `${x * 100}%`, top: `${(y + (under ? 0.11 : -0.1)) * 100}%`, '--lean': `${-12 - 76 * x}%` } as React.CSSProperties}>
+        <p key={remark.text} className={`bubble ${under ? 'under' : ''}`} style={{ left: `${x * 100}%`, top: `${(y + (under ? 0.1 : -0.09)) * 100}%`, '--lean': `${-12 - 76 * x}%` } as React.CSSProperties}>
           <span className="unseen">The {name} says: </span>{remark.text}
         </p>
       )}

@@ -75,7 +75,7 @@ h1:focus, h2:focus, main:focus { outline: none }
 }
 .pick > b { flex: none; width: 38px; height: 38px; border-radius: 11px; background: var(--night); color: #ffe14d; font: 400 22px/39px var(--loud); text-align: center }
 .pick > span { flex: 1 }
-button.pick:hover { background: #fff }
+button.pick:not([aria-pressed=true], .on, :disabled):hover { background: #fff }
 button.pick:active { transform: scale(.98) }
 .pick[aria-pressed=true], .pick.on { background: var(--sun); box-shadow: 0 0 0 3px #fffdf6 }
 
