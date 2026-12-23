@@ -37,8 +37,8 @@ const NOISE = [
 /** Museums, universities, journals and offices first, then good science desks, then everybody else. */
 const TRUST: [number, RegExp][] = [
   [3, /(\.edu|\.gov|\.mil|\.ac\.[a-z]{2}|\.edu\.[a-z]{2}|\.gov\.[a-z]{2}|(^|\.)nhs\.uk|\.int)$/],
-  [3, /(^|\.)(nature\.com|science\.org|plos\.org|pnas\.org|cell\.com|royalsociety\.org|acs\.org|aps\.org|rsc\.org|aip\.org|si\.edu|exploratorium\.edu|nasa\.gov|esa\.int|britannica\.com|sciencemuseum\.org\.uk|nhm\.ac\.uk|amnh\.org|mayoclinic\.org|hopkinsmedicine\.org|kidshealth\.org|alz\.org|alzheimers\.org\.uk|clevelandclinic\.org|kew\.org|cern\.ch|ecb\.europa\.eu|bankofengland\.co\.uk)$/],
-  [2, /(^|\.)(scientificamerican\.com|smithsonianmag\.com|nationalgeographic\.(com|org)|newscientist\.com|physicsworld\.com|the-scientist\.com|sciencenews\.org|theconversation\.com|bbc\.(com|co\.uk)|livescience\.com|space\.com|quantamagazine\.org|sciencealert\.com|medlineplus\.gov|khanacademy\.org|wikipedia\.org|sciencefocus\.com|popsci\.com|eff\.org|mozilla\.org|ietf\.org|w3\.org|cloudflare\.com|snexplores\.org|howstuffworks\.com|childrensmuseum\.org|wonderopolis\.org|physicsclassroom\.com|snopes\.com|investopedia\.com|imf\.org|worldbank\.org)$/],
+  [3, /(^|\.)(nature\.com|science\.org|plos\.org|pnas\.org|cell\.com|royalsociety\.org|acs\.org|aps\.org|rsc\.org|aip\.org|si\.edu|exploratorium\.edu|nasa\.gov|esa\.int|britannica\.com|sciencemuseum\.org\.uk|nhm\.ac\.uk|amnh\.org|mayoclinic\.org|hopkinsmedicine\.org|kidshealth\.org|alz\.org|alzheimers\.org\.uk|clevelandclinic\.org|kew\.org|cern\.ch|avma\.org|merckvetmanual\.com|rspca\.org\.uk|aspca\.org|cats\.org\.uk|bluecross\.org\.uk|mariecurie\.org\.uk|ecb\.europa\.eu|bankofengland\.co\.uk)$/],
+  [2, /(^|\.)(scientificamerican\.com|smithsonianmag\.com|nationalgeographic\.(com|org)|newscientist\.com|physicsworld\.com|the-scientist\.com|sciencenews\.org|theconversation\.com|bbc\.(com|co\.uk)|livescience\.com|space\.com|quantamagazine\.org|sciencealert\.com|medlineplus\.gov|khanacademy\.org|wikipedia\.org|sciencefocus\.com|popsci\.com|eff\.org|mozilla\.org|ietf\.org|w3\.org|cloudflare\.com|snexplores\.org|howstuffworks\.com|childrensmuseum\.org|wonderopolis\.org|vcahospitals\.com|physicsclassroom\.com|snopes\.com|investopedia\.com|imf\.org|worldbank\.org)$/],
 ];
 export function trust(url: string): number {
   const host = hostOf(url);
@@ -69,6 +69,7 @@ const KNOWN = [
   'exploratorium.edu', 'nasa.gov', 'si.edu', 'loc.gov', 'noaa.gov', 'usgs.gov', 'nih.gov', 'nhs.uk', 'mayoclinic.org', 'kidshealth.org', 'alz.org',
   'acs.org', 'physicsclassroom.com', 'britannica.com', 'wikipedia.org', 'scientificamerican.com', 'smithsonianmag.com', 'nationalgeographic.com',
   'livescience.com', 'theconversation.com', 'snexplores.org', 'howstuffworks.com', 'bbc.co.uk',
+  'vcahospitals.com', 'cornell.edu', 'rspca.org.uk', 'bluecross.org.uk',
 ];
 
 /** The first time the places we know, in both ways of asking, and the whole web, side by side. The second time the whole web in wider words. */
