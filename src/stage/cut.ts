@@ -1,8 +1,9 @@
 import type { Thing } from '@shared/types';
 import type { TablePhoto } from './api';
 import type { Point } from './anatomy';
-import { canvas, inkOf, painted, type Ink } from './canvas';
+import { COPIES, canvas, inkOf, painted, type Ink } from './canvas';
 import { type Rgb, parse } from './colour';
+import { TAU } from './math';
 import { traced, upright } from './outline';
 
 /** A picture cut from paper: the front with a white rim, the back for the thickness, and its outline. */
@@ -75,7 +76,7 @@ export function cutPicture(picture: HTMLCanvasElement, colour?: string): Cutout 
     g.fillRect(0, 0, w, h);
   });
   const back = painted(w + 2 * rim, h + 2 * rim, (g) => {
-    for (let i = 0; i < 28; i++) g.drawImage(flat, rim + Math.cos(i * 0.2244) * rim * 0.95, rim + Math.sin(i * 0.2244) * rim * 0.95);
+    for (let i = 0; i < COPIES; i++) g.drawImage(flat, rim + Math.cos((i / COPIES) * TAU) * rim * 0.95, rim + Math.sin((i / COPIES) * TAU) * rim * 0.95);
   });
   const front = painted(w + 2 * rim, h + 2 * rim, (g) => {
     g.drawImage(back, 0, 0);

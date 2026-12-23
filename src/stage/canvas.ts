@@ -28,12 +28,15 @@ export const silhouette = (picture: HTMLCanvasElement, colour: string): HTMLCanv
     g.fillRect(0, 0, picture.width, picture.height);
   });
 
+/** Copies of a silhouette around itself make its rim. With this many, the corners between them are smaller than half a pixel. */
+export const COPIES = 16;
+
 /** Lays a paper rim around a drawing. The drawing has to leave that much room at its edge. */
 export const rimmed = (w: number, h: number, draw: (g: Ink) => void, rim = 9, colour = '#ffffff'): HTMLCanvasElement => {
   const picture = painted(w, h, draw);
   const flat = silhouette(picture, colour);
   return painted(w, h, (g) => {
-    for (let i = 0; i < 28; i++) g.drawImage(flat, Math.cos((i / 28) * TAU) * rim, Math.sin((i / 28) * TAU) * rim);
+    for (let i = 0; i < COPIES; i++) g.drawImage(flat, Math.cos((i / COPIES) * TAU) * rim, Math.sin((i / COPIES) * TAU) * rim);
     g.drawImage(picture, 0, 0);
   });
 };

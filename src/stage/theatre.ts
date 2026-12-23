@@ -174,7 +174,7 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
     project(film, reel, Math.max(0, u), shut);
     if (!playing || !clock.running || voting || shutSince !== null) return;
     caption(reel, u);
-    if (u < reel.length) return;
+    if (u < reel.length || wanted > reel.scene.n) return; // over once is enough, even when the next one is late
     if (reel.scene.piece === 'guess' && reel.scene.choices?.length) {
       voting = true;
       events.guess(reel.scene.opts.ask ?? '', reel.scene.choices);
@@ -204,7 +204,7 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
     if (chores.idle && busy === 0 && sharpness.saw(took)) resize();
     // Every third picture is late anyway? Then the chores have to wait a little, but never for long.
     if (chores.idle) busy = 0;
-    else if (took < 25 || busy++ % 3 === 0) chores.work(spare());
+    else if (took < 25 || spare() > SPARE.playing || busy++ % 3 === 0) chores.work(spare());
     draw();
   };
   const spare = (): number => {
@@ -259,7 +259,7 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
       end = header.plan.length + 1;
       wanted = 0;
       film = await chores.do(-1, producing(world, table, { kind, header, seed, gentle, calm: o.calm }));
-      void chores.do(-1, world.warming([world.scene]));
+      void chores.do(-1, film.sending());
     },
     add(scene) {
       if (scenes.has(scene.n)) return;

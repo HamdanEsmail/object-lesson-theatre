@@ -11,6 +11,7 @@ const ShowPage = lazy(() => import('./show/ShowPage'));
 const VotePage = lazy(() => import('./pages/VotePage'));
 const ShowsPage = lazy(() => import('./pages/ShowsPage'));
 const HowPage = lazy(() => import('./pages/HowPage'));
+const SpeedPage = lazy(() => import('./speed/SpeedPage')); // for measuring a phone; nothing links to it
 
 export function App() {
   const path = usePath();
@@ -41,6 +42,7 @@ function pageAt(path: string): ReactNode {
   if (first === 'v' && code) return <VotePage code={code} />;
   if (first === 'shows') return <ShowsPage />;
   if (first === 'how') return <HowPage />;
+  if (first === 'speed') return <SpeedPage />;
   return <Lost say="There is no stage at this address." />;
 }
 

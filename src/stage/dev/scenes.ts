@@ -1,42 +1,17 @@
-import type { Header, ReadyScene, Thing } from '@shared/types';
+import type { ReadyScene } from '@shared/types';
 import type { Act, Effect, PieceId } from '@shared/words';
 import { ACTS, EFFECTS } from '../../../shared/words';
-import { bathScript, bathSheet } from '../../../shared/examples/bath';
-import { onionScript, onionSheet } from '../../../shared/examples/onion';
-import { isMove, readScript } from '../../../shared/script';
-import type { TablePhoto } from '../api';
+import { isMove } from '../../../shared/script';
 import { canvas, inkOf } from '../canvas';
 import { type Production, produce } from '../film';
 import { loadFonts } from '../fonts';
 import { type Reel, project, stage } from '../reel';
 import { TableTop } from '../tabletop';
 import { World } from '../world';
+import { modelPlay } from './model-play';
 import { contactSheet, loadTable } from './sheets';
 
-/** Gives the parts of a play to other things: `t3,t1,t6` in the order of the cast. Without a wish whoever comes first. */
-function recast(header: Header, things: readonly Thing[], wish?: string): Header {
-  const ids = things.map((t) => t.id), queue = wish ? wish.split(',') : ids;
-  let i = 0;
-  const cast = header.cast.map((r) => (r.body.startsWith('paper:') ? r : { ...r, body: queue[i++] ?? r.body }));
-  // a table with too few things: the rest of the play goes without them
-  return { ...header, cast: cast.filter((r) => r.body.startsWith('paper:') || ids.includes(r.body)) };
-}
-
-/** The two plays written by hand, as they would arrive from the server, without voices. */
-export function modelPlay(name: string, table?: TablePhoto, cast?: string) {
-  const [text, sheet] = name === 'onion' ? [onionScript, onionSheet] as const : [bathScript, bathSheet] as const;
-  const { header: written, scenes } = readScript(text).script;
-  const header = table && (cast || table.things.length < 8 || !table.things.some((t) => t.name === 'teapot')) ? recast(written, table.things, cast) : written;
-  const facts = new Map(sheet.facts.map((f) => [f.id, f]));
-  const ready = scenes.map((scene): ReadyScene => ({
-    ...scene, clips: [], drawn: [],
-    pins: scene.beats.flatMap((b) => {
-      const f = isMove(b) && b.verb === 'pin' ? facts.get(b.args[0] ?? '') : undefined;
-      return f ? [{ fact: f.id, quote: f.quote, site: sheet.sources[f.source]!.site }] : [];
-    }),
-  }));
-  return { kind: name === 'onion' ? 'soap' as const : 'detective' as const, header, scenes: ready };
-}
+export { modelPlay } from './model-play';
 
 interface Options { words?: string | undefined; aspect?: string | undefined; w?: string | undefined; columns?: string | undefined; table?: string | undefined; cast?: string | undefined; calm?: string | undefined; as?: string | undefined; gentle?: string | undefined; big?: string | undefined }
 

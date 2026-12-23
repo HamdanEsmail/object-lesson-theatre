@@ -1,0 +1,21 @@
+.speed { position: fixed; inset: 0; overflow: auto }
+.speed-stage, .speed-stage canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+.speed-now {
+  position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: 88vw;
+  padding: 8px 18px; border-radius: 14px; background: rgba(20, 0, 10, .78); text-align: center;
+}
+.speed-result {
+  position: relative; display: grid; gap: 18px; min-height: 100%; align-content: start; max-width: 640px; margin: 0 auto;
+  padding: calc(22px + env(safe-area-inset-top)) var(--edge) calc(28px + env(safe-area-inset-bottom)); background: var(--plum);
+}
+.speed-result h1 { font-size: 40px; color: var(--sun) }
+.speed-big { display: grid; grid-template-columns: 1fr 1fr; gap: 14px }
+.speed-big p { display: grid; gap: 4px; font-size: 18px; line-height: 1.2 }
+.speed-big b { font: 400 92px/.9 var(--loud); color: #fff }
+.speed-result table { width: 100%; border-collapse: collapse; font-size: 18px; font-variant-numeric: tabular-nums }
+.speed-result th { font-size: 15px; text-align: right; font-weight: 600; opacity: .85; vertical-align: bottom }
+.speed-result td { text-align: right; padding: 5px 0; border-top: 1px solid rgba(255, 243, 226, .25) }
+.speed-result :is(th, td):first-child { text-align: left }
+.speed-result dl { display: grid; gap: 6px; font-size: 15px; line-height: 1.3 }
+.speed-result dl div { display: grid; grid-template-columns: 90px 1fr; gap: 10px }
+.speed-result dd { overflow-wrap: anywhere }

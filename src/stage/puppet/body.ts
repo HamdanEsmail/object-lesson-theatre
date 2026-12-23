@@ -177,7 +177,7 @@ export class Puppet {
     if (this.mask.mesh.visible) {
       this.shape(this.mask, p.face, t);
       if (this.gentle) tender(p.mask);
-      this.skin.paint(p.mask, t);
+      this.skin.paint(p.mask, t, this.crowd ? 6 : 12);
     }
     for (const c of this.cloth) {
       c.mesh.visible = p.kit > 0.02;

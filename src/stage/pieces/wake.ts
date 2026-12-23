@@ -51,7 +51,7 @@ export const wake: Piece = {
           if (!part) {
             rest(p, puppet.build);
             moodFace('calm', p.mask);
-            p.mask.lookX = 0.5 * Math.sin(u * 0.9 + nap.x);
+            p.mask.lookX = 0.5 * Math.sin((Math.floor(u * 5 + nap.x) / 5) * 0.9 + nap.x); // seven faces: not all of them in every picture
             p.squash += 0.014 * Math.sin(u * 2.2 + nap.z);
           }
           const { x, z, rx, ry, rz, scale, bend } = p;

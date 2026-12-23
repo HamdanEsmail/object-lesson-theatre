@@ -1,4 +1,4 @@
-import type { Object3D } from 'three';
+import type { Mesh, MeshBasicMaterial, Object3D } from 'three';
 import type { Header, Paper } from '@shared/types';
 import type { FilmKind } from '@shared/words';
 import type { RigId } from '../../shared/rigs';
@@ -35,6 +35,8 @@ export interface Production extends Film {
   cut(id: string): void;
   /** Does something, and whatever is hung up meanwhile belongs to `props`. */
   during<T>(props: Props, job: () => T): T;
+  /** Everything that all scenes share goes to the graphics card, and the page forgets the painted walls: phones have little room for them. */
+  sending(): Steps<void>;
   /** The scene is over: its props leave the stage and the memory. */
   strike(props: Props): void;
   dispose(): void;
@@ -143,6 +145,15 @@ export function* producing(world: World, table: TablePhoto, o: FilmOptions): Ste
         mine = before;
         const { children } = world.camera;
         for (let i = cards; i < children.length; i++) if (!children[i]!.userData.stays) props.add(children[i]!);
+      }
+    },
+    *sending() {
+      yield* world.warming([world.scene]);
+      for (const s of sets.values()) {
+        s.group.traverse((o) => {
+          const picture = ((o as Mesh).material as MeshBasicMaterial | undefined)?.map?.image as HTMLCanvasElement | undefined;
+          if (picture) picture.width = picture.height = 0;
+        });
       }
     },
     strike(props) {

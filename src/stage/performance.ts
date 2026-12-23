@@ -25,6 +25,12 @@ export interface Place { x: number; z: number; y?: number; /** 0 for those who s
 interface Part extends Required<Place> { id: string; puppet: Puppet; marks: Mark[]; lines: { timed: TimedBeat; line: Line }[]; seed: number }
 
 const before = moodFace('calm'), now = moodFace('calm');
+/**
+ * Faces are drawn fifteen times a second, as in a cartoon, while bodies move with every picture: each new face has to be
+ * painted and sent to the graphics card. Everybody has their own beat, so that not all of them are due at once.
+ */
+const FACES = 15;
+const beatOf = (u: number, seed: number): number => (Math.floor(u * FACES + (seed % 7) / 7) - (seed % 7) / 7) / FACES;
 
 /**
  * Who stands where and plays what. Moods, looks, gestures and mouths follow from the lines; everybody who listens looks at
@@ -102,11 +108,11 @@ export class Performance {
     let i = p.marks.length - 1;
     while (i > 0 && p.marks[i]!.t > u) i--;
     const mark = p.marks[i]!, last = p.marks[i - 1];
-    const k = last ? ramp(u, mark.t, 0.24) : 1;
+    const k = last ? ramp(u, mark.t, 0.24) : 1, q = beatOf(u, p.seed);
     if (last && k < 1) strike(last.mood, pose, build, u + p.seed, 9, (1 - k) * last.strength);
     strike(mark.mood, pose, build, u + p.seed, u - mark.t, k * mark.strength);
     if (last) {
-      mixFace(moodFace(last.mood, before), moodFace(mark.mood, now), k, pose.mask);
+      mixFace(moodFace(last.mood, before), moodFace(mark.mood, now), ramp(q, mark.t, 0.24), pose.mask);
       if (last.mood !== mark.mood) pose.squash += 0.07 * Math.sin(Math.PI * clamp((u - mark.t) / 0.3)); // a little jolt
     } else moodFace(mark.mood, pose.mask);
 
@@ -120,18 +126,18 @@ export class Performance {
     const target = goal && goal !== p.id && goal !== AUDIENCE ? this.byId.get(goal) : undefined;
     const to = target ? Math.sign(target.x - p.x) : 0;
     if (own) {
-      const q = u - own.timed.a, long = own.timed.b - own.timed.a;
+      const since = u - own.timed.a, long = own.timed.b - own.timed.a;
       const about = this.byId.get(this.about.get(own.timed.index) ?? '');
-      if (own.line.gesture) gesticulate(own.line.gesture, pose, build, q, long, to);
-      else if (about) gesticulate('point', pose, build, q, long, Math.sign(about.x - p.x));
-      const loud = q >= 0 && q <= long ? this.ctx.loudness(own.timed.index, u) : 0;
-      speak(pose.mask, loud);
+      if (own.line.gesture) gesticulate(own.line.gesture, pose, build, since, long, to);
+      else if (about) gesticulate('point', pose, build, since, long, Math.sign(about.x - p.x));
+      const loud = since >= 0 && since <= long ? this.ctx.loudness(own.timed.index, u) : 0;
+      if (loud) speak(pose.mask, this.ctx.loudness(own.timed.index, q));
       pose.squash -= 0.035 * loud;
       pose.curl += 0.05 * loud;
     }
     this.look(p, pose.mask, target, to);
     pose.ry += to * (own ? 0.2 : 0.13);
-    pose.mask.open *= blink(u, p.seed);
+    pose.mask.open *= blink(q, p.seed);
   }
 
   /** Nobody waits with hanging arms: hands on the hips, folded, or one at the chin, each in their own way. */

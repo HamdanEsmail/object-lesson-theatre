@@ -70,14 +70,14 @@ export class FaceSkin {
     }));
   }
 
-  /** Returns whether it had to paint. */
-  paint(state: FaceState, t: number): boolean {
-    const key = keyOf(state, t);
+  /** Returns whether it had to paint. `rate`: how often a second tears run and lips tremble. */
+  paint(state: FaceState, t: number, rate = 12): boolean {
+    const beat = Math.floor(t * rate), key = keyOf(state, beat);
     if (key === this.last) return false;
     this.last = key;
     // Painted from the rounded numbers, so that a picture does not depend on which of two almost equal states came first.
-    for (const name in state) rounded[name as keyof FaceState] = round(state[name as keyof FaceState]);
-    paintFace(inkOf(this.picture), this.size, this.style, rounded, Math.floor(t * 12) / 12);
+    for (const name in state) rounded[name as keyof FaceState] = round(name, state[name as keyof FaceState]);
+    paintFace(inkOf(this.picture), this.size, this.style, rounded, beat / rate);
     this.texture.needsUpdate = true;
     return true;
   }
@@ -94,12 +94,13 @@ export class FaceSkin {
 }
 
 const rounded = moodFace('calm');
-const round = (v: number) => Math.round(v * 24) / 24;
+/** Steps that nobody sees at the size of a face; eyes that follow something need finer ones. */
+const round = (name: string, v: number) => (name === 'lookX' || name === 'lookY' ? Math.round(v * 18) / 18 : Math.round(v * 12) / 12);
 
-/** Two states with the same key look the same. Tears, trembling and sweat move by themselves, twelve times a second. */
-function keyOf(s: FaceState, t: number): string {
+/** Two states with the same key look the same. Tears, trembling and sweat move by themselves, with the beat. */
+function keyOf(s: FaceState, beat: number): string {
   const moving = s.wobble > 0.05 || s.tear > 0.05 || s.sweat > 0.05 || s.vein > 0.05;
-  let key = moving ? `${Math.floor(t * 12)}` : '';
-  for (const name in s) key += `,${round(s[name as keyof FaceState])}`;
+  let key = moving ? `${beat}` : '';
+  for (const name in s) key += `,${round(name, s[name as keyof FaceState])}`;
   return key;
 }
