@@ -25,7 +25,7 @@ export const grill: Piece = {
         const over = 9 * Math.sin(swing(u)), head = show.subject(who);
         acts.mood.spot ??= { x: (head?.faceX ?? 0) + over * 0.35, y: head?.faceY ?? 1.6, z: 0, k: 0.95 * on };
         if (!part || !head) return;
-        const { pose } = part.puppet, fear = ramp(u, 1.1, 1.5);
+        const { pose } = part.puppet, fear = film.gentle ? 0 : ramp(u, 1.1, 1.5);
         pose.mask.sweat = Math.max(pose.mask.sweat, fear);
         pose.squash += 0.03 * fear * Math.sin(u * 23) * 0.4;
         for (let i = 0; i < 6; i++) {

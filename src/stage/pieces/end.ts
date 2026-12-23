@@ -27,7 +27,7 @@ export const end: Piece = {
       const front = row.filter((_, i) => i % 2 === 0), back = row.filter((_, i) => i % 2);
       for (const [ids, z, y] of [[front, 0.3, 0], [back, -1.2, 2.1]] as const) lineUp(film, ids, 1.5).forEach((p, i) => (places[row.indexOf(ids[i]!)] = { x: p.x, z, y }));
     }
-    const last = new HudCard(world, bigWords(film.kind === 'soap' ? 'The End' : 'Case closed', film.kind, 1), 590), lands = bow + 0.75;
+    const last = new HudCard(world, bigWords(film.kind === 'soap' || film.gentle ? 'The End' : 'Case closed', film.kind, 1), 590), lands = bow + 0.75;
     return talk(ctx, {
       cast: row, places: () => places, light: 'gold', tune: film.gentle ? 'gentle' : 'finale',
       cues: [{ t: bow, noise: film.gentle ? 'aww' : 'applause' }, { t: bow, noise: 'tada' }, { t: lands + 0.14, noise: 'stamp' }, { t: length - 1.5, noise: 'curtain' }],
