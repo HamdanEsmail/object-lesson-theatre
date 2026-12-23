@@ -9,10 +9,12 @@ import { daytona } from '../convex/partners/daytona.ts';
 const LABEL = 'object-lesson-try';
 const PREFIX = 'object-lesson-workshop-';
 const key = (process.env.DAYTONA_API_KEY ?? '').trim();
-// Named after what is in the image, so that a changed test or README does not ask for a new one.
+// Named after what is in the image, so that a changed test or README does not ask for a new one, and after its size.
 const PARTS = ['Dockerfile', 'app.py', 'cutter.py', 'fetch_models.py', 'models.json', 'requirements.txt'];
 const tree = execFileSync('git', ['ls-tree', 'HEAD', ...PARTS.map((f) => `workshop/${f}`)], { encoding: 'utf8' });
-const name = PREFIX + createHash('sha256').update(tree).digest('hex').slice(0, 8);
+// The account allows 10 GiB in all, so with 8 only one cutter runs at a time. A cut takes up to 3.6 GB (12 megapixels).
+const SIZE = { cpu: 4, memory: 8, disk: 6 };
+const name = PREFIX + createHash('sha256').update(tree + JSON.stringify(SIZE)).digest('hex').slice(0, 8);
 const notes = { when: new Date().toISOString(), snapshot: name, seconds: {} };
 const api = daytona(key);
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -44,7 +46,7 @@ async function build() {
       {
         name,
         image: Image.fromDockerfile('workshop/Dockerfile'),
-        resources: { cpu: 4, memory: 8, disk: 6 },
+        resources: SIZE,
         regionId: 'us',
       },
       { onLogs: (l) => (tail.push(l), console.log(l)), timeout: 900 },
