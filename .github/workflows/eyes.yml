@@ -1,13 +1,10 @@
 name: Try the eyes
 
-# Costs money: about two cents a photo, twenty photos. It therefore starts by hand, or when this file itself changes.
+# Costs money: about two cents a photo, twenty photos. It therefore only starts by hand.
 # Leaves answers, times and small contact sheets on the branch notes/eyes.
 # Calls so far, with this run: 24
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - .github/workflows/eyes.yml
 
 permissions:
   contents: write

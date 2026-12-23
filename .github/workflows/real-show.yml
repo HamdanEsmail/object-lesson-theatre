@@ -1,13 +1,10 @@
 name: Real show
 
-# Costs about 40 cents: one real show at the deployment, from the question to the last scene. Starts by hand, or when
-# .github/real-show.json changes. Script, answer sheet, what the checker changed, times and cents go to the branch
+# Costs about 40 cents: one real show at the deployment, from the question to the last scene. Only starts by
+# hand (.github/real-show.json says what). Script, answer sheet, what the checker changed, times and cents go to the branch
 # notes/shows, together with the voices, so that the show can be played again without paying for it twice.
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - .github/real-show.json
 
 permissions:
   contents: write

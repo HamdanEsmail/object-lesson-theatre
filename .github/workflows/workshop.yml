@@ -3,14 +3,6 @@ name: Build the workshop
 # Puts the cutter into a Daytona snapshot, tries it once and leaves the times on the branch notes/workshop.
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - workshop/**
-      - '!workshop/README.md'
-      - '!workshop/tests/**'
-      - '!workshop/sheets.py'
-      - tools/snapshot.mjs
-      - .github/workflows/workshop.yml
 
 permissions:
   contents: write

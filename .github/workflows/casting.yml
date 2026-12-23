@@ -1,12 +1,8 @@
 name: Casting
 
-# Speaks two lines with three voices for every part (90 clips, AssemblyAI). Starts by hand, or when the list of
-# candidates changes. Leaves the clips on the branch notes/casting.
+# Speaks two lines with three voices for every part (90 clips, AssemblyAI). Only starts by hand. Leaves the clips on the branch notes/casting.
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - tools/sound/casting.json
 
 permissions:
   contents: write
