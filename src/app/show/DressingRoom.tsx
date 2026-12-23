@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Theatre } from '../../stage/api';
 import { memo } from '../backend';
 import { desk } from '../desk';
@@ -111,7 +111,8 @@ function Bubble({ view, stage, touched }: { view: ShowData['view']; stage: Theat
     return () => clearTimeout(timer);
   }, [touched, stage]);
 
-  useEffect(() => {
+  // Before the first paint, so that a bubble never flies in from the last speaker.
+  useLayoutEffect(() => {
     if (!remark || !stage) return;
     const follow = () => setAt((old) => stage.where(remark.thing) ?? old);
     follow();
