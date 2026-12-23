@@ -43,7 +43,7 @@ tryIt: an experiment for the dinner table that shows the effect or a piece of it
 publishers: one for every page, in the order of the pages: who runs the site, as one would say it aloud, at most four words: "University of Illinois", "NASA". Its address when you do not know.
 
 enough: false when the passages do not explain it, or contradict each other in the main point. Then leave the rest short. Never fill a gap from memory: a film that is not made is better than one that is wrong.
-lacks: with enough false, one web search for the page you would need, in five to nine words, aimed at what is missing: when the passages tell why a candle goes out but not why a campfire grows, "why does blowing air make embers burn hotter". Otherwise empty.`;
+lacks: with enough false, one web search for the page you would need, in four to eight words. Only the missing piece, never the whole question again: when the passages tell why leaves turn yellow but not why some turn red, "why do leaves make red anthocyanin in autumn". Otherwise empty.`;
 
 const GENTLE = `This question is serious. The film will be quiet and has no vote: leave ask empty and choices and secret empty. Name the thing by its plain word. Say what is known, whose fault it is not, and what helps, as far as the pages say so. Promise nothing and give no advice for a single person. tryIt is null.`;
 

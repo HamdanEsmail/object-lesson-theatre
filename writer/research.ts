@@ -26,6 +26,8 @@ export interface Page {
   title: string;
   site: string;
   text: string;
+  /** It has some of the words, but never together: probably it speaks about something else. */
+  aside?: true;
 }
 
 /** Places where anybody writes anything, the big shops, and places that show no text without signing in. */
@@ -90,13 +92,14 @@ const isNoise = (site: string) => NOISE.some((n) => site === n || site.endsWith(
  * `trusted`: only of those one can trust.
  */
 export function whatToRead(found: Found[], question: string, trusted = false): string[] {
-  const wanted = stems(question), sites = new Set<string>();
+  const wanted = stems(question), core = coreOf(question), sites = new Set<string>();
   return found
     .flatMap(({ url, title, about }, rank) => {
       const site = hostOf(url), low = `${title ?? ''} ${about ?? ''} ${url}`.toLowerCase(), hits = wanted.filter((w) => low.includes(w)).length;
-      if (hits < Math.min(2, wanted.length) || (trusted && trust(url) < 2)) return [];
+      const near = core.filter((w) => low.includes(w)).length;
+      if (hits < Math.min(2, wanted.length) || (trusted && (trust(url) < 2 || near < Math.min(2, core.length)))) return [];
       if (!site || isNoise(site) || isShop({ url }) || /\.pdf($|[?#])/i.test(url)) return [];
-      return [{ url, site, worth: trust(url) * 2 - rank * 0.4 + Math.min(hits, 5) * 0.5 }];
+      return [{ url, site, worth: trust(url) * 2 - rank * 0.4 + Math.min(hits, 5) * 0.5 + Math.min(near, 3) * 0.8 }];
     })
     .sort((a, b) => b.worth - a.worth)
     .filter(({ site }) => !sites.has(site) && sites.add(site))
@@ -110,14 +113,17 @@ export const MOST_PAGES = 5;
 
 /** The best pages, each cut down to the passages that speak about the question. */
 export function pickPages(raw: RawPage[], question: string): Page[] {
-  const wanted = stems(question);
-  const pages = raw.flatMap((r, rank) => {
+  const wanted = stems(question), core = coreOf(question);
+  const pages = raw.flatMap((r, rank): { page: Page; worth: number }[] => {
     const site = hostOf(r.url);
     if (!site || !r.markdown || isNoise(site) || isShop(r)) return [];
     const { text, hits } = passages(r.markdown, wanted, LETTERS_A_PAGE);
     if (text.length < FEWEST_LETTERS || hits < 2) return [];
     const title = tidy(r.title ?? site).slice(0, 160);
-    return [{ page: { url: r.url, title, site: siteName(site), text }, worth: trust(r.url) * 2 - rank * 0.4 + Math.min(hits, 10) * 0.15 }];
+    const near = Math.max(...text.toLowerCase().split('\n\n').map((p) => core.filter((w) => p.includes(w)).length));
+    const aside = near < Math.min(2, core.length);
+    const worth = trust(r.url) * 2 - rank * 0.4 + Math.min(hits, 10) * 0.15 + Math.min(near, 3) * 0.8 - (aside ? 5 : 0);
+    return [{ page: { url: r.url, title, site: siteName(site), text, ...(aside && { aside }) }, worth }];
   });
   const seen = new Set<string>();
   let left = LETTERS_IN_ALL;
@@ -136,16 +142,23 @@ export function pickPages(raw: RawPage[], question: string): Page[] {
       return [{ ...page, text }];
     });
 }
+const near = (pages: Page[]) => pages.filter((p) => !p.aside);
 /** Below this the second, wider search is worth its credits. */
-export const enoughPages = (pages: Page[]): boolean => pages.length >= 2 && pages.some((p) => trust(p.url) >= 2);
+export const enoughPages = (pages: Page[]): boolean => near(pages).length >= 2 && near(pages).some((p) => trust(p.url) >= 2);
 /** With this much in hand nobody waits for one more slow page. */
-export const plentyOfPages = (pages: Page[]): boolean => pages.length >= 4 || (pages.length >= 3 && pages.every((p) => trust(p.url) >= 2));
+export const plentyOfPages = (pages: Page[]): boolean => near(pages).length >= 4 || (near(pages).length >= 3 && near(pages).every((p) => trust(p.url) >= 2));
 
 const LITTLE = new Set('the and for are was were with that this from what why how does do did when who which can could would should into have has had not but you your its about there their they them than then our out get gets make makes some any all always really just like'.split(' '));
 const stem = (w: string) => w.replace(/(ings?|ers?|ed|es|s|ly|y)$/, '');
 function stems(words: string): string[] {
   const all = words.toLowerCase().match(/[a-z0-9]{3,}/g) ?? [];
   return [...new Set(all.filter((w) => !LITTLE.has(w)).map(stem).filter((w) => w.length > 2))];
+}
+/** What it is all about: the words that stand in the question and in a search too. When nothing is said twice, all of them. */
+function coreOf(words: string): string[] {
+  const all = (words.toLowerCase().match(/[a-z0-9]{3,}/g) ?? []).map(stem);
+  const twice = stems(words).filter((w) => all.filter((a) => a === w).length > 1);
+  return twice.length ? twice : stems(words);
 }
 const REASONS = /\b(because|cause[sd]?|due to|result(s|ing)?|therefore|that is why|researchers|scientists|study|studies|found that|leads? to|triggers?|myth|contrary)\b/i;
 

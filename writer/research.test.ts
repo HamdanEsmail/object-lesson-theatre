@@ -105,6 +105,18 @@ describe('pickPages', () => {
     expect(enoughPages(pages.slice(1))).toBe(false);
   });
 
+  it('does not take a page that only has the words here and there for enough', () => {
+    // For the candle and the campfire a page about burns came in, and with three trusted pages nobody looked any further.
+    const about = 'Why does blowing put out a candle but make a campfire bigger? why does blowing put out a candle but feed a campfire airflow heat oxygen supply embers';
+    const burns = raw('https://www.nhs.uk/burns', filler('burns from heat, for example at a campfire,', 5) + '\n\n' + filler('giving oxygen', 5));
+    const candle = raw('https://van.physics.illinois.edu/ask/27883', filler('blowing on a candle', 9)), fire = raw('https://en.wikipedia.org/wiki/Campfire', filler('blowing on a campfire', 9));
+    const pages = pickPages([burns, candle, fire], about);
+    expect(pages.map((p) => [p.site, p.aside])).toEqual([['van.physics.illinois.edu', undefined], ['Wikipedia', undefined], ['NHS', true]]);
+    expect(plentyOfPages(pages)).toBe(false);
+    expect(enoughPages(pages)).toBe(true);
+    expect(enoughPages([pages[0]!, pages[2]!])).toBe(false);
+  });
+
   it('keeps the passages that speak about the question, in their order, within the budget', () => {
     const page = [
       '# Fingers', '[Home](/) [Shop](/shop)', filler('steam engines and their history', 80),
