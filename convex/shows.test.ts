@@ -59,7 +59,7 @@ describe('a show', () => {
     let speak = () => {};
     const ready = new Promise<void>((done) => (speak = done));
     instead.speak = async ({ text }: { text: string }) => {
-      if (text.includes('MYSELF')) await ready;
+      if (/myself/i.test(text)) await ready;
       return clip();
     };
     const code = await ask(t);
@@ -178,9 +178,14 @@ describe('when something is wrong with the play', () => {
 
   test('when the action itself died the watchdog closes the play', async () => {
     const t = backend();
-    instead.speak = ({ text }: { text: string }) => (text.includes('MYSELF') ? new Promise(() => {}) : clip());
+    let hang = () => {};
+    const hangs = new Promise<void>((done) => (hang = done));
+    instead.speak = ({ text }: { text: string }) => (/myself/i.test(text) ? (hang(), new Promise(() => {})) : clip());
     const code = await ask(t);
     await until(() => t.query(api.shows.scenes, { code }), (s) => s.length === 9);
+    await hangs;
+    // Whatever begins after the clock was put forward would be a sign of life. Only the two last scenes wait for their voices.
+    await until(() => t.run((ctx) => ctx.db.query('steps').collect()), (s) => s.filter((x) => x.endedAt === null).map((x) => x.label.slice(0, 8)).join() === 'Scene 10,Scene 11');
     const show = await t.run((ctx) => ctx.db.query('shows').first());
     vi.spyOn(Date, 'now').mockReturnValue(new Date().getTime() + 100_000);
     await t.mutation(internal.shows.watch, { show: show!._id });

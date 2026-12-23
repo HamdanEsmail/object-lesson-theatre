@@ -48,5 +48,5 @@ jobs:
           git checkout --orphan notes/eyes
           rm -f node_modules && git rm -rfq --cached . && git clean -fdxq
           cp /tmp/sheets/* .
-          git add . && git commit -qm "What Claude saw and what the cutter made of it"
+          git add . && git commit -qm "What the model saw and what the cutter made of it"
           git push -f origin notes/eyes

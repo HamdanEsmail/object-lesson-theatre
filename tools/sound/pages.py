@@ -104,7 +104,7 @@ def casting(clips, waves, out):
             name, about = LIBRARY[voice]
             rows.append(f'<div class="row"><button class="play" data-part="{part}" data-voice="{voice}"><div><b>{name}</b><span>{about}</span></div></button>'
                         f'<button class="take" data-part="{part}" data-voice="{voice}" aria-pressed="{str(voice == pick).lower()}" aria-label="Take {name} for {title.lower()}">✓</button>'
-                        + ('<i class="mine">Claude’s pick</i>' if voice == pick else '') + '</div>')
+                        + ('<i class="mine">Our pick</i>' if voice == pick else '') + '</div>')
         cards.append(f'<section class="card" id="{part}"><h3>{title}<small>{what}</small></h3><p class="line" aria-live="polite">“{escape(parts[part]["calm"])}”<br>“{escape(parts[part]["loud"])}”</p>{"".join(rows)}<p class="why">{escape(why)}</p></section>')
     css = '''
 .look{display:flex;gap:6px;width:fit-content;margin-top:20px;padding:6px;border-radius:18px;background:#43102a}
@@ -132,7 +132,7 @@ document.querySelector(".foot button").onclick=async e=>{const t="My voices: "+[
 ''' % (json.dumps(sounds), json.dumps({p: {h: parts[p][h] for h in ('calm', 'loud')} for p in PARTS}))
     Path(out).write_text(f'''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Object Lesson: the casting</title><style>{style()}{css}</style>
 <body><main><div class="logo">Object Lesson</div><h1>The casting</h1>
-<p>Fifteen parts, three voices each. A tap plays one calm line and one with far too much feeling. Tick the voice you want for each part. Claude’s picks are ticked already. Claude cannot hear them: the picks come from the library’s descriptions and from measurements, so trust your ears.</p>
+<p>Fifteen parts, three voices each. A tap plays one calm line and one with far too much feeling. Tick the voice you want for each part. Our picks are ticked already. A computer cannot hear them: the picks come from the library’s descriptions and from measurements, so trust your ears.</p>
 <div class="look" role="group" aria-label="How the voices sound"><button data-look="dressed" aria-pressed="true">In costume</button><button data-look="plain" aria-pressed="false">Plain</button></div>
 <p style="margin-top:10px">Plain is how the voice arrives. In costume, its melody swings wider, and small things get small heads.</p>
 <div class="grid">{"".join(cards)}</div></main><div class="foot"><button>Copy my voices</button></div><script>{js}</script></body></html>''')
