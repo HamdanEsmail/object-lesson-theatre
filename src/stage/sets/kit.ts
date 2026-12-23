@@ -69,6 +69,23 @@ export const at = <T extends THREE.Object3D>(o: T, x: number, y: number, z: numb
   return o;
 };
 
+/** One mesh with many copies whose places follow from the time. */
+export function many(w: number, h: number, n: number, material: THREE.Material, place: (i: number, t: number, o: THREE.Object3D) => void) {
+  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(w, h), material, n), dummy = new THREE.Object3D();
+  mesh.frustumCulled = false;
+  return {
+    mesh,
+    draw(t: number) {
+      for (let i = 0; i < n; i++) {
+        place(i, t, dummy);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    },
+  };
+}
+
 /** A strip of the emptied table, darkened: the floor and the panels of every room come from the visitor's photo. */
 export function wood(table: TablePhoto, o: { from: number; to: number; w: number; h: number; dark?: number; warm?: string }): HTMLCanvasElement {
   const photo = emptied(table), { width: pw, height: ph } = photo;

@@ -9,7 +9,7 @@ import { World } from '../world';
 import { findPlay } from './model-play';
 import { contactSheet, loadTable } from './sheets';
 
-interface Options { words?: string | undefined; aspect?: string | undefined; w?: string | undefined; columns?: string | undefined; table?: string | undefined; cast?: string | undefined; calm?: string | undefined; only?: string | undefined; at?: string | undefined }
+type Options = { words?: string | undefined; aspect?: string | undefined; w?: string | undefined; columns?: string | undefined; table?: string | undefined; cast?: string | undefined; calm?: string | undefined; only?: string | undefined; at?: string | undefined }
 
 /** Every introduction of a film, from the last picture before the stop to the first one after it: `cards bath`, `cards onion --only 3 --at 0.1,0.2`. */
 export async function cardsSheet(o: Options): Promise<HTMLCanvasElement> {

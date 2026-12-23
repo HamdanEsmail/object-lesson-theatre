@@ -8,7 +8,7 @@ import { mix } from '../math';
 import { cupboards, fridge, herbs, hood, panRail, shelves, stove } from './crockery';
 import { door } from './door';
 import { DESK, candles, desk, hangingLamp, telephone } from './furniture';
-import { type SetStuff, type StageSet, WALL_Z, at, boltPicture, flat, floor, gingham, glowPicture, heart, pattern, sky, wall, wood } from './kit';
+import { type SetStuff, type StageSet, WALL_Z, at, boltPicture, flat, floor, gingham, glowPicture, heart, many, pattern, sky, wall, wood } from './kit';
 import { neon } from './office';
 
 /** Height and depth of the cupboards along the wall. */
@@ -43,20 +43,25 @@ export function kitchen({ table, dress, calm }: SetStuff, kind: FilmKind): Stage
   const bolt = at(flat(boltPicture(), 1.1, { lit: false, shadow: false }), -0.7, 0.3, 0.05);
   const word = dress.neon;
   const sign = soap || !word ? [] : [false, true].map((glow) => at(flat(neon(word, glow), 2.9, glow ? { glow } : { lit: false, shadow: false }), 0, 0.75, glow ? 0.2 : 0.06, 0.05));
-  window.add(view, bolt, ...sign, at(flat(curtains(soap), 5), 0, 0.1, 0.16), at(flat(herbs(), 2.4), 0.1, -1.72, 0.3));
+  window.add(view, bolt, ...sign, at(flat(curtains(soap), 5, { shadow: false }), 0, 0.1, 0.16), at(flat(herbs(), 2.4, { shadow: false }), 0.1, -1.72, 0.3));
   group.add(window);
 
   const cooker = at(flat(stove(soap), 2.55), -4.7, 1.47, FRONT + 0.1);
   const cover = at(flat(hood(soap), 2.9), -4.7, 5.35, WALL_Z + 0.5);
   const fire = at(flat(glowPicture('255,120,40'), 2.6, { h: 1.7, glow: true }), -4.7, 0.95, FRONT + 0.16), shine = at(flat(glowPicture(), 4.6, { glow: true }), -4.7, 4.2, WALL_Z + 0.55);
   const jars = at(flat(shelves(soap), 3.5), 4.75, 4.05, WALL_Z + 0.2);
-  group.add(cooker, cover, fire, shine, jars, at(flat(fridge(soap), 2.5), 8.2, 2.65, FRONT + 0.12));
-  const steam = [0, 1, 2, 3].map(() => {
-    const puff = flat(glowPicture('255,244,232'), 1.3, { glow: true });
-    group.add(puff);
-    return puff;
+  group.add(cooker, cover, fire, shine, jars, at(flat(fridge(soap), 2.5, { shadow: false }), 8.2, 2.65, FRONT + 0.12));
+  // light that is added is weaker when it is darker, so every puff fades by its colour
+  const grey = new THREE.Color(), steam = many(1.3, 1.3, 4, new THREE.MeshBasicMaterial({ map: textureOf(glowPicture('255,244,232')), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), (i, t, o) => {
+    const v = (t * 0.22 + i / 4) % 1;
+    o.position.set(-5 + 0.18 * Math.sin(v * 5 + i), 2.95 + v * 1.7, FRONT + 0.2);
+    o.scale.setScalar(0.35 + 0.8 * v);
+    steam.mesh.setColorAt(i, grey.setScalar(0.4 * Math.sin(Math.PI * v)));
+    steam.mesh.instanceColor!.needsUpdate = true;
   });
-  const menu = soap && word ? at(flat(blackboard(word), 2.3), 4.75, 6.45, WALL_Z + 0.12, 0.03) : null;
+  steam.draw(0);
+  group.add(steam.mesh);
+  const menu = soap && word ? at(flat(blackboard(word), 2.3, { shadow: false }), 4.75, 6.45, WALL_Z + 0.12, 0.03) : null;
   const rails = [-1, 1].map((side) => {
     const hinge = new THREE.Group();
     const pans = at(flat(panRail(), 4.6), 0, -0.86, 0);
@@ -95,12 +100,7 @@ export function kitchen({ table, dress, calm }: SetStuff, kind: FilmKind): Stage
         r.visible = !o.bare;
         r.rotation.z = 0.018 * Math.sin(t * 1.1 + i * 2) + 0.09 * (o.storm ?? 0) * Math.sin(t * 11 + i);
       });
-      steam.forEach((puff, i) => {
-        const v = (t * 0.22 + i / 4) % 1;
-        puff.position.set(-5 + 0.18 * Math.sin(v * 5 + i), 2.95 + v * 1.7, FRONT + 0.2);
-        puff.scale.setScalar(0.35 + 0.8 * v);
-        (puff.material as THREE.MeshBasicMaterial).opacity = 0.4 * Math.sin(Math.PI * v);
-      });
+      steam.draw(t);
       (fire.material as THREE.MeshBasicMaterial).opacity = 0.65 + 0.1 * Math.sin(t * 6.3) + 0.05 * Math.sin(t * 15);
       (shine.material as THREE.MeshBasicMaterial).opacity = 0.55;
       lights.forEach((c, i) => {

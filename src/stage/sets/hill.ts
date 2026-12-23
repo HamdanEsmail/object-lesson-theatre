@@ -5,7 +5,7 @@ import { clamp, hash, mix } from '../math';
 import { plainPaper } from '../paper-material';
 import { door } from './door';
 import { DESK, candles, desk, hangingLamp, telephone } from './furniture';
-import { SKIES, type SetStuff, type StageSet, WALL_Z, at, boltPicture, dot, flat, floor, glowPicture, wood } from './kit';
+import { SKIES, type SetStuff, type StageSet, WALL_Z, at, boltPicture, dot, flat, floor, glowPicture, many, wood } from './kit';
 import { boxRoof, bush, cloud, crown, gateWing, grassEdge, lampPost, letters, meadow, picnic, ridge, sunMoon, town, trunk } from './scenery';
 
 /** Light of the hour: the soft light from everywhere, the sun or the moon, and how much of both is laid over the scene. */
@@ -59,12 +59,12 @@ export function hill({ table, dress, gentle, calm }: SetStuff, kind: FilmKind): 
     return m;
   }) : [];
   const skies = [0, 1, 2].map((i) => cloud(i + 1, wet, time));
-  const clouds = Array.from({ length: weather === 'clear' ? 5 : 8 }, (_, i) => ({ mesh: paper(skies[i % 3]!, 4.6 + 2.6 * hash(i + 3), 0, 6.4 + 5.4 * hash(i + 21), FAR + 1 + i * 0.12), speed: 0.12 + 0.12 * hash(i), start: hash(i + 11) * 40 }));
+  const clouds = Array.from({ length: weather === 'clear' ? 4 : 6 }, (_, i) => ({ mesh: paper(skies[i % 3]!, 4.6 + 2.6 * hash(i + 3), 0, 6.4 + 5.4 * hash(i + 21), FAR + 1 + i * 0.12), speed: 0.12 + 0.12 * hash(i), start: hash(i + 11) * 40 }));
 
   paper(ridge(1500, 330, { seed: 1, rough: 1, colours: ['#7f93b8', '#5f7aa0'], time, haze: 1 }), 34, 0, 0.9, -9.6);
   paper(ridge(1500, 300, { seed: 2, rough: 0, colours: ['#6fae6a', '#3f8a5a'], time, haze: 0.9, snow }), 32, 0, -0.5, -8.8);
   paper(town(time), 8.6, -5, 1.45, -8.3);
-  if (dress.neon) paper(letters(dress.neon), 4.8, 5.6, 1.85, -8.2);
+  if (dress.neon) paper(letters(dress.neon, hour.dark), 4.8, 5.6, 1.85, -8.2);
   paper(ridge(1500, 260, { seed: 4, rough: 0, colours: ['#7cc05e', '#3f9350'], time, haze: 0.6, snow }), 30, 0, -1.7, -7.6);
 
   // our own hill: grass, and in the middle the visitor's table as a round stage
@@ -86,10 +86,16 @@ export function hill({ table, dress, gentle, calm }: SetStuff, kind: FilmKind): 
   const leaves = new THREE.Group();
   leaves.add(at(flat(crown(snow, soap && !snow), 6.6), 0.1, 0, 0.06));
   group.add(at(flat(trunk(), 2.6), -6.4, 2.7, -2.9), at(leaves, -6.4, 6.3, -2.85));
-  const shrub = bush(snow, soap);
-  group.add(at(flat(shrub, 3), 6.9, 0.8, -3), at(flat(shrub, 2.1), -4, 0.5, -3.5), at(flat(shrub, 1.7), 4.6, 0.42, -3.7));
-  const post = soap ? null : at(flat(lampPost(), 1.5), 5.3, 2.55, -2.6), shine = post && at(flat(glowPicture(), 4.4, { glow: true }), 5.3, 4.3, -2.5);
-  if (post && shine) group.add(post, shine);
+  const shrub = bush(snow, soap), bushes = many(3, (3 * shrub.height) / shrub.width, 3, plainPaper(textureOf(shrub)), (i, _, o) => {
+    const [x, y, z, w] = ([[6.9, 0.8, -3, 1], [-4, 0.5, -3.5, 0.7], [4.6, 0.42, -3.7, 0.57]] as const)[i]!;
+    o.position.set(x, y, z);
+    o.scale.setScalar(w);
+  });
+  bushes.draw(0);
+  group.add(bushes.mesh);
+  const post = soap ? null : at(flat(lampPost(), 1.5, { shadow: false }), 5.3, 2.55, -2.6), shine = post && hour.dark && at(flat(glowPicture(), 4.4, { glow: true }), 5.3, 4.3, -2.5);
+  if (post) group.add(post);
+  if (shine) group.add(shine);
   const chain = soap ? bulbs() : null;
   if (chain) group.add(chain.mesh);
   const falling = weather === 'clear' || weather === 'fog' ? null : fallen(snow);
@@ -229,22 +235,6 @@ const lanternPicture = () => rimmed(300, 440, (g) => {
   for (const x of [72, 144, 216]) g.fillRect(x, 150, 12, 210);
 }, 8);
 
-/** One mesh with many copies whose places follow from the time. */
-function many(w: number, h: number, n: number, material: THREE.Material, place: (i: number, t: number, o: THREE.Object3D) => void) {
-  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(w, h), material, n), dummy = new THREE.Object3D();
-  mesh.frustumCulled = false;
-  return {
-    mesh,
-    draw(t: number) {
-      for (let i = 0; i < n; i++) {
-        place(i, t, dummy);
-        dummy.updateMatrix();
-        mesh.setMatrixAt(i, dummy.matrix);
-      }
-      mesh.instanceMatrix.needsUpdate = true;
-    },
-  };
-}
 const twinkling = () => {
   const picture = painted(64, 64, (g) => {
     g.translate(32, 32);

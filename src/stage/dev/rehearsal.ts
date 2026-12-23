@@ -4,6 +4,7 @@ import { produce } from '../film';
 import { loadFonts } from '../fonts';
 import { type Reel, project, stage } from '../reel';
 import { World } from '../world';
+import { type PlayOptions, findPlay } from './model-play';
 import { modelPlay } from './scenes';
 import { loadTable } from './sheets';
 import { silentDesk } from './silent';
@@ -65,12 +66,12 @@ export async function rehearsal(name: string, rate: number): Promise<HTMLCanvasE
 }
 
 /** Every picture must follow from the scene and the second alone: draws in another order and compares. */
-export async function steady(name: string): Promise<HTMLCanvasElement> {
+export async function steady(o: PlayOptions): Promise<HTMLCanvasElement> {
   await loadFonts();
-  const { kind, header, scenes } = modelPlay(name);
+  const table = await loadTable(o.table), { kind, header, scenes } = await findPlay(o.words || 'bath', table, o);
   const world = new World(canvas(8, 8), { keep: true, shadows: 1024 });
   world.resize(320, 180, 1);
-  const film = produce(world, await loadTable(), { kind, header, seed: 3, gentle: false, calm: false });
+  const film = produce(world, table, { kind, header, seed: 3, gentle: false, calm: false });
   const copy = canvas(320, 180), g = copy.getContext('2d', { willReadFrequently: true })!;
   const shot = (reel: Reel, u: number) => {
     project(film, reel, u);

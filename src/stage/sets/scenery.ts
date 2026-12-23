@@ -83,7 +83,7 @@ export const town = (time: TimeOfDay): HTMLCanvasElement => rimmed(1100, 330, (g
 }, 7);
 
 /** The word of the film in tall letters on the slope, like those above Hollywood. */
-export const letters = (word: string): HTMLCanvasElement => rimmed(1000, 280, (g) => {
+export const letters = (word: string, dark: boolean): HTMLCanvasElement => rimmed(1000, 280, (g) => {
   g.strokeStyle = '#6a4a38';
   g.lineWidth = 9;
   const size = fitFont(g, word, LOUD, 190, 900), wide = g.measureText(word).width;
@@ -94,9 +94,9 @@ export const letters = (word: string): HTMLCanvasElement => rimmed(1000, 280, (g
     g.stroke();
   }
   g.textAlign = 'center';
-  g.fillStyle = '#c9446a';
+  g.fillStyle = dark ? '#c9446a' : '#7a1030';
   g.fillText(word, 507, 207);
-  g.fillStyle = shade(g, [0, 200 - size, 0, 200], [[0, '#ffffff'], [1, '#ffe9c4']]);
+  g.fillStyle = shade(g, [0, 200 - size, 0, 200], dark ? [[0, '#ffffff'], [1, '#ffe9c4']] : [[0, '#ff5a6e'], [1, '#d8243f']]);
   g.fillText(word, 500, 200);
 }, 6);
 
