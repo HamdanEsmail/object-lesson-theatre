@@ -55,6 +55,9 @@ export class Puppet {
   readonly material: ReturnType<typeof paperMaterial>;
   /** How far a hat stands above the thing. */
   readonly hat: number = 0;
+  /** The colour of the thing: puddles and shards have it. */
+  readonly colour: string;
+  private readonly stack: THREE.InstancedMesh;
   private readonly front: Sheet;
   private readonly mask: Sheet;
   private readonly cloth: Sheet[] = [];
@@ -94,6 +97,8 @@ export class Puppet {
     }
     stack.frustumCulled = front.frustumCulled = false;
     this.front = { ...sheet, mesh: front };
+    this.stack = stack;
+    this.colour = toHex(cut.colour);
     this.group.add(front, stack);
 
     // face
@@ -152,6 +157,8 @@ export class Puppet {
     group.rotation.set(p.rx, p.ry, p.rz, 'YXZ');
     group.scale.setScalar(p.scale);
     this.material.surface.time.value = t;
+    this.material.surface.gap.value = p.gap;
+    this.stack.visible = p.gap < 0.01;
     this.shape(this.front, 1, t);
     this.front.geometry.computeVertexNormals();
     this.mask.mesh.visible = p.face > 0.02;
@@ -212,6 +219,13 @@ export class Puppet {
     const tall = 1 - p.squash;
     x *= (1 + p.squash * 0.55) * (1 + p.puff * Math.sin(Math.PI * clamp(u)) * 0.16);
     y *= tall;
+    if (p.sag > 0) {
+      // like wax: the foot spreads, the top sinks and leans, one side runs faster than the other
+      const low = 1 - clamp(u);
+      x = x * (1 + p.sag * (0.15 + 1.25 * low * low * low)) + p.sag * 0.12 * h * Math.sin(u * 3.2);
+      y = y * (1 - 0.52 * p.sag) - p.sag * h * 0.11 * u * Math.sin(x * 2.6 / h + 0.6);
+    }
+    if (p.gap > 0) x *= 1 + p.gap;
     if (Math.abs(p.bend) > 1e-3) {
       // a positive bend leans to the right
       const r = -(h * tall) / p.bend, angle = -p.bend * u;

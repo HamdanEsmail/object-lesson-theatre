@@ -15,13 +15,15 @@ export interface Surface {
   glow: { value: number };
   /** -1 shows only the left half, 1 only the right one, 0 everything. */
   half: { value: number };
+  /** Torn in two: how wide the gap is, in shares of the width. The sheet has to be that much wider. */
+  gap: { value: number };
   time: { value: number };
 }
 
 const newSurface = (): Surface => ({
   tint: { value: new THREE.Vector4(1, 0, 0, 0) }, fill: { value: new THREE.Vector4(0, 0, 1, 0) },
   frost: { value: 0 }, wrinkle: { value: 0 }, crack: { value: 0 }, vanish: { value: 0 }, glow: { value: 0 },
-  half: { value: 0 }, time: { value: 0 },
+  half: { value: 0 }, gap: { value: 0 }, time: { value: 0 },
 });
 
 /**
@@ -62,13 +64,23 @@ export function inLimelight<T extends THREE.Material>(material: T, rim = false):
 
 const DECLARE = /* glsl */ `
 uniform vec4 uTint; uniform vec4 uFill;
-uniform float uFrost, uWrinkle, uCrack, uVanish, uGlow, uHalf, uTime;
+uniform float uFrost, uWrinkle, uCrack, uVanish, uGlow, uHalf, uGap, uTime;
 float speck(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float jag(float v) { return abs(fract(v) - 0.5); }
+/** Where a torn sheet shows which part of its picture; outside of it there is nothing. */
+vec2 torn(vec2 at) {
+  if (uGap < 0.002) return at;
+  float x = 0.5 + (at.x - 0.5) * (1.0 + uGap), rip = 0.5 + 0.09 * (jag(at.y * 6.0) + 0.5 * jag(at.y * 15.0) - 0.37);
+  if (abs(x - rip) < uGap * 0.5) discard;
+  return vec2(x - sign(x - rip) * uGap * 0.5, at.y);
+}
+`;
+const PICTURE = /* glsl */ `
+vec2 q = torn(vMapUv);
+diffuseColor *= texture2D(map, q);
 `;
 const PAINT = /* glsl */ `
 {
-  vec2 q = vMapUv;
   float grain = speck(floor(q * 72.0));
   if (grain < uVanish) discard;
   float edge = 0.5 + 0.05 * (jag(q.y * 9.0) + jag(q.y * 23.0) - 0.5);
@@ -107,11 +119,12 @@ export function paperMaterial(map: THREE.Texture, surface: Surface = newSurface(
     u.uVanish = surface.vanish;
     u.uGlow = surface.glow;
     u.uHalf = surface.half;
+    u.uGap = surface.gap;
     u.uTime = surface.time;
     lime(shader, true);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${DECLARE}`)
-      .replace('#include <map_fragment>', `#include <map_fragment>\n${PAINT}`)
+      .replace('#include <map_fragment>', `${PICTURE}\n${PAINT}`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uGlow;');
   };
   m.customProgramCacheKey = () => 'paper';

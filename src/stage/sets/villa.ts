@@ -4,6 +4,8 @@ import { cutThing } from '../cut';
 import { TAU, hash } from '../math';
 import { paintFace, styleFor } from '../puppet/paint-face';
 import { moodFace } from '../puppet/moods';
+import { door } from './door';
+import { candles } from './furniture';
 import { type SetStuff, type StageSet, WALL_Z, at, boltPicture, dot, flat, floor, glowPicture, heart, pattern, sky, wall, wood } from './kit';
 
 /** The drawing room of every soap opera: too much gold, a moon, and an ancestor who disapproves. */
@@ -46,9 +48,24 @@ export function villa({ table, dress }: SetStuff): StageSet {
   chandelier.add(crystal);
   group.add(chandelier);
 
+  const entry = door('soap', { dress });
+  const fire = [-1, 1].map((side) => {
+    const c = candles();
+    group.add(at(c.group, side * 4.3, 0, 1.1));
+    return c;
+  });
+  group.add(entry.group);
+
   return {
     group, half: 7,
     draw(t, o = {}) {
+      window.visible = !o.bare && o.door === undefined;
+      entry.group.visible = o.door !== undefined;
+      entry.draw(o.door ?? 0, o.storm ?? 0);
+      for (const c of fire) {
+        c.group.visible = o.candles ?? false;
+        c.draw(t + c.group.position.x);
+      }
       chandelier.rotation.z = 0.02 * Math.sin(t * 0.9) + 0.1 * (o.storm ?? 0) * Math.sin(t * 9);
       lights.forEach((l, i) => ((l.material as THREE.MeshBasicMaterial).opacity = 0.62 + 0.05 * Math.sin(t * 7 + i * 2) + 0.03 * Math.sin(t * 17 + i)));
       bolt.visible = (o.storm ?? 0) > 0.25;

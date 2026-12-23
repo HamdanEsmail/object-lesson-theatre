@@ -6,13 +6,29 @@ import { sizeOf } from '../cut';
 import { TAU, hash } from '../math';
 import { plainPaper } from '../paper-material';
 
+/** What a scene asks of its set. Everything has a resting state, so most scenes ask for nothing. */
+export interface SetState {
+  /** Strength of a flash of lightning right now. */
+  storm?: number;
+  /** How far the door is open. In the villa the door takes the place of the window. */
+  door?: number;
+  /** Office: the desk in front of the actors, and the telephone on it (how hard it rings). */
+  desk?: boolean;
+  phone?: number;
+  /** Office: the lamp above somebody: place, height of its lower edge, angle. */
+  lamp?: { x: number; y: number; swing: number; k: number };
+  /** Villa: candles in front. */
+  candles?: boolean;
+  /** The pictures on the wall make room for the large board. */
+  bare?: boolean;
+}
+
 /** A place where scenes happen. Hidden sets cost nothing; everything that moves in them follows from `t`. */
 export interface StageSet {
   readonly group: THREE.Group;
   /** Half of the width that may be seen, in world units, and how far back the wall stands. */
   readonly half: number;
-  /** `storm` is the strength of a flash of lightning right now. */
-  draw(t: number, o?: { storm?: number }): void;
+  draw(t: number, o?: SetState): void;
 }
 
 /** What a set is built from: the visitor's own table and what the writer said about time and weather. */

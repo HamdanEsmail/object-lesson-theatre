@@ -8,6 +8,7 @@ import { type Shot, cover, shotAt } from '../coverage';
 import type { LightName } from '../light';
 import { TAU, clamp, ease } from '../math';
 import { Performance, type Place, lineUp, subjectOf } from '../performance';
+import type { SetState } from '../sets/kit';
 import type { PieceContext, SetId, Staging } from './api';
 
 /** World units. */
@@ -35,6 +36,14 @@ export interface TalkOptions {
   /** Changes the camera that the coverage chose. */
   camera?(u: number, cam: Cam, stage: Stage): Cam;
   cues?: Cue[];
+  /** What the set shows: the door, the desk, the lamp. */
+  scenery?(u: number, stage: Stage): SetState;
+  /** Cards go to the evidence wall. */
+  board?: boolean;
+  /** Room above the heads, in world units: for a lamp that has to be in the picture. */
+  headroom?: number;
+  /** Last word on the list of shots. */
+  cut?(shots: Shot[], stage: Stage): Shot[];
 }
 
 /** Everybody who has something to do in the scene, in the order in which they appear. */
@@ -60,7 +69,7 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
   const { film, beats, length } = ctx;
   const ids = o.cast ?? present(ctx);
   const show = new Performance(ctx, ids, o.places?.(ids) ?? lineUp(film, ids));
-  const acts = new Acts(ctx, show);
+  const acts = new Acts(ctx, show, { board: o.board ?? false });
   const stage: Stage = { ctx, show, acts, measuring: true };
   const set = o.set ?? (film.kind === 'soap' ? 'villa' : 'office');
   const base: LightName = film.gentle ? 'gentle' : (o.light ?? (film.kind === 'soap' ? 'warm' : 'office'));
@@ -93,6 +102,7 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
   shots = cover(beats, length, {
     seed: ctx.seed, cast: ids, tighten: o.tighten ?? false, narrow, subjects: (t) => acts.subjects(t),
   });
+  shots = o.cut?.(shots, stage) ?? shots;
   // The camera must not follow every twitch: a shot is measured twice and then keeps its place.
   const seen = shots.map((shot) => {
     const found: Subject[] = [];
@@ -109,6 +119,7 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
         if (s && found.some((f) => Math.abs(f.x - s.x) < 0.4 && s.top > f.top + 0.1)) found.push(s);
       }
     }
+    if (o.headroom && shot.size !== 'close' && shot.size !== 'tight') for (const s of found) s.top += o.headroom;
     return found.length ? found : [{ x: 0, z: 0, half: 2.4, feet: 0, top: 3, faceX: 0, faceY: 2, faceR: 0.7 }];
   });
 
@@ -117,7 +128,9 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
   const look = (i: number, u: number): Cam => {
     const shot = shots[i]!;
     const pinned = acts.pinned(shot.a + 0.2) || acts.pinned(u);
-    const cam = frame(seen[i]!, { size: shot.size, aspect: world.aspect, yaw: shot.yaw, push: ease.line(clamp((u - shot.a) / (shot.b - shot.a))), lead: pinned && !narrow ? 1 : 0 });
+    const gone = clamp((u - shot.a) / (shot.b - shot.a)), lens = { aspect: world.aspect, yaw: shot.yaw, push: gone, lead: pinned && !narrow ? 1 : 0 };
+    let cam = frame(seen[i]!, { ...lens, size: shot.size });
+    if (shot.to) cam = between(cam, frame(seen[i]!, { ...lens, size: shot.to }), ease.soft(gone));
     if (!pinned || !narrow) return cam;
     // On an upright phone the card hangs above them.
     const far = Math.hypot(cam.p[0] - cam.l[0], cam.p[1] - cam.l[1], cam.p[2] - cam.l[2]), lift = Math.tan((cam.f / 720) * TAU) * far * 0.42;
@@ -130,7 +143,7 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
     draw(u) {
       play(u);
       const { mood } = acts;
-      film.set(set).draw(u + (ctx.seed % 7) * 3, { storm: mood.storm });
+      film.set(set).draw(u + (ctx.seed % 7) * 3, { storm: mood.storm, ...o.scenery?.(u, stage) });
       show.draw(u);
       const i = shotAt(shots, u), shot = shots[i] as Shot;
       let cam = look(i, u);

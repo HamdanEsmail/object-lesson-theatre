@@ -37,6 +37,24 @@ export function burst(colour: Rgb): StageSet {
   };
 }
 
+/** Cut paper rays that turn behind everybody at the great moment. */
+export function rays([a, b]: readonly [string, string]): THREE.Mesh {
+  const picture = painted(1024, 1024, (g) => {
+    for (let i = 0; i < 20; i++) {
+      g.fillStyle = i % 2 ? a : b;
+      g.beginPath();
+      g.moveTo(512, 512);
+      g.arc(512, 512, i % 2 ? 508 : 470, (i / 20) * TAU, ((i + 1.02) / 20) * TAU);
+      g.fill();
+    }
+    g.fillStyle = halo(g, 512, 512, 10, 420, [[0, 'rgba(255,252,230,.95)'], [0.4, 'rgba(255,244,200,.45)'], [1, 'rgba(255,240,190,0)']]);
+    g.fillRect(0, 0, 1024, 1024);
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(17, 17), new THREE.MeshBasicMaterial({ map: textureOf(picture), transparent: true }));
+  mesh.position.set(0, 2.3, -2.1);
+  return mesh;
+}
+
 /** Falling pieces of paper: rose petals, or confetti. */
 export class Petals {
   readonly mesh: THREE.InstancedMesh;

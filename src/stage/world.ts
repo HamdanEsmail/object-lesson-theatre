@@ -20,6 +20,8 @@ export interface Lens {
   fade: number;
   /** A round opening that closes, 0 open, 1 shut. */
   iris: number;
+  /** Where the iris closes: -1 to 1, y up. */
+  eye: [x: number, y: number];
 }
 
 /** Renderer, camera and lights. There is one world; sets, actors and rigs are hung into `scene`. */
@@ -28,7 +30,7 @@ export class World {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.1, 120);
   readonly light = copyLight(LIGHTS.warm);
-  readonly lens: Lens = { vignette: 0.3, flash: 0, fade: 0, iris: 0 };
+  readonly lens: Lens = { vignette: 0.3, flash: 0, fade: 0, iris: 0, eye: [0, 0] };
   /** Light through blinds on the actors, 0 to 1. */
   bars = 0;
   /** width / height of the picture. */
@@ -108,7 +110,7 @@ export class World {
     limelight.uBars.value.set(this.bars, this.renderer.domElement.height / 11);
     const u = this.glass.material.uniforms;
     u.uLens!.value.set(lens.vignette, lens.flash, lens.fade, lens.iris);
-    u.uAspect!.value = this.aspect;
+    u.uAspect!.value.set(this.aspect, ...lens.eye);
     this.glass.visible = lens.vignette + lens.flash + lens.fade + lens.iris > 0.002;
     this.renderer.render(this.scene, this.camera);
   }
@@ -138,14 +140,14 @@ const lit = (lamp: THREE.Light, [r, g, b, strength]: [number, number, number, nu
 function lensMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthTest: false, depthWrite: false,
-    uniforms: { uLens: { value: new THREE.Vector4() }, uAspect: { value: 1 } },
+    uniforms: { uLens: { value: new THREE.Vector4() }, uAspect: { value: new THREE.Vector3(1, 0, 0) } },
     vertexShader: 'varying vec2 vAt; void main() { vAt = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: /* glsl */ `
-      varying vec2 vAt; uniform vec4 uLens; uniform float uAspect;
+      varying vec2 vAt; uniform vec4 uLens; uniform vec3 uAspect;
       void main() {
         float far = length(vAt * vec2(0.86, 0.92));
         float dark = uLens.x * smoothstep(0.42, 1.38, far) * 1.25;
-        vec2 round = vAt * vec2(uAspect, 1.0) / max(uAspect, 1.0);
+        vec2 round = (vAt - uAspect.yz) * vec2(uAspect.x, 1.0) / max(uAspect.x, 1.0);
         dark = max(dark, smoothstep(0.0, 0.012, length(round) - (1.0 - uLens.w) * 1.5) * step(0.001, uLens.w));
         dark = clamp(max(dark, uLens.z), 0.0, 1.0);
         float white = uLens.y * (1.0 - dark);

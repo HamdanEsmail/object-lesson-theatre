@@ -24,7 +24,12 @@ const once = (key: string, make: () => HTMLCanvasElement) => {
   return t;
 };
 
-export const glove = (shape: Glove): THREE.CanvasTexture => once(`glove ${shape}`, () => painted(256, 256, (g) => drawGlove(g, shape)));
+/** A glove as a picture, for hands as large as the stage. */
+export const glovePicture = (shape: Glove, size = 700): HTMLCanvasElement => painted(size, size, (g) => {
+  g.scale(size / 256, size / 256);
+  drawGlove(g, shape);
+});
+export const glove = (shape: Glove): THREE.CanvasTexture => once(`glove ${shape}`, () => glovePicture(shape, 256));
 
 function drawGlove(g: Ink, shape: Glove) {
   const { palm, fingers, thumb } = SHAPES[shape];

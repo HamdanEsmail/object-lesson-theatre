@@ -13,6 +13,8 @@ export interface Shot {
   yaw: number;
   /** How the camera comes in: a cut, or a quick move from the shot before. */
   via: 'cut' | 'glide';
+  /** The camera travels slowly until it is this close. */
+  to?: ShotSize;
 }
 
 export interface Coverage {
@@ -28,16 +30,18 @@ export interface Coverage {
 }
 
 export const SHORTEST = 1.1;
+/** See acts.ts: how long the big moment holds its breath. */
+export const HOLD = 1.25;
 /** A sentence longer than this gets a second shot. */
 const LONG = 4.2;
 const SIZES: ShotSize[] = ['wide', 'full', 'medium', 'close', 'tight'];
 
 export function cover(beats: readonly TimedBeat[], length: number, o: Coverage): Shot[] {
   const raw: Shot[] = [];
-  const add = (a: number, size: ShotSize, who: string[], via: Shot['via'] = 'cut') => {
+  const add = (a: number, size: ShotSize, who: string[], via: Shot['via'] = 'cut', to?: ShotSize) => {
     const present = who.filter((id) => id === '?' || id.length > 0);
     const yaw = present.length === 1 ? (hash(o.seed + raw.length * 3) - 0.5) * 0.5 : (hash(o.seed + raw.length) - 0.5) * 0.24;
-    raw.push({ a, b: length, size, who: present.length ? present : o.cast, yaw, via });
+    raw.push({ a, b: length, size, who: present.length ? present : o.cast, yaw, via, ...(to ? { to } : {}) });
   };
   add(0, o.cast.length > 1 ? 'full' : 'medium', o.cast);
   const lines = beats.filter((b) => isLine(b.beat) && o.cast.includes(b.beat.who));
@@ -47,8 +51,9 @@ export function cover(beats: readonly TimedBeat[], length: number, o: Coverage):
     if (!isLine(beat)) {
       const who = o.subjects?.(timed) ?? [];
       if (beat.big) {
-        add(Math.max(0, a - 0.35), who.length ? 'medium' : 'full', who);
-        add(a + 1.25, who.length ? 'close' : 'medium', who, 'glide');
+        // A slow push in, a held breath, and at the hit back again: one has to see all of it.
+        add(Math.max(0, a - 0.5), who.length ? 'medium' : 'full', who, 'cut', who.length ? 'close' : 'medium');
+        add(a + HOLD - 0.04, 'full', who);
       } else if (who.length) add(Math.max(0, a - 0.1), who.length > 1 ? 'medium' : 'full', who);
       continue;
     }
@@ -83,6 +88,11 @@ export function cover(beats: readonly TimedBeat[], length: number, o: Coverage):
   return vary(tidy(raw, length));
 }
 
+const replace = (before: Shot, { size, who, yaw, to }: Shot) => {
+  delete before.to;
+  Object.assign(before, { size, who, yaw, ...(to ? { to } : {}) });
+};
+
 /** Ends every shot where the next begins, and drops the ones nobody could read. */
 function tidy(raw: Shot[], length: number): Shot[] {
   const out: Shot[] = [];
@@ -91,9 +101,9 @@ function tidy(raw: Shot[], length: number): Shot[] {
     const before = out.at(-1);
     if (before && a - before.a < SHORTEST) {
       // The later one matters more, unless it would only be a repetition.
-      if (out.length > 1) Object.assign(before, { size: shot.size, who: shot.who, yaw: shot.yaw });
+      if (out.length > 1) replace(before, shot);
       else if (a > 0.6) out.push({ ...shot, a: before.a + SHORTEST });
-      else Object.assign(before, { size: shot.size, who: shot.who, yaw: shot.yaw });
+      else replace(before, shot);
     } else if (before && before.size === shot.size && before.who.join() === shot.who.join()) continue;
     else out.push({ ...shot, a });
   }

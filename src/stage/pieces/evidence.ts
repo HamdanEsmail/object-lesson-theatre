@@ -1,0 +1,47 @@
+import { isLine } from '../../../shared/script';
+import type { Shot } from '../coverage';
+import { LIGHTS, mixLight } from '../light';
+import type { Place } from '../performance';
+import type { Piece } from './api';
+import { talk } from './talk';
+import { soap } from './tone';
+
+/** The wall with the suspects, cards that are pinned down, red thread. Or a letter, read by candlelight. */
+export const evidence: Piece = {
+  gaps: { head: 0.9, tail: 0.7 },
+  make(ctx) {
+    const { film } = ctx, { world } = film, narrow = world.aspect < 1, letter = soap(ctx) || film.gentle;
+    return talk(ctx, {
+      board: true, tune: film.gentle ? 'gentle' : letter ? 'soap-tension' : 'noir-office', cues: [{ t: 0.1, noise: 'sting-clue' }],
+      scenery: () => (letter ? { candles: true } : { bare: true }),
+      // they stand beside the wall, so that nobody covers a card
+      places(ids) {
+        let x = narrow ? 0 : -0.7;
+        const widths = ids.map((id) => film.actor(id)?.build.width ?? 2), all = widths.reduce((a, b) => a + b, 0);
+        if (narrow) x = all / 2;
+        return ids.map((_, i): Place => {
+          const at = x - widths[i]! / 2;
+          x -= widths[i]! + (narrow ? -0.1 : 0.15);
+          return { x: at, z: i % 2 ? -0.5 : 0.3 };
+        });
+      },
+      cut: (shots, { acts, show }) => shots.map((s): Shot => {
+        const card = acts.onBoard(s.a + 0.2);
+        if (!card || s.who.includes(card)) return s;
+        const speaking = ctx.beats.find((b) => isLine(b.beat) && s.a > b.a - 0.4 && s.a < b.b), freed = ctx.beats.some((b) => !isLine(b.beat) && b.beat.verb === 'clear' && s.a > b.a - 0.4);
+        if (freed || !speaking) return s;
+        const who = s.who.filter((id) => show.part(id)).slice(0, 1);
+        return { ...s, size: 'medium', who: [...who, card], yaw: s.yaw * 0.4 };
+      }),
+      dress(u) {
+        const { light } = world;
+        if (!letter) return void (light.lift = 0.36);
+        const low = 0.5 + 0.06 * Math.sin(u * 2.3) + 0.04 * Math.sin(u * 5.1); // slow and uneven, never a flicker
+        mixLight(light, LIGHTS.dark, low * 0.8, light);
+        light.lift = 0.3;
+        light.rimLeft = light.rimRight = [1, 0.62, 0.2, 1.3 - low * 0.6];
+        light.left[3] = light.right[3] = 1.3 - low;
+      },
+    });
+  },
+};

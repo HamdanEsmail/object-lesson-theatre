@@ -4,7 +4,7 @@ import { measure } from '../anatomy';
 import { textureOf } from '../canvas';
 import { css } from '../colour';
 import { type Cutout, cutPicture } from '../cut';
-import { paperMaterial, plainPaper } from '../paper-material';
+import { type Surface, paperMaterial, plainPaper } from '../paper-material';
 import { type Face, makeFace } from '../puppet/face';
 import { type Bend, bendable, newBend, setBend } from './bend';
 
@@ -32,6 +32,10 @@ export function sheetFrom(picture: HTMLCanvasElement): Sheet {
 export const sheetOf = (sprite: PaperSprite): Sheet | undefined => origins.get(sprite);
 
 export const makeSprite = (picture: HTMLCanvasElement, o: { id: string; height: number }): PaperSprite => fromSheet(sheetFrom(picture), o);
+
+const surfaces = new WeakMap<PaperSprite, Surface>();
+/** What an effect may write on a sprite after `set`: frost, cracks, wrinkles. */
+export const surfaceOf = (sprite: PaperSprite): Surface | undefined => surfaces.get(sprite);
 
 const colour = new THREE.Color();
 const THICK = 0.045;
@@ -79,5 +83,6 @@ function fromSheet(sheet: Sheet, o: { id: string; height: number }, plane?: THRE
     },
   };
   origins.set(sprite, sheet);
+  surfaces.set(sprite, material.surface);
   return sprite;
 }

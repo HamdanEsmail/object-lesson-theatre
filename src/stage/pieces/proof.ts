@@ -1,0 +1,44 @@
+import { isLine } from '../../../shared/script';
+import { HudCard } from '../hud';
+import { LIGHTS, mixLight } from '../light';
+import { ease, mix, pulse, ramp } from '../math';
+import { loupe } from '../props';
+import { type Place, lineUp } from '../performance';
+import { DOORWAY } from '../sets/door';
+import type { Piece } from './api';
+import { present, talk } from './talk';
+import { soap } from './tone';
+
+/** Silence. One light, and everybody watches from the dark: only their eyes can be seen. In the detective film a big magnifying glass comes down. */
+export const proof: Piece = {
+  gaps: { head: 1, tail: 0.6 },
+  make(ctx) {
+    const { film, beats } = ctx, { world } = film, narrow = world.aspect < 1, stars = present(ctx).slice(0, 2);
+    const watching = film.gentle ? [] : film.header.cast.map((r) => r.id).filter((id) => film.actor(id) && !stars.includes(id)).slice(0, narrow ? 2 : 4);
+    const glass = !soap(ctx) && !film.gentle ? new HudCard(world, loupe(), 690) : null;
+    const speaks = beats.find((b) => isLine(b.beat))?.a ?? Infinity;
+    return talk(ctx, {
+      cast: [...stars, ...watching], light: film.gentle ? 'gentle' : soap(ctx) ? 'red' : 'cold', tune: null, cues: [{ t: 0.15, noise: 'lamp' }],
+      places(ids) {
+        const front = lineUp(film, ids.slice(0, stars.length));
+        const back = watching.map((_, i): Place => ({ x: (i - (watching.length - 1) / 2) * (narrow ? 2.4 : 2.7), z: DOORWAY.z + 1.2 + (i % 2) * 0.3 }));
+        return [...front, ...back];
+      },
+      cut: (shots) => shots.map((s) => ({ ...s, who: s.who.filter((id) => !watching.includes(id)).length ? s.who.filter((id) => !watching.includes(id)) : stars })),
+      dress(u, { show, acts }) {
+        const part = show.part(ctx.scene.opts.who ?? '') ?? show.parts[0], { light } = world;
+        mixLight(light, LIGHTS.dark, 0.55, light);
+        light.lift = Math.max(light.lift, 0.24);
+        acts.mood.spot ??= { x: part?.x ?? 0, y: 1.6, z: 0, k: ramp(u, 0.15, 0.2) };
+        for (const id of watching) {
+          const pose = show.part(id)?.puppet.pose;
+          if (pose) pose.shade = 0.96;
+        }
+        if (!glass) return;
+        // It swings in, looks closely, and goes when somebody begins to talk.
+        const k = ramp(u, 0.35, 0.6, ease.back) * (1 - ramp(u, speaks - 0.35, 0.35));
+        glass.set({ x: mix(1.25, 0.5, k) + 0.008 * Math.sin(u * 1.3), y: mix(1.3, 0.56, k) + 0.01 * Math.sin(u * 1.7), w: narrow ? 1.5 : 1.2, tall: narrow ? 1.05 : 1.42, k: 1 + 0.05 * pulse(u, 1, 0.3), rz: 0.05 * (1 - k), alpha: k > 0.01 ? 1 : 0 });
+      },
+    });
+  },
+};

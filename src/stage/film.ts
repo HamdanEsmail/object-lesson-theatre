@@ -72,15 +72,16 @@ export function produce(world: World, table: TablePhoto, o: { kind: FilmKind; he
       for (const s of sets.values()) s.group.visible = s === found;
       return found;
     },
-    paper(id, height = 1.9): PaperSprite {
+    picture(id) {
       let art = small.get(id);
       if (!art) {
         const body = things.get(roles.get(id)?.body ?? '');
-        art = body ? cutThing(table.photo, body, 360).front : picture(id);
+        art = body ? cutThing(table.photo, body, 360).front : picture((roles.get(id)?.body ?? id).replace('paper:', ''));
         small.set(id, art);
       }
-      return makeSprite(art, { id, height });
+      return art;
     },
+    paper: (id, height = 1.9): PaperSprite => makeSprite(film.picture(id), { id, height }),
     label: (words) => makeLabel(papers.get(words)?.label ?? roles.get(words)?.really ?? roles.get(words)?.name ?? words),
     rig: (id) => RIG_MAKERS[id as RigId],
     hang(thing) {
@@ -97,7 +98,7 @@ export function produce(world: World, table: TablePhoto, o: { kind: FilmKind; he
       view.hide();
       bits.clear();
       petals.mesh.visible = confetti.mesh.visible = false;
-      Object.assign(world.lens, { vignette: 0.3, flash: 0, fade: 0, iris: 0 });
+      Object.assign(world.lens, { vignette: 0.3, flash: 0, fade: 0, iris: 0, eye: [0, 0] });
       world.spotlight(0);
       world.bars = 0;
     },

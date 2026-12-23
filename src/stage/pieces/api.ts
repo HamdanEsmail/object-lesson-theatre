@@ -83,6 +83,8 @@ export interface Film {
   set(id: SetId): StageSet;
   /** A fresh paper: a PAPER of the play, a ready picture, or a role as a small figure. */
   paper(id: string, height?: number): PaperSprite;
+  /** The picture of a role or a paper, cut out, a few hundred pixels high. */
+  picture(id: string): HTMLCanvasElement;
   label(words: string): Label;
   rig(id: string): MakeRig;
   /** Hangs something into the world that belongs to one scene. Everything is hidden before each picture. */

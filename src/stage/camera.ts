@@ -15,6 +15,8 @@ export interface Subject {
   feet: number; top: number;
   /** Middle and radius of the face. */
   faceX: number; faceY: number; faceR: number;
+  /** A card: it has no face, all of it has to be in the picture at any size. */
+  whole?: boolean;
 }
 
 export interface Framing {
@@ -43,6 +45,7 @@ function boxOf(s: Subject, size: ShotSize): Box {
   const around = (wide: number, down: number, up: number): Box => ({
     left: s.faceX - r * wide, right: s.faceX + r * wide, low: s.faceY - r * down, high: s.faceY + r * up, z: s.z, near,
   });
+  if (s.whole) return whole;
   if (size === 'medium') {
     const waist = around(1.9, 1.9, 1.7);
     return { ...waist, left: Math.min(waist.left, s.x - s.half * 0.8), right: Math.max(waist.right, s.x + s.half * 0.8), high: Math.max(waist.high, s.top + 0.08), low: Math.max(waist.low, s.feet) };

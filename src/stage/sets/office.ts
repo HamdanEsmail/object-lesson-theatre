@@ -3,6 +3,8 @@ import { type Ink, drop, gold, oval, painted, rimmed, shade } from '../canvas';
 import { cutThing } from '../cut';
 import { LOUD } from '../fonts';
 import { hash } from '../math';
+import { door } from './door';
+import { desk, hangingLamp, telephone } from './furniture';
 import { type SetStuff, type StageSet, WALL_Z, at, boltPicture, dot, flat, floor, glowPicture, pattern, sky, wall, wood } from './kit';
 
 /** The detective's office: rain on the window, neon from across the street, and a board with too many photos. */
@@ -24,14 +26,16 @@ export function office({ table, dress }: SetStuff): StageSet {
   window.add(view, bolt, sign, at(flat(blinds(), 3.9), 0, 0, 0.12), shine, at(flat(frame(), 4.6), 0, 0, 0.18));
   group.add(window);
 
-  group.add(at(flat(board(table), 5), 4.1, 4.75, WALL_Z + 0.12, -0.015));
+  const photos = at(flat(board(table), 5), 4.6, 4.75, WALL_Z + 0.12, -0.015);
   const stripes = at(flat(stripesOfLight(), 6, { glow: true }), 0.2, 5, WALL_Z + 0.06);
-  group.add(stripes);
-  const cabinet = at(flat(cabinetPicture(table), 1.75), -1.25, 1.32, WALL_Z + 0.7);
-  group.add(cabinet);
-  const lamp = at(flat(deskLamp(), 1.05), -1.1, 3.28, WALL_Z + 0.75);
-  const light = at(flat(glowPicture(), 3.4, { glow: true }), -0.75, 3.2, WALL_Z + 0.85);
-  group.add(lamp, light);
+  const entry = door('detective', { dress });
+  group.add(photos, stripes, entry.group);
+  const front = desk(table), phone = telephone(), hanging = hangingLamp();
+  const lamp = at(flat(deskLamp(), 1.5), 3.3, 2.05, 1.15);
+  const light = at(flat(glowPicture(), 3.6, { glow: true }), 3.6, 1.95, 1.2);
+  at(phone.group, -3.2, 1.05, 1.3);
+  front.add(at(lamp, 3.3, 2.05, 0.4), at(light, 3.65, 1.9, 0.45));
+  group.add(front, phone.group, hanging.group);
 
   return {
     group, half: 7,
@@ -40,7 +44,13 @@ export function office({ table, dress }: SetStuff): StageSet {
       const beat = Math.floor(t * 2.5), dim = hash(beat) > 0.86 ? 0.35 : 1;
       (shine.material as THREE.MeshBasicMaterial).opacity = 0.75 * dim;
       (sign.material as THREE.MeshBasicMaterial).color.setScalar(0.5 + 0.5 * dim);
-      (light.material as THREE.MeshBasicMaterial).opacity = 0.8;
+      (light.material as THREE.MeshBasicMaterial).opacity = 0.7;
+      entry.draw(o.door ?? 0, o.storm ?? 0);
+      entry.group.visible = stripes.visible = photos.visible = window.visible = !o.bare;
+      front.visible = o.desk ?? false;
+      phone.group.visible = o.phone !== undefined;
+      phone.ring(o.phone ?? 0, t);
+      hanging.draw(o.lamp?.x ?? 0, o.lamp?.y ?? 0, o.lamp?.swing ?? 0, o.lamp?.k ?? 0);
       (stripes.material as THREE.MeshBasicMaterial).opacity = 0.32 + 0.04 * Math.sin(t * 0.8);
       stripes.position.x = 0.2 + 0.25 * Math.sin(t * 0.13);
       bolt.visible = (o.storm ?? 0) > 0.25;
@@ -50,7 +60,7 @@ export function office({ table, dress }: SetStuff): StageSet {
 }
 
 const wallpaper = () => painted(2048, 860, (g) => {
-  g.fillStyle = shade(g, [0, 0, 0, 860], [[0, '#0d2230'], [0.7, '#184455'], [1, '#1d5263']]);
+  g.fillStyle = shade(g, [0, 0, 0, 860], [[0, '#123044'], [0.6, '#1f566b'], [1, '#266a7d']]);
   g.fillRect(0, 0, 2048, 860);
   for (let i = 0; i < 26; i++) {
     g.fillStyle = i % 2 ? 'rgba(140,220,230,.07)' : 'rgba(0,0,0,.10)';
@@ -199,20 +209,6 @@ const stripesOfLight = () => painted(900, 700, (g) => {
   for (let i = 0; i < 8; i++) {
     g.beginPath();
     for (const [x, y] of [[40, 30], [860, 90], [860, 124], [40, 64]] as const) g.lineTo(x, y + i * 72);
-    g.fill();
-  }
-});
-const cabinetPicture = (table: SetStuff['table']) => rimmed(420, 620, (g) => {
-  g.drawImage(wood(table, { from: 0.55, to: 0.95, w: 396, h: 596, dark: 0.35 }), 12, 12);
-  for (let i = 0; i < 3; i++) {
-    g.strokeStyle = 'rgba(20,8,0,.65)';
-    g.lineWidth = 7;
-    g.strokeRect(34, 34 + i * 192, 352, 172);
-    g.fillStyle = '#fffdf6';
-    g.fillRect(150, 66 + i * 192, 120, 44);
-    g.fillStyle = gold(g, 160, 120, 260, 160);
-    g.beginPath();
-    g.roundRect(160, 130 + i * 192, 100, 20, 10);
     g.fill();
   }
 });

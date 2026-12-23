@@ -26,6 +26,8 @@ export interface Pose {
   squash: number;
   /** Leans to the side in a curve, rolls forward, twists, bulges, ripples. */
   bend: number; curl: number; twist: number; puff: number; ripple: number;
+  /** Runs down like wax (0 to 1), torn in two halves (width of the gap in shares of the body). */
+  sag: number; gap: number;
   /** How far hanging things swing. */
   swing: number;
   /** Length of the legs (0 to 1), phase of walking (0 stands still) and how high the feet go. */
@@ -54,13 +56,13 @@ export type Side = 0 | 1; // left and right as the audience sees it
 const newHand = (): Hand => ({ x: 0, y: 0, z: 0, shape: 'hang', turn: 0, elbow: 0.3, scale: 1 });
 
 export const newPose = (): Pose => ({
-  x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, scale: 1, hidden: false, squash: 0, bend: 0, curl: 0, twist: 0, puff: 0, ripple: 0,
+  x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, scale: 1, hidden: false, squash: 0, bend: 0, curl: 0, twist: 0, puff: 0, ripple: 0, sag: 0, gap: 0,
   swing: 0, legs: 1, step: 0, stride: 1, face: 1, kit: 1, arms: 1, shade: 0, mask: moodFace('calm'), hands: [newHand(), newHand()],
 });
 
 export function rest(p: Pose, body: Build): Pose {
   p.x = p.y = p.z = p.rx = p.ry = p.rz = 0;
-  p.squash = p.bend = p.curl = p.twist = p.puff = p.ripple = p.swing = p.step = p.shade = 0;
+  p.squash = p.bend = p.curl = p.twist = p.puff = p.ripple = p.sag = p.gap = p.swing = p.step = p.shade = 0;
   p.scale = p.legs = p.stride = p.face = p.kit = p.arms = 1;
   p.hidden = false;
   moodFace('calm', p.mask);
