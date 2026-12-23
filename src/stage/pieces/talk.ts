@@ -9,6 +9,7 @@ import type { LightName } from '../light';
 import { Bubbles, mentionsOf } from '../mentions';
 import { TAU, clamp, ease } from '../math';
 import { Performance, type Place, lineUp, subjectOf } from '../performance';
+import { SLAM_HIT } from '../puppet/gestures';
 import type { SetState } from '../sets/kit';
 import type { PieceContext, SetId, Staging } from './api';
 
@@ -193,9 +194,10 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
     return show.parts.filter((p) => !p.puppet.pose.hidden).map((p) => ({ who: p.id, s: subjectOf(p.puppet) }));
   });
 
+  const slams = ctx.beats.flatMap(({ beat, a }): Cue[] => (isLine(beat) && beat.gesture === 'slam' ? [{ t: a + SLAM_HIT, noise: 'thud', gain: 0.6 }] : []));
   const tune: Cue[] = o.tune !== undefined ? [{ t: 0, tune: o.tune }] : [];
   return {
-    cues: [...tune, ...acts.cues, ...bubbles.cues, ...(o.cues ?? [])],
+    cues: [...tune, ...acts.cues, ...slams, ...bubbles.cues, ...(o.cues ?? [])],
     draw(u) {
       play(u);
       const { mood } = acts;

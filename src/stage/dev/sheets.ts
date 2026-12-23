@@ -129,9 +129,11 @@ export async function moodSheet(id = 't1'): Promise<HTMLCanvasElement> {
   return contactSheet(names(MOODS).map((mood) => ({ name: mood, draw: () => alone(world, puppet, () => act(puppet, mood)) })), 8);
 }
 /** All gestures of one thing, or one of them from its beginning to its end: `gestures t6`, `gestures t6 yawn`. */
+/** Moments of a line, for a gesture that is looked at alone. */
+const TIMES = [0.15, 0.4, 0.7, 1.1, 1.4, 1.6, 1.8, 2.1, 2.3, 2.55, 2.9];
 export async function gestureSheet(words = 't6', name?: string): Promise<HTMLCanvasElement> {
   const [id = 't6', only] = words.split(' '), { world, puppet } = await one(id, ['pearls'], name);
-  if (only) return contactSheet([0.15, 0.4, 0.7, 1.1, 1.4, 1.6, 1.8, 2.1, 2.3, 2.55, 2.9].map((q) => ({ name: `${only} ${q}`, draw: () => alone(world, puppet, () => act(puppet, 'calm', only as Gesture, q)) })), 11);
+  if (only) return contactSheet(only.split(',').flatMap((g) => TIMES.map((q) => ({ name: `${g} ${q}`, draw: () => alone(world, puppet, () => act(puppet, 'calm', g as Gesture, q)) }))), TIMES.length);
   return contactSheet(names(GESTURES).map((g) => ({ name: g, draw: () => alone(world, puppet, () => act(puppet, 'calm', g)) })), 8);
 }
 export async function wearSheet(words = 't1', name?: string, cast?: string): Promise<HTMLCanvasElement> {

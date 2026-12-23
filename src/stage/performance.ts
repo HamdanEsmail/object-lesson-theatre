@@ -3,11 +3,11 @@ import type { Mood } from '@shared/words';
 import { AUDIENCE } from '../../shared/words';
 import { isLine } from '../../shared/script';
 import type { Subject } from './camera';
-import { clamp, hash, ramp, seedOf } from './math';
+import { clamp, hash, pulse, ramp, seedOf } from './math';
 import type { Film, PieceContext } from './pieces/api';
 import type { Puppet } from './puppet/body';
 import { speak } from './puppet/face';
-import { gesticulate } from './puppet/gestures';
+import { SLAM_HIT, gesticulate } from './puppet/gestures';
 import { type FaceState, blink, mixFace, moodFace } from './puppet/moods';
 import { both, hold, rest } from './puppet/pose';
 import { strike } from './puppet/posture';
@@ -142,6 +142,13 @@ export class Performance {
       pose.curl += 0.05 * loud;
     }
     this.look(p, pose.mask, target, to);
+    if (speaker?.line.gesture === 'slam' && !own && !this.ctx.film.gentle) {
+      // the floor shakes under everybody else
+      const shock = pulse(u, speaker.timed.a + SLAM_HIT, 0.38);
+      pose.y += 0.17 * shock;
+      pose.squash -= 0.05 * shock;
+      pose.mask.open += 0.25 * shock;
+    }
     pose.ry += to * (own ? 0.2 : 0.13);
     pose.mask.open *= blink(q, p.seed);
   }
