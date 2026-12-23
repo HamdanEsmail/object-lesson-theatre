@@ -125,7 +125,10 @@ export const balance: MakeRig = (ctx) => {
         });
         swarm.done();
         const tag = eye.inside(floorX, floorY - deep - 0.16, 0.75, label, cam);
-        label.set({ x: tag.x, y: tag.y, z: 0.75, k: Math.min(tag.k, (pan * 0.96) / label.w) * ramp(u, 0.8 + s * 0.2, 0.4, ease.back) * (Math.abs(tag.x - floorX) > 1.1 ? 0 : 1), lit: lit[side].at(u) });
+// the two names never cross the post: near the edge of the picture they get smaller instead
+        const wish = Math.min(tag.k, (pan * (upright ? 0.86 : 0.96)) / label.w), edge = Math.abs(tag.x) + label.w * tag.k * 0.57;
+        const k = Math.min(wish, Math.max(0.2, edge - 0.03) / (label.w * 1.14)), out = Math.min(Math.max(Math.abs(tag.x), label.w * k * 0.57 + 0.03), edge - label.w * k * 0.57);
+        label.set({ x: Math.sign(floorX) * out, y: tag.y, z: 0.75, k: k * ramp(u, 0.8 + s * 0.2, 0.4, ease.back) * (Math.abs(tag.x - floorX) > 1.1 ? 0 : 1), lit: lit[side].at(u) });
       });
       return cam;
     },

@@ -37,7 +37,7 @@ export const count: MakeRig = (ctx) => {
   const unit = [1, 2, 5].flatMap((d) => Array.from({ length: 15 }, (_, e) => d * 10 ** e)).sort((a, b) => a - b).find((x) => most / x <= SHOWN) ?? 1, papers = (v: number) => (v <= 0 ? 0 : clamp(Math.round(v / unit), 1, SHOWN));
 
   // ---------------------------------------------------------------- where everything stands
-  const n = ids.length, W = upright ? 4.7 : 9.4, H = upright ? 6.9 : 5.3, floor = 0.45, each = H / n, field = upright ? { x: -W / 2 + 0.15, w: W - 0.3, h: each - 1.25 } : { x: -W / 2 + 2.35, w: W - 2.5, h: each - 0.55 };
+  const n = ids.length, W = upright ? 4.7 : 9.4, H = upright ? 6.7 : 4.95, floor = upright ? 0.55 : 0.8, each = H / n, field = upright ? { x: -W / 2 + 0.15, w: W - 0.3, h: each - 1.25 } : { x: -W / 2 + 2.35, w: W - 2.5, h: each - 0.55 };
   const shown = papers(most);
   let columns = 1, size = 0;
   for (let c = 1; c <= shown; c++) {
@@ -68,7 +68,7 @@ export const count: MakeRig = (ctx) => {
     return times;
   };
   const pages: { a: number; b: number; label: Label }[] = [];
-  const eye = new Eye(ctx, { x: 0, y: floor + H / 2 - 0.05, w: W + (upright ? 0.6 : 1.5), h: H + 0.75 });
+  const eye = new Eye(ctx, { x: 0, y: floor + H / 2 - 0.05, w: W + (upright ? 0.6 : 1.5), h: H + (upright ? 0.75 : 1.15) });
   moves.forEach((m, i) => {
     const long = m.b - m.a, row = rows[rowOf(m.args[0])]!, r = rows.indexOf(row), goal = after[i]!;
     let look = { x: 0, y: shelf(r) + each / 2, w: W * 1.08, h: each * 1.25 };

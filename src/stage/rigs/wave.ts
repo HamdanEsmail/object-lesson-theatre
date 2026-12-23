@@ -153,6 +153,8 @@ export const wave: MakeRig = (ctx) => {
     group.add(halo, art.group, label.group);
     return { part, x, y, art, label, halo };
   });
+  /** Upright the names stand beside their things, so that they never cover them. */
+  const beside = (part: 'from' | 'to') => upright && !back && !(bent && part === 'from');
   const name = opts.through ? ctx.label(opts.through) : null;
   if (name) group.add(name.group);
   const lift = upright ? 0.12 : 0.2;
@@ -202,8 +204,8 @@ export const wave: MakeRig = (ctx) => {
         halo.visible = lit > 0.01;
         halo.material.opacity = 0.6 * lit * (0.93 + 0.07 * Math.sin(u * 4));
         art.set({ x, y: y - (art.h * k) / 2 + lift + hop + 0.04 * Math.sin(u * 1.3 + i * 2), z: 0.5, k, squash, rz: turn, glow: 0.16 * lit, tint: tone(arrived), tintK: part === 'to' && kind === 'light' && arrived !== 'white' ? 0.18 * lit : 0 }, u);
-        const tag = upright && !back && !bent && part === 'from' ? eye.inside(x + R * 0.55 + label.w * 0.5, y, 0.75, label, cam) : eye.inside(x, y - R * 0.5 - 0.12, 0.75, label, cam);
-        label.set({ x: tag.x, y: tag.y, z: 0.75, k: arrive * tag.k * clamp((1.1 - Math.hypot(tag.x - x, tag.y - y) + R * 0.5 + (upright && !back ? label.w * 0.5 + 0.6 : 0.3)) * 5), lit: lit * 0.7 });
+        const tag = beside(part) ? eye.inside(x + R * (part === 'to' ? 0.7 : 0.55) + label.w * 0.5, y, 0.75, label, cam) : eye.inside(x, y - R * 0.5 - 0.12, 0.75, label, cam);
+        label.set({ x: tag.x, y: tag.y, z: 0.75, k: arrive * tag.k * clamp((1.1 - Math.hypot(tag.x - x, tag.y - y) + R * 0.5 + (beside(part) ? label.w * 0.5 + 0.6 : 0.3)) * 5), lit: lit * 0.7 });
       });
       if (name) {
         const tag = eye.inside(box.x + (upright ? box.w / 2 - name.w / 2 - 0.05 : 0), upright ? box.y - box.h / 2 + 0.12 : box.y - box.h / 2 + 0.1, 0.7, name, cam);

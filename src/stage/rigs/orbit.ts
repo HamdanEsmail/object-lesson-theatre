@@ -248,16 +248,25 @@ export const orbit: MakeRig = (ctx) => {
       }
 
       names.forEach(({ part, label }, i) => {
-        const to = part === 'middle' ? O : part === 'planet' ? P : M, r = R[part] * (part === 'middle' ? 1.35 : 1), aside = upright && part !== 'middle' ? 1 : 0;
+        const to = part === 'middle' ? O : part === 'planet' ? P : M, r = R[part] * (part === 'middle' ? 1.35 : 1);
         let x = to[0], y = to[1] - r - 0.3;
         if (part === 'moon') {
-          // the name of the Moon stays on the side that is turned away from the planet
-          const dx = M[0] - P[0], dy = M[1] - P[1], long = Math.max(0.2, Math.hypot(dx, dy));
-          x += (dx / long) * (r + label.w * 0.5 + 0.12);
-          y = to[1] + (dy / long) * (r + 0.32);
-        } else if (aside) [x, y] = [to[0] - r - label.w * 0.5 + 0.1, to[1] - 0.45];
+          if (upright) {
+            // beside the Moon while it is in the middle, below it on the right and above it on the left, where the name of the planet hangs
+            const off = ramp(Math.abs(M[0] - P[0]), 0.5, 0.5, ease.soft), above = clamp((P[0] - M[0]) * 2);
+            x += (1 - off) * (r + label.w * 0.5 + 0.15);
+            y = to[1] + off * mix(-1, 1, above) * (r + 0.32);
+          } else y = mix(P[1] + R.planet + 0.72, y, ramp(Math.abs(M[0] - P[0]), R.planet + 0.15, 0.4, ease.soft)); // above the planet when it passes in front of it
+        } else if (upright && part === 'middle') [x, y] = [to[0] - 1.5, to[1] + 1.15];
+        else if (upright) {
+          // the name of the planet slips below it where the Sun is in the way
+          const free = ramp(Math.hypot(P[0] - r - label.w * 0.5 - O[0], P[1] - 0.45 - O[1]), R.middle * 1.35 + 0.5, 0.5, ease.soft);
+          [x, y] = [to[0] - free * (r + label.w * 0.5 - 0.1), mix(to[1] - r - 0.3, to[1] - 0.45, free)];
+        }
         const tag = eye.inside(x, y, to[2] + 0.4, label, cam), off = Math.hypot(tag.x - x, tag.y - y);
-        label.set({ x: tag.x, y: tag.y, z: to[2] + 0.4, k: tag.k * arrive(i) * clamp((1.2 - off) * 4) * (1 - clamp(open)), lit: lit[part].at(u) });
+        // a name goes away when its thing is out of the picture, and the Sun's when the planet passes in front of it
+        const seen = clamp((part === 'moon' ? 0.55 : 1.2) * 4 - off * 4) * (part === 'middle' ? clamp((Math.hypot(P[0] - x, P[1] - y) - R.planet - 0.25) * 4) : 1);
+        label.set({ x: tag.x, y: tag.y, z: to[2] + 0.4, k: tag.k * arrive(i) * seen * (1 - clamp(open)), lit: lit[part].at(u) });
       });
       return cam;
     },
