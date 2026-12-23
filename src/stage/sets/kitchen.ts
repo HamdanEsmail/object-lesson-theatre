@@ -15,7 +15,7 @@ import { neon } from './office';
 const HIGH = 1.95, DEEP = 0.75, FRONT = WALL_Z + DEEP;
 
 /**
- * A kitchen at night. Something simmers on the stove, pans swing above the window. In the soap opera it is warm and red; in
+ * A kitchen. Something simmers on the stove, pans swing above the window. In the soap opera it is warm and red; in
  * the detective case it is the scene of the crime, with tape, numbers, a chalk outline and the lamps of a police car outside.
  */
 export function kitchen({ table, dress, calm }: SetStuff, kind: FilmKind): StageSet {

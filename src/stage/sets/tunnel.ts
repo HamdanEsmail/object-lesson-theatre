@@ -34,7 +34,7 @@ export function tunnel({ table, gentle, calm }: SetStuff, kind: FilmKind): Stage
     return mesh;
   });
   group.add(floor(wood(table, { from: 0.4, to: 1, w: 1600, h: 800, dark: 0.12 }), 30, 13, 0));
-  const dive = calm ? null : plunge(tones);
+  const dive = calm || gentle ? null : plunge(tones);
   if (dive) group.add(dive.mesh);
   return {
     group, half: 7,

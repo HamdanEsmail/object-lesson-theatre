@@ -6,13 +6,11 @@ import { loadFonts } from '../fonts';
 import { type Freeze, CARD_IN, delayed, introductions } from '../introductions';
 import { project, stage } from '../reel';
 import { World } from '../world';
-import { findPlay } from './model-play';
+import { type PlayOptions, findPlay } from './model-play';
 import { contactSheet, loadTable } from './sheets';
 
-type Options = { words?: string | undefined; aspect?: string | undefined; w?: string | undefined; columns?: string | undefined; table?: string | undefined; cast?: string | undefined; calm?: string | undefined; only?: string | undefined; at?: string | undefined }
-
 /** Every introduction of a film, from the last picture before the stop to the first one after it: `cards bath`, `cards onion --only 3 --at 0.1,0.2`. */
-export async function cardsSheet(o: Options): Promise<HTMLCanvasElement> {
+export async function cardsSheet(o: PlayOptions): Promise<HTMLCanvasElement> {
   await loadFonts();
   const table = await loadTable(o.table), { kind, header, scenes } = await findPlay(o.words || 'bath', table, o);
   const aspect = Number(o.aspect ?? 1.78), w = Number(o.w ?? (aspect < 1 ? 240 : 420)), world = new World(canvas(8, 8), { keep: true, shadows: 1024 });
