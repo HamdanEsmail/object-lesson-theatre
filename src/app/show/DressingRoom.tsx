@@ -120,11 +120,12 @@ function Bubble({ view, stage, touched }: { view: ShowData['view']; stage: Theat
   }, [remark, stage]);
 
   const name = remark && view.photo.things.find((t) => t.id === remark.thing)?.name;
-  const [x, y] = at, under = y < 0.24;
+  // Above the head, but not where that leaves the picture, and not from the front row over the faces of the row behind.
+  const [x, y] = at, front = y > 0.46, under = front || y < 0.24;
   return (
     <div className="talk" aria-live="polite">
       {remark && (
-        <p key={remark.text} className={`bubble ${under ? 'under' : ''}`} style={{ left: `${x * 100}%`, top: `${(y + (under ? 0.1 : -0.09)) * 100}%`, '--lean': `${-12 - 76 * x}%` } as React.CSSProperties}>
+        <p key={remark.text} className={`bubble ${under ? 'under' : ''}`} style={{ left: `${x * 100}%`, top: `${(y + (front ? 0.17 : under ? 0.1 : -0.09)) * 100}%`, '--lean': `${-12 - 76 * x}%` } as React.CSSProperties}>
           <span className="unseen">The {name} says: </span>{remark.text}
         </p>
       )}
