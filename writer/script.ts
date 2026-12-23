@@ -79,5 +79,5 @@ Two ideas from the script department. Take one if it fits the mechanism as if ma
 - ${one}
 - ${two}
 
-Begin at once: the six notes, then the whole play from TITLE to the end.`;
+The curtain is waiting. Thinking makes the family wait and is only worth it for the story as a whole, never for single scenes or lines: settle who plays what, the big moment and the turn, then answer directly. Your answer begins with TITLE.`;
 }
