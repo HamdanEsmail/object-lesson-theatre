@@ -41,6 +41,18 @@ class Cut:
     why: dict[str, float] = field(default_factory=dict)  # the parts of the quality, for tuning
 
 
+def cores() -> int:
+    """How many cores are ours. In a sandbox the system shows all 96 of the machine, and 96 threads on 4 cores crawl."""
+    if os.environ.get("CORES", "").isdigit():
+        return max(1, int(os.environ["CORES"]))
+    n = len(os.sched_getaffinity(0))
+    try:
+        quota, period = open("/sys/fs/cgroup/cpu.max").read().split()
+        return max(1, min(n, round(int(quota) / int(period))))
+    except (OSError, ValueError):
+        return n
+
+
 def ramp(v: float, low: float, high: float) -> float:
     return float(np.clip((v - low) / (high - low), 0, 1))
 
@@ -140,9 +152,10 @@ def line_of(mask: np.ndarray) -> np.ndarray | None:
 class Cutter:
     def __init__(self, models: str, threads: int | None = None):
         ort.set_default_logger_severity(3)
-        self.cores = threads or len(os.sched_getaffinity(0))
+        self.cores = threads or cores()
         o = ort.SessionOptions()
         o.intra_op_num_threads = self.cores
+        o.add_session_config_entry("session.force_spinning_stop", "1")  # three models share the cores, one after another
         cv2.setNumThreads(self.cores)
 
         def load(name: str) -> ort.InferenceSession:
@@ -398,8 +411,8 @@ def gaps(photo: np.ndarray, masks: list[np.ndarray]) -> np.ndarray:
         if ground.sum() > 50:
             tone = np.median(col[ground], 0)
             step = col - tone
-            # A shadow is the table, only darker: less light, but not black, and nearly the same colour.
-            dark = (step[:, :, 0] < -14) & (col[:, :, 0] > 0.4 * tone[0])
+            # A shadow is the table, only darker: less light, black only right under the thing, nearly the same colour.
+            dark = (step[:, :, 0] < -14) & ((col[:, :, 0] > 0.4 * tone[0]) | (away < far * 0.45))
             dark &= (np.hypot(step[:, :, 1], step[:, :, 2]) < 26) & (away < far) & (other == 0)
             dark = cv2.morphologyEx(dark.astype(np.uint8), cv2.MORPH_OPEN, disc(2))
             ring = (away < far) & (away > 0)

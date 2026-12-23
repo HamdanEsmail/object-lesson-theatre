@@ -1,6 +1,7 @@
 // Builds the snapshot of the cutter at Daytona, tries it in a sandbox and writes the times to workshop.json.
 // Runs in the workflow "Build the workshop": the key works only there. SDK_DIR is a folder with @daytona/sdk installed.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { daytona } from '../convex/partners/daytona.ts';
@@ -8,7 +9,10 @@ import { daytona } from '../convex/partners/daytona.ts';
 const LABEL = 'object-lesson-try';
 const PREFIX = 'object-lesson-workshop-';
 const key = (process.env.DAYTONA_API_KEY ?? '').trim();
-const name = PREFIX + execFileSync('git', ['rev-parse', 'HEAD:workshop'], { encoding: 'utf8' }).slice(0, 8);
+// Named after what is in the image, so that a changed test or README does not ask for a new one.
+const PARTS = ['Dockerfile', 'app.py', 'cutter.py', 'fetch_models.py', 'models.json', 'requirements.txt'];
+const tree = execFileSync('git', ['ls-tree', 'HEAD', ...PARTS.map((f) => `workshop/${f}`)], { encoding: 'utf8' });
+const name = PREFIX + createHash('sha256').update(tree).digest('hex').slice(0, 8);
 const notes = { when: new Date().toISOString(), snapshot: name, seconds: {} };
 const api = daytona(key);
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));

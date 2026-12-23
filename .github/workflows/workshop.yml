@@ -8,6 +8,7 @@ on:
       - workshop/**
       - '!workshop/README.md'
       - '!workshop/tests/**'
+      - '!workshop/sheets.py'
       - tools/snapshot.mjs
       - .github/workflows/workshop.yml
 

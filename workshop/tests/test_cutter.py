@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 from conftest import fill
 
-from cutter import crosses, line_of, snip
+from cutter import cores, crosses, line_of, snip
 
 
 def iou(a, b):
@@ -86,3 +86,10 @@ def test_snip_keeps_one_piece_and_the_border():
 def test_crosses():
     assert crosses(np.array([[0, 0], [10, 10], [10, 0], [0, 10]], float))
     assert not crosses(np.array([[0, 0], [10, 0], [10, 10], [0, 10]], float))
+
+
+def test_cores_can_be_told(monkeypatch):
+    monkeypatch.setenv("CORES", "4")
+    assert cores() == 4
+    monkeypatch.delenv("CORES")
+    assert cores() >= 1
