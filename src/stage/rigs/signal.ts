@@ -16,7 +16,7 @@ interface Run { a: number; b: number; stops: number[]; /** Ends in the gap behin
 export const signal: MakeRig = (ctx) => {
   const { opts, moves } = ctx, upright = ctx.aspect < 1, group = new THREE.Group(), cues: Cue[] = [];
   const ids = [1, 2, 3, 4, 5].map((i) => opts[`s${i}`]).filter((id): id is string => !!id), n = Math.max(2, ids.length);
-  const W = upright ? 3.0 : n < 3 ? 6.2 : 9.8, H = upright ? 6.4 : 5, low = upright ? 1.05 : 2.6, R = upright ? (n > 4 ? 0.66 : n > 3 ? 0.78 : 0.98) : n < 3 ? 1.4 : n < 4 ? 1.3 : n < 5 ? 1.12 : 0.92;
+  const W = upright ? 3.0 : n < 3 ? 6.2 : n < 4 ? 8.4 : 9.8, H = upright ? 6.4 : 5, low = upright ? 1.05 : 2.6, R = upright ? (n > 4 ? 0.66 : n > 3 ? 0.78 : 0.98) : n < 3 ? 1.4 : n < 4 ? 1.3 : n < 5 ? 1.12 : 0.92;
   const spots: Spot[] = ids.map((_, i) => {
     const k = i / (n - 1);
     return upright ? [(i % 2 ? 0.5 : -0.5) * W * 0.86, low + (1 - k) * (H - 0.9)] : [(k - 0.5) * (W - 2 * R * 0.6), low + 0.35 + (i % 2 ? 0.42 : -0.3)];
@@ -47,6 +47,8 @@ export const signal: MakeRig = (ctx) => {
   };
   const end = { x: 0, y: 0, turn: 0 };
 
+  // Many stations side by side are small. Their names are not: every second one stands above its station and has twice the room.
+  const crowd = !upright && n > 3, large = upright ? (n > 4 ? 1.15 : 1.3) : n < 4 ? 1.25 : n < 5 ? 1.35 : 1.6, high = crowd ? 3.05 : 2.55, above = (i: number) => crowd && i % 2 === 1;
   const stations = ids.map((id, i) => {
     const [x, y] = spots[i]!, holder = place(new THREE.Group(), x, y, 0.2);
     const plate = sheet('<circle cx="100" cy="100" r="95" fill="#fff4de"/><circle cx="100" cy="100" r="84" fill="#2a1f4a"/><circle cx="98" cy="97" r="78" fill="#45366f"/>', 200, 200, R * 2);
@@ -54,10 +56,8 @@ export const signal: MakeRig = (ctx) => {
     const halo = place(glow(tone, R * 4.4), x, y, 0.12), art = ctx.paper(id), label = ctx.label(id);
     holder.add(plate, bright, art.group);
     group.add(halo, holder, label.group);
-    return { x, y, holder, bright, halo, art, label, lit: new Track(0), dark: new Track(0), size: new Track(1), shakes: [] as [number, number][], bumps: [] as number[] };
+    return { x, y, holder, bright, halo, art, label, room: { w: label.w * large, h: label.h * large }, lit: new Track(0), dark: new Track(0), size: new Track(1), shakes: [] as [number, number][], bumps: [] as number[] };
   });
-  // Many stations side by side are small. Their names are not: every second one stands above its station and has twice the room.
-  const large = upright || n < 4 ? 1 : n < 5 ? 1.35 : 1.6, high = large > 1 ? 3.05 : 2.55, above = (i: number) => large > 1 && i % 2 === 1;
   const index = (word?: string) => clamp(Number(word?.slice(1) ?? 1) - 1, 0, n - 1);
 
   const runs: Run[] = [];
@@ -199,14 +199,14 @@ export const signal: MakeRig = (ctx) => {
         s.bright.material.surface.glow.value = 0.35 * lit;
         s.halo.visible = lit > 0.02;
         s.halo.material.opacity = 0.6 * lit * (0.9 + 0.1 * Math.sin(u * 5 + i));
-        const a = s.art, fit = (R * 1.42) / Math.max(a.w, a.h);
+        const a = s.art, fit = (R * 1.56) / Math.max(a.w, a.h);
         a.set({ x: 0, y: (-a.h * fit) / 2, z: 0.1, k: fit * size ** 0.4, tint: dark > 0.02 ? '#1c1c44' : warm ? '#ff5a26' : '#ffffff', tintK: dark > 0.02 ? 0.72 * dark : warm ? 0.3 * lit : 0, glow: 0.22 * lit, squash: 0.35 * (1 - size) + 0.12 * bump, bend: 0.12 * shake }, u);
         // upright the last station stands on the table, so its name is beside it
-        const last = upright && i === n - 1, side = Math.sign(s.x), under = last ? s.y - R * 0.62 : s.y + (above(i) ? 1 : -1) * (R * (0.35 + 0.65 * size) + 0.26 * large), x = last ? s.x - side * (R + s.label.w * 0.5) : s.x + side * 0.34;
+        const last = upright && i === n - 1, side = Math.sign(s.x), under = last ? s.y - R * 0.62 : s.y + (above(i) ? 1 : -1) * (R * (0.35 + 0.65 * size) + 0.26 * large), x = last ? s.x - side * (R + s.label.w * 0.5 * large) : s.x + side * 0.34;
         // (a speaker takes a part of the picture, so the outer names come a little closer)
-        const tag = upright ? eye.inside(x, under, 0.5, s.label, cam) : { x: s.x * (large > 1 && !above(i) ? 0.86 : 1), y: under };
+        const tag = upright ? eye.inside(x, under, 0.5, s.room, cam) : { x: s.x * (crowd && !above(i) ? 0.86 : 1), y: under };
         // a name leaves the picture together with its station
-        const seen = clamp((0.3 - Math.abs(tag.y - under)) * 12) * clamp((upright ? 1.6 - Math.abs(tag.x - x) : 1) * 8);
+        const seen = clamp((0.3 - Math.abs(tag.y - under)) * 12) * clamp((upright ? 1.3 + s.room.w * 0.4 - Math.abs(tag.x - x) : 1) * 8);
         s.label.set({ x: tag.x, y: tag.y, z: 0.5, k: arrive * seen * large, lit: lit * 0.7 });
       });
       if (line) {

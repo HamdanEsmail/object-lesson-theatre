@@ -81,7 +81,7 @@ export const inside: Piece = {
           });
           pose.hidden = k <= 0.001;
           if (pose.hidden) return;
-          const [w0, h0] = speakerRoom(world.aspect, small), size = Math.min((high * h0) / build.height, (wide * w0) / build.width);
+          const [w0, h0] = speakerRoom(world.aspect, small), tall = build.height + (world.aspect < 1 ? puppet.hat * 0.85 : 0), size = Math.min((high * h0) / tall, (wide * w0) / build.width);
           const w = build.width * size, x = -left * (wide / 2 - w * 0.56), y = -high * (0.5 + (world.aspect < 1 ? 0 : 0.02)) - build.height * size * (1.1 - k);
           at.set(...cam.p).addScaledVector(ahead, far).addScaledVector(side, x).addScaledVector(up, y);
           pose.x = at.x;
@@ -101,7 +101,7 @@ export const inside: Piece = {
 };
 
 /** How much of the picture a speaker may fill, width and height. */
-const speakerRoom = (aspect: number, small: boolean): [number, number] => (aspect < 1 ? (small ? [0.5, 0.27] : [0.6, 0.34]) : small ? [0.3, 0.5] : [0.42, 0.56]);
+const speakerRoom = (aspect: number, small: boolean): [number, number] => (aspect < 1 ? (small ? [0.5, 0.28] : [0.6, 0.36]) : small ? [0.3, 0.5] : [0.42, 0.56]);
 
 interface Stand { side: 1 | -1; /** Something of the model would be hidden even on the better side. */ tight: boolean }
 
@@ -130,8 +130,9 @@ function* placesOf(lines: readonly { who: string; a: number; b: number }[], rig:
         }
         for (const paper of papers) {
           if (!shown(paper.group)) continue;
-          const [x, y] = look(paper, 0, 0.5);
-          if (x > 0 && x < wide * 0.9 && y > 1.02 - high && y < 1) hidden[side] += 1;
+          // upright the speaker stands under the model, so the lower edge of a picture is what gets lost first
+          const [x, y] = look(paper, 0, aspect < 1 ? 0.1 : 0.5);
+          if (x > 0 && x < wide * 0.9 && y > 1.02 - high && y < 1) hidden[side] += aspect < 1 ? 2 : 1;
         }
       }
     }
@@ -150,7 +151,7 @@ function aside(cam: Cam, lean: number, aspect: number, small: boolean): Cam {
   if (!lean) return cam;
   const much = Math.abs(lean), far = Math.hypot(cam.l[0] - cam.p[0], cam.l[1] - cam.p[1], cam.l[2] - cam.p[2]);
   const high = 2 * Math.tan((cam.f / 720) * TAU) * far, back = 1 + (aspect < 1 ? 0.28 : small ? 0.36 : 0.2) * much;
-  const x = aspect < 1 ? 0 : -lean * high * aspect * (small ? 0.165 : 0.15), y = aspect < 1 ? -high * 0.16 * much : 0;
+  const x = aspect < 1 ? 0 : -lean * high * aspect * (small ? 0.165 : 0.15), y = aspect < 1 ? -high * (small ? 0.2 : 0.17) * much : 0;
   const move = (i: 0 | 1 | 2, by: number) => cam.l[i] + (cam.p[i] - cam.l[i]) * back + by;
   return { ...cam, p: [move(0, x), move(1, y), move(2, 0)], l: [cam.l[0] + x, cam.l[1] + y, cam.l[2]] };
 }
