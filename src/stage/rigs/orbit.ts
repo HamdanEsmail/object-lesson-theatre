@@ -4,10 +4,12 @@ import { TAU, clamp, ease, hash, mix, pulse, ramp } from '../math';
 import { backdrop } from './backdrop';
 import { Ball, ballOf } from './ball';
 import { Cord, Path, roundish } from './cord';
-import { glow, place, sheet } from './cut';
+import { Strip, glow, place, sheet } from './cut';
 import { Eye } from './eye';
 import { Track, heavy } from './track';
 
+/** How much is missing after a lap that is `nearly` done. In truth it is a quarter of a day; nobody would see that. */
+const MISSING = 0.3;
 const TURN: Record<string, number> = { quarter: TAU / 4, half: TAU / 2, full: TAU };
 type Vec = [x: number, y: number, z: number];
 
@@ -18,8 +20,11 @@ interface Body { r: number; ball: Ball | null; art: PaperSprite | null }
 export const orbit: MakeRig = (ctx) => {
   const { opts, moves } = ctx, upright = ctx.aspect < 1, group = new THREE.Group(), cues: Cue[] = [], verbs = moves.map((m) => m.verb);
   // `out` leads from the middle to the planet at the beginning, `side` is where the path comes towards us
-  const O: Vec = upright ? [0, 4.3, 0] : [-0.9, 3.15, 0], A = upright ? 2.45 : 4.1, near = upright ? 1.3 : 1.55, out = upright ? [0, -1] as const : [1, 0] as const, side = upright ? [0.5, 0] as const : [0, -0.3] as const;
-  const R = { middle: upright ? 0.86 : 1.12, planet: upright ? 0.74 : 0.92, moon: upright ? 0.27 : 0.34 }, D = upright ? 1.22 : 1.72;
+  // Who travels round the Sun is seen from further above and from further away, so that one sees all of the way.
+  const trip = moves.some((m) => m.verb === 'circle' && m.args[0] === 'planet'), short = trip && moves.some((m) => m.args[1] === 'nearly'), below = upright && !trip;
+  const O: Vec = trip ? [0, upright ? 4.1 : 3.2, 0] : upright ? [0, 4.3, 0] : [-0.9, 3.15, 0], A = trip ? (upright ? 2.05 : 4) : upright ? 2.45 : 4.1, near = trip ? 0.1 : upright ? 1.3 : 1.55;
+  const out = below ? [0, -1] as const : [1, 0] as const, side = trip ? [0, upright ? -1.05 : -0.46] as const : upright ? [0.5, 0] as const : [0, -0.3] as const;
+  const R = trip ? { middle: upright ? 0.72 : 0.84, planet: upright ? 0.46 : 0.56, moon: upright ? 0.19 : 0.22 } : { middle: upright ? 0.86 : 1.12, planet: upright ? 0.74 : 0.92, moon: upright ? 0.27 : 0.34 }, D = trip ? (upright ? 0.8 : 1) : upright ? 1.22 : 1.72;
   group.add(backdrop(ctx.kind, 0, upright ? 3.95 : 3.1, upright ? 6.6 : 13, upright ? 8.8 : 7.3, -2.4, { middle: '#3d4f9e', edge: '#130f38', ray: 'rgba(255,255,255,.035)', dot: 'rgba(255,250,220,.75)' }));
 
   const make = (part: 'middle' | 'planet' | 'moon'): Body | null => {
@@ -37,7 +42,8 @@ export const orbit: MakeRig = (ctx) => {
   });
 
   // ---------------------------------------------------------------- what the moves do
-  const START = upright ? 0.25 : -0.3, MOON = upright ? 1.3 : 2.75, a = new Track(START), b = new Track(MOON), spin = new Track(0.1), tilt = new Track(0), light = new Track(0), lined = new Track(0), drawn = new Track(0), look = new Track(0), lit = { middle: new Track(0), planet: new Track(0), moon: new Track(0) };
+  /** A lap that is not quite finished begins at the top, where nothing hides the start. */
+  const START = short ? -TAU / 4 + 0.2 : below ? 0.25 : -0.3, MOON = below ? 1.3 : 2.75, a = new Track(START), b = new Track(MOON), spin = new Track(0.1), tilt = new Track(0), light = new Track(0), lined = new Track(0), drawn = new Track(0), look = new Track(0), lit = { middle: new Track(0), planet: new Track(0), moon: new Track(0) };
   let seen: 'middle' | 'moon' = 'moon', eclipse: 'sun' | 'moon' = 'sun';
   // a line in which the Moon is looked at afterwards is an eclipse of the Moon: then the planet stands between
   if (moves.find((m) => m.verb === 'look')?.args[0] === 'moon') eclipse = 'moon';
@@ -51,9 +57,9 @@ export const orbit: MakeRig = (ctx) => {
     return to;
   };
   /** On a phone the little path is seen from further above, so that the Moon does not hide the planet. */
-  const wideOpen = upright ? 2 : 1;
+  const wideOpen = below ? 2 : 1;
   const P: Vec = [0, 0, 0], M: Vec = [0, 0, 0], L: Vec = [0, 0, 0], W: Vec = upright ? [0.55, 5.35, 2.2] : [-3.05, 3.55, 2.2], glass = upright ? 1.75 : 1.95;
-  const eye = new Eye(ctx, { x: 0, y: upright ? 3.95 : 3.05, w: upright ? 5.5 : 11.4, h: upright ? 7.3 : 5.9 });
+  const eye = new Eye(ctx, { x: 0, y: upright ? 3.95 : trip ? 3.15 : 3.05, w: upright ? 5.5 : 11.4, h: upright ? 7.3 : trip ? 6.2 : 5.9 });
   /** Next time the angle is a whole turn plus `rest`. */
   const ahead = (now: number, rest: number) => rest + TAU * Math.ceil((now - rest + 0.35) / TAU);
   moves.forEach((m, i) => {
@@ -61,16 +67,25 @@ export const orbit: MakeRig = (ctx) => {
     let view = { x: 0, y: upright ? 3.95 : 3.05, w: upright ? 5 : 9.6, h: upright ? 6.4 : 4.8 };
     const noise = (n: Cue['noise'], t = m.a, gain = 1) => n && cues.push({ t, noise: n, gain });
     const shine = (p: 'middle' | 'planet' | 'moon') => lit[p].to(m.a, m.a + 0.25, 1).to(m.b + 0.3, m.b + 1, 0);
-    const close = () => (at(a.end, O, A, near, P), { x: P[0], y: upright ? Math.max(P[1], 3) : P[1], w: 4.4, h: 3.8 });
+    const close = () => (at(a.end, O, A, near, P), { x: P[0], y: upright ? Math.max(P[1], 3) : P[1], w: trip ? 3.2 : 4.4, h: trip ? 2.8 : 3.8 });
     if (m.verb === 'shine') light.to(m.a, end, 1), shine('middle'), noise('lamp'), noise('sparkle', m.a + 0.2, 0.7);
     if (m.verb === 'spin') spin.to(m.a, m.b + 0.35, spin.end + 1, ease.both), shine('planet'), noise('whoosh', m.a, 0.7), (view = close());
     if (m.verb === 'tilt') tilt.to(m.a, end, tilt.end > 0.1 ? 0 : 0.41, heavy), shine('planet'), noise('boing', m.a, 0.6), (view = close());
     if (m.verb === 'circle') {
-      const much = TURN[m.args[1] ?? 'full'] ?? TAU;
+      const much = short && m.args[1] === 'nearly' ? TAU - MISSING : TURN[m.args[1] ?? 'full'] ?? TAU;
       if (who === 'moon') b.to(m.a, m.b + 0.4, b.end + much, ease.both), shine('moon'), (view = { ...close(), w: 5.2, h: 4.4 });
       else a.to(m.a, m.b + 0.4, a.end + much, ease.both), shine('planet'), (spin.to(m.a, m.b + 0.4, spin.end + much / TAU * 2, ease.both));
       lined.to(m.a, m.a + 0.3, 0);
       noise('whoosh', m.a, 0.7);
+    }
+    if (m.verb === 'catchup') {
+      // the piece that was missing in all the laps since the planet stood at the start
+      const rest = TAU - ((((a.end - START) % TAU) + TAU) % TAU || TAU);
+      a.to(m.a, end, a.end + rest, heavy);
+      shine('planet');
+      noise('slide-up'), noise('ding', end);
+      at(START, O, A, near, P);
+      view = { x: 0, y: P[1] - (upright ? 1.4 : 1.2), w: upright ? 5 : 8.6, h: 4.6 };
     }
     if (m.verb === 'line') {
       a.to(m.a, end, ahead(a.end, 0), heavy);
@@ -104,6 +119,7 @@ export const orbit: MakeRig = (ctx) => {
     at((i / 64) * TAU, O, A, near, P);
     way.setMatrixAt(i, matrix.makeTranslation(P[0], P[1], P[2] - 0.12));
   }
+  if (trip) way.position.z = -0.25;
   group.add(way);
   if (little) {
     const zero: Vec = [0, 0, 0];
@@ -113,6 +129,24 @@ export const orbit: MakeRig = (ctx) => {
     }
     group.add(little);
   }
+  // the way the planet has come since it set out, the post at the start, and in red what is missing up to it
+  const trail = trip ? new Strip(72, roundish('#c47a10', '#ffc93c', '#fff0a8'), { rim: 0.03 }) : null, missing = short ? new Strip(24, roundish('#8e1210', '#f0382c', '#ff9a80'), { rim: 0.045 }) : null;
+  const post = missing ? sheet('<path d="M30 146V10" stroke="#fff6e8" stroke-width="10" stroke-linecap="round"/><path d="M34 12H118L98 38L118 64H34Z" fill="#ef4136"/><path d="M34 12H62V38H34ZM62 38H90V64H62ZM90 12H118L108 25L98 38H90Z" fill="#fff6e8"/>', 130, 150, 0.8, { rim: 4 }) : null;
+  for (const strip of [trail, missing]) if (strip) group.add(strip.group);
+  if (post) group.add(post);
+  /** A band along the path from one angle to another. */
+  const band = (strip: Strip, from: number, to: number, wide: number) => {
+    strip.group.visible = to - from > 0.02;
+    if (!strip.group.visible) return;
+    strip.lay((k, o) => {
+      const q = mix(from, to, k), h = wide / 2;
+      at(q - 0.01, O, A, near, L);
+      const [x0, y0] = L;
+      at(q + 0.01, O, A, near, L);
+      const dx = L[0] - x0, dy = L[1] - y0, d = Math.hypot(dx, dy) || 1, x = (x0 + L[0]) / 2, y = (y0 + L[1]) / 2;
+      [o[0], o[1], o[2], o[3]] = [x - (dy / d) * h, y + (dx / d) * h, x + (dy / d) * h, y - (dx / d) * h];
+    });
+  };
   const axis = sheet('<rect x="8" y="2" width="12" height="296" rx="6" fill="#e0453b"/><circle cx="14" cy="14" r="12" fill="#ffd257"/>', 28, 300, 0.26, { rim: 3, pixels: 400 }), showAxis = verbs.includes('tilt') || verbs.includes('spin');
   axis.scale.setScalar((R.planet * 2.9) / (0.26 * (300 / 28)));
   if (showAxis) group.add(axis);
@@ -156,7 +190,7 @@ export const orbit: MakeRig = (ctx) => {
     const c = Math.cos(angle) * back, s = Math.sin(angle) * back;
     L[0] = out[0] * c + side[0] * s;
     L[1] = out[1] * c + side[1] * s;
-    L[2] = s * 0.92;
+    L[2] = s * (trip ? 0.12 : 0.92); // the map shows the day on the side of the Sun
     return L;
   };
 
@@ -185,6 +219,18 @@ export const orbit: MakeRig = (ctx) => {
         little!.visible = arrive(2) > 0.5;
       }
       way.visible = arrive(1) > 0.4;
+      // where the planet passed the start for the last time, and how far it is to the next time
+      const passed = START + TAU * Math.max(0, Math.ceil((angle - START - 0.03) / TAU) - 1), left = passed + TAU - angle;
+      if (trail) {
+        band(trail, passed, angle, 0.13);
+        trail.group.position.z = -0.24;
+      }
+      if (missing && post) {
+        band(missing, angle, left < TAU / 3 && left > 0.04 ? angle + left : angle, 0.24);
+        missing.group.position.z = -0.22;
+        at(START, O, A, near, L);
+        place(post, L[0] + 0.26, L[1] + 0.52, -0.2, 0.03 * Math.sin(u * 2)).scale.setScalar(Math.max(0.01, ramp(u, 0.7, 0.5, ease.back)));
+      }
       if (showAxis) {
         const k = ramp(u, 0.9, 0.5, ease.back);
         place(axis, P[0], P[1], P[2] - 0.05, -lean);
@@ -209,7 +255,7 @@ export const orbit: MakeRig = (ctx) => {
         t.group.visible = wide > 0.02 && finish > begin && (i === 0 || !!moon);
         if (!t.group.visible) return;
         t.strip.lay((k, o) => {
-          const d = mix(begin, finish, k), y = 0.09 * Math.sin((k - 0.5) * (finish - begin) * 11) * Math.cos(u * 6) * Math.min(1, 6 * Math.min(k, 1 - k)), h = 0.045 * wide;
+          const d = mix(begin, finish, k), y = 0.09 * Math.sin((k - 0.5) * (finish - begin) * 11) * Math.cos(u * 6) * Math.min(1, 6 * Math.min(k, 1 - k)), h = 0.085 * wide;
           const px = from[0] + ux * d - uy * y, py = from[1] + uy * d + ux * y;
           [o[0], o[1], o[2], o[3]] = [px - uy * h, py + ux * h, px + uy * h, py - ux * h];
         });
@@ -251,22 +297,31 @@ export const orbit: MakeRig = (ctx) => {
         const to = part === 'middle' ? O : part === 'planet' ? P : M, r = R[part] * (part === 'middle' ? 1.35 : 1);
         let x = to[0], y = to[1] - r - 0.3;
         if (part === 'moon') {
-          if (upright) {
+          if (below) {
             // beside the Moon while it is in the middle, below it on the right and above it on the left, where the name of the planet hangs
             const off = ramp(Math.abs(M[0] - P[0]), 0.5, 0.5, ease.soft), above = clamp((P[0] - M[0]) * 2);
             x += (1 - off) * (r + label.w * 0.5 + 0.15);
             y = to[1] + off * mix(-1, 1, above) * (r + 0.32);
           } else y = mix(P[1] + R.planet + 0.72, y, ramp(Math.abs(M[0] - P[0]), R.planet + 0.15, 0.4, ease.soft)); // above the planet when it passes in front of it
-        } else if (upright && part === 'middle') [x, y] = [to[0] - 1.5, to[1] + 1.15];
-        else if (upright) {
+        } else if (below && part === 'middle') [x, y] = [to[0] - 1.5, to[1] + 1.15];
+        else if (below) {
           // the name of the planet slips below it where the Sun is in the way
           const free = ramp(Math.hypot(P[0] - r - label.w * 0.5 - O[0], P[1] - 0.45 - O[1]), R.middle * 1.35 + 0.5, 0.5, ease.soft);
           [x, y] = [to[0] - free * (r + label.w * 0.5 - 0.1), mix(to[1] - r - 0.3, to[1] - 0.45, free)];
         }
+        if (trip && part === 'planet') {
+          // at the top it hangs beside the planet: below is the Sun, to the right the flag
+          const top = ramp(P[1] - O[1], 0.5, 0.8, ease.soft) * ramp(P[0], upright ? -1.2 : -3, 0.5, ease.soft);
+          [x, y] = [to[0] - top * (r + label.w * 0.62 + 0.05), mix(to[1] - r - 0.3, to[1] + (moon ? 0.5 : 0.12), top)];
+        }
+        if (trip && part === 'moon') {
+          const aside = clamp((M[0] - P[0]) * 3, -1, 1);
+          [x, y] = [to[0] + aside * (r + label.w * 0.75), to[1] + (1 - Math.abs(aside)) * (R.planet + 0.55)];
+        }
         const tag = eye.inside(x, y, to[2] + 0.4, label, cam), off = Math.hypot(tag.x - x, tag.y - y);
         // a name goes away when its thing is out of the picture, and the Sun's when the planet passes in front of it
         const seen = clamp((part === 'moon' ? 0.55 : 1.2) * 4 - off * 4) * (part === 'middle' ? clamp((Math.hypot(P[0] - x, P[1] - y) - R.planet - 0.25) * 4) : 1);
-        label.set({ x: tag.x, y: tag.y, z: to[2] + 0.4, k: tag.k * arrive(i) * seen * (1 - clamp(open)), lit: lit[part].at(u) });
+        label.set({ x: tag.x, y: tag.y, z: to[2] + 0.4, k: tag.k * arrive(i) * (seen < 0.35 ? 0 : seen) * (1 - clamp(open)), lit: lit[part].at(u) });
       });
       return cam;
     },

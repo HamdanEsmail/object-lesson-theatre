@@ -1,3 +1,4 @@
+import { auditSheet } from './audit';
 import { costSheet } from './cost';
 import { actSheet, effectSheet, sceneSheet, tableSheet } from './scenes';
 import { rehearsal, steady } from './rehearsal';
@@ -23,6 +24,7 @@ const sheets: Record<string, (o: Options) => HTMLCanvasElement | Promise<HTMLCan
   moods: (o) => moodSheet(o.words || undefined),
   gestures: (o) => gestureSheet(o.words || undefined),
   rig: (o) => rigSheet(o),
+  audit: (o) => auditSheet(o),
   arts: (o) => artSheet(o.words || undefined, Number(o.w ?? 150)),
   sprites: (o) => spriteSheet(o.words || undefined),
   wears: (o) => wearSheet(o.words || undefined),

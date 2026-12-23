@@ -276,6 +276,15 @@ narrator: Day, night, day.
 * circle planet half
 * circle moon quarter
 * look moon` },
+  leap: { kind: 'soap', papers: 'PAPER: sun = Sun | art=sun\nPAPER: earth = Earth | art=earth', scene: `SCENE: inside | rig=orbit | middle=sun | planet=earth
+narrator: One lap around the Sun is a year. But after 365 days she is not quite there.
+* circle planet nearly
+narrator: Every year a bit more is missing.
+* circle planet nearly
+* circle planet nearly
+* circle planet nearly
+narrator: One more day, and she is back at the start.
+*! catchup` },
   eclipse: { kind: 'soap', papers: 'PAPER: sun = Sun | art=sun\nPAPER: earth = Earth | art=earth\nPAPER: moon = Moon | art=moon', scene: `SCENE: inside | rig=orbit | middle=sun | planet=earth | moon=moon
 narrator: The Moon pulls.
 * pull

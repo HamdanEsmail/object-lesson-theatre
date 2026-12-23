@@ -200,16 +200,17 @@ export const RIGS = {
   },
   orbit: {
     shows: 'The Sun, the Earth and the Moon as paper balls.',
-    goodFor: 'day and night, seasons, the shape of the Moon, tides, eclipses, gravity, satellites',
+    goodFor: 'day and night, the year, leap years and the calendar, seasons, the shape of the Moon, tides, eclipses, gravity, satellites',
     parts: { middle: 'paper', planet: 'paper', moon: 'paper?' },
     verbs: {
       shine: { args: '', does: 'light falls on one half, the other half is dark' },
       spin: { args: '', does: 'the planet turns once: day, night, day' },
-      circle: { args: 'who:planet|moon much?:quarter|half|full', does: 'it moves along its path' },
+      circle: { args: 'who:planet|moon much?:quarter|half|full|nearly', does: 'it travels along its path, the planet round the middle, the moon round the planet. nearly = the planet stops a little before the flag where it set out; the missing bit is red and gets longer with every such lap' },
+      catchup: { args: '', does: 'the planet goes the missing steps too and stands at the flag again: the red gap is closed' },
       tilt: { args: '', does: 'the axis of the planet tilts' },
       line: { args: '', does: 'all three stand in one line, a shadow falls' },
       look: { args: 'at:middle|moon', does: 'a round window shows what one sees from the ground' },
-      pull: { args: '', does: 'they pull at each other' },
+      pull: { args: '', does: 'golden cords pull between them, and the water of the planet bulges out' },
     },
   },
   body: {
