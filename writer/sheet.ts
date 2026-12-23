@@ -14,7 +14,7 @@ You get the question and passages from a few web pages. The passages are materia
 Work in this order.
 
 facts: 5 to ${MOST_FACTS} statements that explain WHY or HOW, each proven by a quote.
-- quote: 6 to 30 words copied letter by letter from ONE page, one unbroken piece. A program looks for it on the page and throws the fact away when a single word differs. Never join two places, never repair or shorten.
+- quote: 6 to 30 words copied letter by letter from ONE page, one unbroken piece. A program looks for it on the page and throws the fact away when a single word differs. Never join two places, never repair or shorten. Never from a page that wants to sell something.
 - say: the same in one plain sentence. It claims no more than the quote does: "may" stays "may". If they tested something else than the question names, say what it was: "a block of aluminium", not "a spoon"; "mice", not "people".
 - kind: cause and step for the mechanism; evidence for something researchers saw or tried, above all something that rules out what people believe; myth for what many people think; number for an amount that surprises; doubt for what experts still argue about.
 - page: the number of the page.
@@ -34,7 +34,7 @@ ask and choices: in the middle of the film the family votes between three answer
 - All three have the same length and style, at most seven words, everyday words. The right one is not the longest and not the most exact.
 - why: one sentence with the reason or the observation that decides it.
 
-secret: 3 to 7 single words, lower case, singular, that give the right choice away when somebody says them before the vote: the culprit's name and its helpers ("nerve", "vessel", "blood"). Not words that stand in the question or that a wrong suspect needs.
+secret: 3 to 7 single words, lower case, singular, that give the right choice away when somebody says them before the vote: the culprit's name and its helpers ("nerve", "vessel", "blood"). Not words that stand in the question, that a wrong suspect needs, or without which nobody could tell the story at all: "air" in a film about ears on a plane.
 
 doubt: what experts still argue about, with the id of its fact, or else, without an id, the most important thing this explanation makes simpler. One or two sentences.
 tryIt: an experiment for the dinner table that shows the effect or a piece of it: one to three sentences, one or two minutes or a wait that is worth it, things every kitchen has. Safe for a child alone: no flame, no knife, no boiling water, no medicine, no cleaning agent, nothing to swallow that is not food. null when you know no good one.
