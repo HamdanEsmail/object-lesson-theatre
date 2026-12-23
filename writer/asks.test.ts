@@ -89,6 +89,13 @@ describe('sheetAsk', () => {
     expect(read({})).toEqual({ ...bathSheet, secret: ['nerve', 'vessel', 'inside', 'blood'] });
   });
 
+  it('puts the name of a university in the place of its address, and leaves names that we know', () => {
+    const far = pages.map((p, i) => (i ? p : { ...p, site: 'van.physics.illinois.edu' }));
+    const sheet = sheetAsk(bathSheet.question, far, false).read(JSON.stringify({ ...answer, publishers: ['University of Illinois', 'Somebody Else'] }))!;
+    expect(sheet.sources[0]!.site).toBe('University of Illinois');
+    expect(sheet.sources[1]!.site).toBe(bathSheet.sources[1]!.site);
+  });
+
   it('is null when the pages do not explain it', () => expect(read({ enough: false })).toBeNull());
 
   it('refuses a vote that is none', () => {

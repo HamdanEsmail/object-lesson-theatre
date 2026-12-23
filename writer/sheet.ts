@@ -15,7 +15,7 @@ Work in this order.
 
 facts: 5 to ${MOST_FACTS} statements that explain WHY or HOW, each proven by a quote.
 - quote: 6 to 30 words copied letter by letter from ONE page, one unbroken piece. A program looks for it on the page and throws the fact away when a single word differs. Never join two places, never repair or shorten.
-- say: the same in one plain sentence. It claims no more than the quote does: "may" stays "may".
+- say: the same in one plain sentence. It claims no more than the quote does: "may" stays "may". If they tested something else than the question names, say what it was: "a block of aluminium", not "a spoon"; "mice", not "people".
 - kind: cause and step for the mechanism; evidence for something researchers saw or tried, above all something that rules out what people believe; myth for what many people think; number for an amount that surprises; doubt for what experts still argue about.
 - page: the number of the page.
 Try hard to have two to four steps of the mechanism, one piece of evidence against the common belief, and one doubt.
@@ -25,7 +25,8 @@ answer: one or two sentences that a ten-year-old understands and can repeat. The
 picture: the one visible change that is the answer, something that can be shown with paper: "the vessels under the skin get tight, and the skin above them sinks into folds". Not a summary, one thing that moves.
 
 ask and choices: in the middle of the film the family votes between three answers.
-- ask: at most nine words. Usually the visitor's question itself, short. If nearly every adult knows that answer, ask the next thing: what helps, what happens if, which one wins.
+- ask: at most nine words. Usually the visitor's question itself, short. If nearly every adult knows that answer, ask the next thing: what helps, what happens if, which one wins. The best votes can be settled by looking: two things side by side, and one wins. When the pages tell of a test whose result surprises, let the family vote on that test.
+- If the question assumes something false, ask it as the family did. The right choice says that it is not so ("Nothing. It isn't"), between two tempting reasons.
 - One choice is right, literally right for the real thing, and proven by your facts.
 - One wrong choice is what most people really believe: common = true.
 - The other wrong one is tempting too. No jokes among the choices.
@@ -37,6 +38,8 @@ secret: 3 to 7 single words, lower case, singular, that give the right choice aw
 
 doubt: what experts still argue about, with the id of its fact, or else, without an id, the most important thing this explanation makes simpler. One or two sentences.
 tryIt: an experiment for the dinner table that shows the effect or a piece of it: one to three sentences, one or two minutes or a wait that is worth it, things every kitchen has. Safe for a child alone: no flame, no knife, no boiling water, no medicine, no cleaning agent, nothing to swallow that is not food. null when you know no good one.
+
+publishers: one for every page, in the order of the pages: who runs the site, as one would say it aloud, at most four words: "University of Illinois", "NASA". Its address when you do not know.
 
 enough: false when the passages do not explain it, or contradict each other in the main point. Then leave the rest short. Never fill a gap from memory: a film that is not made is better than one that is wrong.`;
 
@@ -53,6 +56,7 @@ const SCHEMA = obj({
   secret: list(str()),
   doubt: orNull(obj({ text: str(), fact: orNull(str()) })),
   tryIt: orNull(str()),
+  publishers: list(str()),
 });
 
 interface Answer {
@@ -66,6 +70,7 @@ interface Answer {
   secret: string[];
   doubt: { text: string; fact: string | null } | null;
   tryIt: string | null;
+  publishers?: string[];
 }
 
 /** Reads null when the pages do not explain it. The quotes still have to go through `checkQuotes`. */
@@ -112,8 +117,14 @@ function readSheet(a: Answer, question: string, pages: Page[], gentle: boolean):
     secret: gentle ? [] : secrets(a.secret, `${question} ${a.ask}`, choices),
     doubt: a.doubt?.text.trim() ? { text: a.doubt.text.trim(), ...(doubtFact && { fact: doubtFact }) } : null,
     tryIt: a.tryIt?.trim() || null,
-    sources: pages.map((p) => ({ title: p.title, site: p.site, url: p.url })),
+    sources: pages.map((p, i) => ({ title: p.title, site: publisher(p, a.publishers?.[i]), url: p.url })),
   };
+}
+
+/** Where our own list knows only an address, the card on the board may say "University of Illinois" instead. */
+function publisher(page: Page, said = ''): string {
+  const name = said.trim(), isAddress = /^[\w-]+(\.[\w-]+)+$/.test(page.site);
+  return isAddress && name && name.length <= 40 && countWords(name) <= 5 ? name : page.site;
 }
 
 /** A word that everybody has to say anyway cannot be kept secret: words of the question and of the wrong choices are let go. */

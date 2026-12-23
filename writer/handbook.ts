@@ -21,7 +21,7 @@ Think these six things through before you write a word.
 
 1. The mechanism is the plot. Take the chain of facts and ask at every step: who does this to whom, and what do they WANT? Two lovers behind one thin wall who must never touch. A servant who carries out an order far too well. A doorman who lets everybody in and nobody out. Each step happens because somebody wants something, and what they want fits what the real thing does. A figure stands for one real thing and never does what that thing cannot do.
 2. The false trail. What most people believe (the wrong choice marked common) is somebody's proud conviction, and it sounds right. It falls later because of something one can see or that was really tried out, never because somebody says "no".
-3. The picture. Which single change makes everybody go "ohhh" without a word? That is the big moment, the move marked *!. The story runs towards it. It is seen first and explained afterwards.
+3. The picture. Which single change makes everybody go "ohhh" without a word? That is the big moment, the move marked *!. The story runs towards it. It is seen first and explained afterwards. It happens to SOMEBODY: what bursts, melts, sinks or is not seen at all is a figure with a face, who swore before the vote that exactly this could never happen. A balloon who fears no needle.
 4. The cast, by nature. What does each thing do all day, what is done to it, how does it look: creased, hollow, sharp, always hot, empty since Tuesday? A part goes to the thing that already IS like that. The napkin plays the skin because it creases; the knife is the stranger who only came for the salad. This family knows these things: use what is special about THEIRS, the chip, the missing lid, the faded cow. Names, jokes and quarrels grow out of it. The tired detective, the lovers and the caped villain are only where such films begin; a sponge investigates differently from a knife. What no thing on the table can be is cut from paper.
 5. The tempers. If everybody is excited, nobody is. One is sure and wrong, one is dry, one hardly speaks and then says the best line. One should know who is talking without seeing the name.
 6. The turn. Something nobody expects and that the truth itself delivers: the victim did it, the villain was the bodyguard, the smallest one does all the work.
@@ -108,9 +108,11 @@ ${gentle ? '' : `- id = a wrong choice
 + id = the right choice
 `}TRY: the experiment from the sheet, word for word, in the end scene; left out when there is none
 
-- body: t1, t2 … is a thing from the photo, paper:drop a figure cut from paper (any word from the pictures, or the id of a PAPER). At least two bodies come from the photo. No body and no voice twice.
+- body: t1, t2 … is a thing from the photo, paper:drop a figure cut from paper (any word from the pictures, or the id of a PAPER). The audience reads "A paper drop, as Big Water", so use a PAPER when the bare word does not fit there: "ice cube", not "ice". At least two bodies come from the photo. No body and no voice twice.
+- In wake only bodies from the photo speak, because everybody is still lying in it.
 - Every line has a mood; gesture and "to" when they help. "to us" speaks to the family. narrator is the voice-over and needs no CAST.
 - Words from the pictures can be used directly; a PAPER is only for another label or a new drawing, at most two new drawings.
+- Shown in somebody's hand a paper is small. For a big moment show it alone.
 - A move happens after the line above it. Two moves in a row are one after the other. Inside knows only the moves of its rig, and wait. The other scenes know only the general moves.
 - ${gentle ? `${LIMITS.gentleCastMin} or 3` : `${LIMITS.castMin} to ${LIMITS.castMax}`} roles. A line has at most ${LIMITS.line} words, the wake scene ${LIMITS.wake}, any other scene ${LIMITS.scene}${gentle ? '.' : `, the whole film ${LIMITS.playMin} to ${LIMITS.playMax}; 160 to 200 are best. A choice has at most ${LIMITS.choice} words. Exactly one move in the film is marked *!, in proof if there is one after the vote, otherwise in inside.`}`;
 
@@ -118,7 +120,7 @@ const table = (name: string, words: string) => `## ${name}\n${words}`;
 
 const vocabulary = (kind: FilmKind, gentle: boolean) =>
   [
-    '# The vocabulary\n\nOnly these words exist. Anything else is thrown out. A question mark means: can be left out. who = a role, a PAPER or ?; role = somebody from the CAST.',
+    '# The vocabulary\n\nOnly these words exist. Anything else is thrown out. The words of a move come in the order of the table and without the names in front of the colon: "* show drop pott", never "* show what:drop at:pott". A question mark means: can be left out. who = a role, a PAPER or ?; role = somebody from the CAST.',
     table('Scenes', pieces(kind, gentle ? GENTLE_PIECES : undefined)),
     table('Moods', gentle ? GENTLE_MOODS.join(', ') : moods()),
     table('Gestures', gestures()),

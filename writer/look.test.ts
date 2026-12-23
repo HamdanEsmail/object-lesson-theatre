@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WriterError, requestOf } from './ask';
-import { lookAsk } from './look';
+import { lookAsk, mended } from './look';
 
 const photo = { jpeg: 'AAAA', width: 1600, height: 1200 };
 const thing = (name: string, box: number[], more = {}) => ({ name, look: 'a thing', material: 'ceramic', box, up: 0, cm: 12, whole: true, ...more });
@@ -31,6 +31,19 @@ describe('the look at a photo', () => {
     expect(read('only-people', []).problem).toBe('only-people');
     expect(read('only-people', [...two, thing('jar', [800, 0, 900, 300])]).problem).toBeNull();
     expect(read('not-a-photo', []).problem).toBe('not-a-photo');
+  });
+
+  it('gives a round thing the bite back that a glass took out of it, and leaves the others alone', () => {
+    expect(read('good', [thing('fork', [0, 0, 100, 600]), thing('plate', [200, 0, 700, 400], { round: true })]).round).toEqual(['t2']);
+    const circle = Array.from({ length: 40 }, (_, i) => [0.5 + 0.2 * Math.cos((i * Math.PI) / 20), 0.5 + 0.3 * Math.sin((i * Math.PI) / 20)]);
+    const bitten = circle.map(([x, y], i) => (i > 4 && i < 9 ? [0.5, 0.5] : [x!, y!])).flat();
+    expect(mended(bitten, false)).toBe(bitten);
+    const whole = mended(bitten, true);
+    expect(whole).toHaveLength(72);
+    // positive: clockwise on a picture whose y points down, as the scissors go
+    const area = whole.reduce((sum, _, i) => (i % 2 ? sum : sum + whole[i]! * whole[(i + 3) % 72]! - whole[(i + 2) % 72]! * whole[i + 1]!), 0) / 2;
+    expect(area).toBeGreaterThan(0.17);
+    expect(area).toBeLessThan(0.2 * 0.3 * Math.PI);
   });
 
   it('throws when the answer is no JSON', () => {
