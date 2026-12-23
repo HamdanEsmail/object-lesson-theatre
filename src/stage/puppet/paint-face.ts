@@ -9,6 +9,8 @@ export interface FaceStyle {
   iris: [string, string];
   brow: string; browWidth: number;
   mouthLine: string;
+  /** Drawn under the mouth, so that it stands out on dark things too. */
+  mouthGlow: string;
   eyeGap: number; eyeSize: number; eyeStretch: number;
   lashes?: boolean;
   lips?: string;
@@ -36,6 +38,7 @@ export function styleFor(colour: string, o: { lashes?: boolean; seed?: number } 
     brow: css(blend(scaled(strong, 0.22), [30, 12, 16], 0.5)),
     browWidth: o.lashes ? 14 : 22 + (seed % 3) * 2,
     mouthLine: css(blend(scaled(strong, 0.2), [42, 11, 16], 0.6)),
+    mouthGlow: light(skin) < 0.42 ? 'rgba(255,214,180,.42)' : 'rgba(45,8,24,.22)',
     eyeGap: 76, eyeSize: 60, eyeStretch: o.lashes ? 1.2 : 1.1 + (seed % 4) * 0.03,
     ...(o.lashes ? { lashes: true } : {}),
   };
@@ -330,7 +333,7 @@ function paintClosedMouth(g: Ink, c: FaceStyle, w: number, corner: number, s: nu
     g.stroke();
   };
   if (c.lips) return line(0, '#5c0720', 5);
-  line(6, 'rgba(45,8,24,.22)', 14);
+  line(4, c.mouthGlow, 17);
   line(0, c.mouthLine, 12);
 }
 

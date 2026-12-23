@@ -1,14 +1,21 @@
-import { faceSheet } from './sheets';
+import { castSheet, faceSheet, gestureSheet, moodSheet, wearSheet } from './sheets';
 
 /** What tools/stills.mjs calls. Every sheet is a canvas; the tool saves it as a picture. */
-const sheets = { faces: faceSheet };
+type Options = Record<string, string | undefined>;
+const sheets: Record<string, (o: Options) => HTMLCanvasElement | Promise<HTMLCanvasElement>> = {
+  faces: () => faceSheet(),
+  cast: () => castSheet(),
+  moods: (o) => moodSheet(o.words || undefined),
+  gestures: (o) => gestureSheet(o.words || undefined),
+  wears: (o) => wearSheet(o.words || undefined),
+};
 
 declare global {
-  interface Window { stills: (name: string, o: Record<string, string>) => Promise<string> }
+  interface Window { stills: (name: string, o: Options) => Promise<string> }
 }
-window.stills = async (name, _o) => {
-  const make = sheets[name as keyof typeof sheets];
-  if (!make) throw new Error(`There is no sheet called ${name}`);
-  return (await make()).toDataURL('image/jpeg', 0.88);
+window.stills = async (name, o) => {
+  const make = sheets[name];
+  if (!make) throw new Error(`There is no sheet called ${name}. Known: ${Object.keys(sheets).join(', ')}`);
+  return (await make(o)).toDataURL('image/jpeg', 0.88);
 };
 document.body.dataset.ready = 'yes';

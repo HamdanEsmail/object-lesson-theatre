@@ -1,33 +1,145 @@
 import * as THREE from 'three';
-import { type Mood, MOODS } from '../../../shared/words';
+import type { Thing } from '../../../shared/types';
+import { type Gesture, type Mood, type Wear, GESTURES, MOODS, WEARS } from '../../../shared/words';
+import type { TablePhoto } from '../api';
 import { canvas, inkOf } from '../canvas';
+import { cutThing } from '../cut';
+import { LIGHTS, copyLight } from '../light';
+import { Puppet } from '../puppet/body';
 import { makeFace } from '../puppet/face';
+import { gesticulate } from '../puppet/gestures';
+import { moodFace } from '../puppet/moods';
+import { rest } from '../puppet/pose';
+import { strike } from '../puppet/posture';
+import { World } from '../world';
 
-/** All moods of a face side by side, as a paper would wear it. */
-export function faceSheet(): HTMLCanvasElement {
-  const moods = Object.keys(MOODS) as Mood[];
-  const cell = 230, columns = 8;
-  const sheet = canvas(cell * columns, (cell + 24) * Math.ceil(moods.length / columns));
+export const loadImage = (url: string) => new Promise<HTMLImageElement>((done, fail) => {
+  const i = new Image();
+  i.onload = () => done(i);
+  i.onerror = () => fail(new Error(`cannot load ${url}`));
+  i.src = url;
+});
+export async function loadTable(name = 'breakfast'): Promise<TablePhoto> {
+  const at = `/tables/${name}`;
+  const [photo, empty, json] = await Promise.all([
+    loadImage(`${at}/photo.jpg`), loadImage(`${at}/empty.jpg`), fetch(`${at}/table.json`).then((r) => r.json() as Promise<{ things: Thing[] }>),
+  ]);
+  return { photo, empty, things: json.things };
+}
+
+/** Pictures side by side with a word under each. */
+export function contactSheet(cells: { name: string; draw(): HTMLCanvasElement }[], columns: number): HTMLCanvasElement {
+  const first = cells[0]!.draw();
+  const w = first.width, h = first.height, foot = 24;
+  const sheet = canvas(w * columns, (h + foot) * Math.ceil(cells.length / columns));
   const g = inkOf(sheet);
-  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-  renderer.setSize(cell, cell, false);
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#c98a4a');
-  scene.add(new THREE.AmbientLight(0xffffff, 3));
-  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
-  camera.position.z = 3.4;
-  const face = makeFace(1, { lids: '#c98a4a' });
-  scene.add(face.mesh);
-  g.font = '700 18px system-ui';
+  g.fillStyle = '#120409';
+  g.fillRect(0, 0, sheet.width, sheet.height);
+  g.font = '700 17px system-ui';
   g.textAlign = 'center';
-  moods.forEach((mood, i) => {
-    face.set({ mood, t: 1.3 });
-    renderer.render(scene, camera);
-    const x = (i % columns) * cell, y = Math.floor(i / columns) * (cell + 24);
-    g.drawImage(renderer.domElement, x, y);
-    g.fillStyle = '#fff';
-    g.fillText(mood, x + cell / 2, y + cell + 18);
+  cells.forEach((cell, i) => {
+    const x = (i % columns) * w, y = Math.floor(i / columns) * (h + foot);
+    g.drawImage(cell.draw(), x, y);
+    g.fillStyle = '#ffe7d0';
+    g.fillText(cell.name, x + w / 2, y + h + 18);
   });
-  renderer.dispose();
   return sheet;
+}
+
+/** All moods of a face, as a paper would wear it. */
+export function faceSheet(): HTMLCanvasElement {
+  const world = room(230, 230);
+  world.scene.background = new THREE.Color('#c98a4a');
+  world.aim({ p: [0, 0, 3.4], l: [0, 0, 0], f: 30 });
+  const face = makeFace(1, { lids: '#c98a4a' });
+  world.scene.add(face.mesh);
+  return contactSheet(names(MOODS).map((mood) => ({
+    name: mood,
+    draw: () => {
+      face.set({ mood, t: 1.3 });
+      world.shoot();
+      return world.canvas;
+    },
+  })), 8);
+}
+
+const names = <T extends string>(table: Record<T, string>) => Object.keys(table) as T[];
+
+function room(w: number, h: number): World {
+  const world = new World(canvas(w, h), { keep: true });
+  world.resize(w, h, 1);
+  Object.assign(world.light, copyLight(LIGHTS.warm));
+  world.lens.vignette = 0;
+  world.scene.background = new THREE.Color('#1a7482');
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 20), new THREE.MeshLambertMaterial({ color: 0x9a5a34 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  world.scene.add(floor);
+  world.aim({ p: [0, 2.1, 9.4], l: [0, 1.75, 0], f: 28 });
+  return world;
+}
+
+const COSTUMES: Record<string, Wear[]> = {
+  t1: ['fedora', 'trench'], t2: ['tophat', 'monocle'], t3: ['glasses', 'tie'], t4: ['curlers', 'pearls'], t5: ['cap', 'badge'],
+  t6: ['pearls', 'flower'], t7: ['moustache', 'bow'], t8: ['eyepatch', 'scarf'],
+};
+
+/** Every thing of the breakfast table, undressed and dressed. */
+export async function castSheet(): Promise<HTMLCanvasElement> {
+  const table = await loadTable();
+  const world = room(400, 440);
+  const cells = [false, true].flatMap((dressed) => table.things.map((thing, i) => {
+    const puppet = new Puppet(cutThing(table.photo, thing), { cm: thing.cm, wears: dressed ? COSTUMES[thing.id] : [], seed: i });
+    puppet.group.visible = false;
+    world.scene.add(puppet.group);
+    const mood = names(MOODS)[i * 2 + (dressed ? 1 : 0)]!;
+    return { name: `${thing.name}, ${mood}`, draw: () => alone(world, puppet, () => act(puppet, mood)) };
+  }));
+  return contactSheet(cells, 8);
+}
+
+function act(puppet: Puppet, mood: Mood, gesture?: Gesture, q = 0.8, to = 1) {
+  const { pose, build } = puppet;
+  rest(pose, build);
+  moodFace(mood, pose.mask);
+  strike(mood, pose, build, 1.32, 1.2);
+  if (gesture) gesticulate(gesture, pose, build, q, 2, to);
+}
+function alone(world: World, puppet: Puppet, pose: () => void) {
+  world.scene.traverse((o) => { if (o.userData.puppet) o.visible = false; });
+  puppet.group.userData.puppet = true;
+  pose();
+  puppet.draw(1.32);
+  world.shoot();
+  puppet.group.visible = false;
+  return world.canvas;
+}
+
+async function one(id: string, wears: Wear[]) {
+  const table = await loadTable();
+  const thing = table.things.find((t) => t.id === id)!;
+  const world = room(330, 330);
+  const puppet = new Puppet(cutThing(table.photo, thing), { cm: thing.cm, wears, seed: 3 });
+  world.scene.add(puppet.group);
+  return { world, puppet };
+}
+export async function moodSheet(id = 't1'): Promise<HTMLCanvasElement> {
+  const { world, puppet } = await one(id, []);
+  return contactSheet(names(MOODS).map((mood) => ({ name: mood, draw: () => alone(world, puppet, () => act(puppet, mood)) })), 8);
+}
+export async function gestureSheet(id = 't6'): Promise<HTMLCanvasElement> {
+  const { world, puppet } = await one(id, ['pearls']);
+  return contactSheet(names(GESTURES).map((g) => ({ name: g, draw: () => alone(world, puppet, () => act(puppet, 'calm', g)) })), 8);
+}
+export async function wearSheet(id = 't1'): Promise<HTMLCanvasElement> {
+  const table = await loadTable();
+  const thing = table.things.find((t) => t.id === id)!;
+  const world = room(300, 330);
+  const cut = cutThing(table.photo, thing);
+  return contactSheet(names(WEARS).map((wear) => {
+    const puppet = new Puppet(cut, { cm: thing.cm, wears: [wear], seed: 3 });
+    puppet.group.visible = false;
+    world.scene.add(puppet.group);
+    return { name: wear, draw: () => alone(world, puppet, () => act(puppet, 'calm')) };
+  }), 8);
 }

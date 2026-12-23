@@ -36,7 +36,7 @@ try {
   const page = await browser.newPage();
   page.on('pageerror', (e) => console.error('page:', e.message, e.stack?.split('\n').slice(1, 4).join(' ')));
   page.on('console', (m) => {
-    if (m.type() !== 'log' && !/GPU stall|swiftshader/i.test(m.text())) console.error(`${m.type()}:`, m.text().slice(0, 400));
+    if (m.type() !== 'log' && m.type() !== 'debug' && !/GPU stall|swiftshader/i.test(m.text())) console.error(`${m.type()}:`, m.text().slice(0, 400));
     else if (m.type() === 'log') console.log(m.text());
   });
   await page.goto(`http://localhost:${server.config.server.port}/src/stage/dev/index.html?still`);

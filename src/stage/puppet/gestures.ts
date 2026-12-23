@@ -1,0 +1,108 @@
+import type { Gesture } from '@shared/words';
+import { clamp, pulse, ramp } from '../math';
+import { type Build, type Pose, type Side, both, hold } from './pose';
+
+/**
+ * One movement of the hands during a line. `q` counts seconds from its first word, `long` is how long the line lasts and
+ * `to` the side on which the listener stands: -1 left, 1 right, 0 the audience.
+ */
+type Move = (p: Pose, b: Build, q: number, long: number, to: number, k: number) => void;
+
+const near = (to: number): Side => (to < 0 ? 0 : 1);
+const far = (to: number): Side => (to < 0 ? 1 : 0);
+
+const MOVES: Record<Gesture, Move> = {
+  point: (p, b, q, _, to, k) => {
+    const side = near(to || 1);
+    const jab = 0.12 * b.reach * (pulse(q, 0.45, 0.25) + pulse(q, 0.8, 0.25));
+    if (to === 0) hold(p, b, side, 'front', 'point', k, 0.2, 0.5, 0, jab);
+    else hold(p, b, side, 'out', 'point', k, 0, 0.12, to * jab, 0.05);
+    p.bend += 0.1 * (to || 0.4) * k;
+  },
+  shrug: (p, b, q, _, _to, k) => {
+    const up = ramp(q, 0.1, 0.25) * (1 - ramp(q, 1.1, 0.4));
+    p.squash += 0.06 * up * k;
+    p.bend += 0.08 * up * k;
+    both(p, b, 'half', 'up', k, 0.95, 0.5, 0.12 * b.reach, 0.22 * b.reach * up);
+  },
+  cross: (p, b, _q, _, _to, k) => both(p, b, 'crossed', 'fist', k, 1.2, 0.55),
+  hips: (p, b, q, _, _to, k) => {
+    p.bend += 0.05 * Math.sin(q * 5) * k;
+    both(p, b, 'hip', 'fist', k, 1.1, 0.95);
+  },
+  heart: (p, b, q, _, to, k) => {
+    p.curl += 0.1 * k;
+    p.squash -= 0.04 * pulse(q, 0.2, 0.5) * k;
+    hold(p, b, far(to || 1), 'heart', 'open', k, 0.7 * (to < 0 ? -1 : 1), 0.65);
+  },
+  beg: (p, b, q, _, to, k) => {
+    p.curl += 0.2 * k;
+    p.bend += 0.1 * to * k;
+    both(p, b, 'clasped', 'fist', k, 0.25, 0.6, 0, 0.09 * Math.sin(q * 9));
+  },
+  wave: (p, b, q, _, to, k) => {
+    hold(p, b, near(to || 1), 'high', 'open', k, 0.38 * Math.sin(q * 10), 0.25);
+    p.rz += 0.03 * Math.sin(q * 5) * k;
+  },
+  slam: (p, b, q, _, to, k) => {
+    const side = near(to || 1);
+    const lift = ramp(q, 0, 0.22) * (1 - ramp(q, 0.34, 0.08));
+    const hit = pulse(q, 0.4, 0.3);
+    hold(p, b, side, 'front', 'fist', k, 0.3, 0.5, 0, b.reach * (-0.25 + 1.15 * lift));
+    p.y += 0.12 * hit * k;
+    p.squash += (0.1 * hit - 0.08 * lift) * k;
+    p.curl += (0.35 * ramp(q, 0.34, 0.08) - 0.2 * lift) * k;
+  },
+  swoon: (p, b, q, long, to, k) => {
+    const lean = ramp(q, 0.1, Math.min(1, long * 0.5));
+    p.bend -= 0.34 * (to || 1) * lean * k;
+    p.curl -= 0.16 * lean * k;
+    p.mask.open *= 1 - 0.65 * lean * k;
+    hold(p, b, near(to || 1), 'brow', 'flat', k, 1.1 * (to < 0 ? 1 : -1), 0.6);
+    hold(p, b, far(to || 1), 'out', 'hang', k * 0.8, 0, 0.1, 0, -0.2);
+  },
+  whisper: (p, b, _q, _, to, k) => {
+    p.bend += 0.22 * (to || 1) * k;
+    p.curl += 0.14 * k;
+    hold(p, b, near(to || 1), 'mouth', 'flat', k, 1.25 * (to < 0 ? -1 : 1), 0.55, 0.18 * (to || 1) * b.face.r, 0.1 * b.face.r);
+  },
+  think: (p, b, q, _, to, k) => {
+    p.rz += 0.04 * k;
+    p.mask.lookY -= 0.35 * k;
+    hold(p, b, near(to || 1), 'chin', 'point', k, 0.5 * (to < 0 ? -1 : 1) + 0.16 * Math.sin(q * 6), 0.7);
+    hold(p, b, far(to || 1), 'crossed', 'fist', k, 0.8, 0.5);
+  },
+  reach: (p, b, q, _, to, k) => {
+    p.bend += 0.2 * to * k;
+    p.curl += to ? 0 : 0.2 * k;
+    hold(p, b, near(to || 1), 'out', 'open', k, 0, 0.1, to * 0.12 * b.reach, 0.08 * Math.sin(q * 5));
+    hold(p, b, far(to || 1), 'heart', 'open', k, 0.6 * (to < 0 ? -1 : 1), 0.6);
+  },
+  hide: (p, b, q, _, _to, k) => {
+    const peep = ramp(q, 1.0, 0.2) * (1 - ramp(q, 2.1, 0.2));
+    p.curl += 0.22 * k;
+    p.squash += 0.08 * k;
+    hold(p, b, 0, 'eyes', 'open', k, 0.15, 0.6);
+    hold(p, b, 1, 'eyes', 'open', k, -0.15, 0.6, 0.28 * b.face.r * peep, -0.75 * b.face.r * peep);
+  },
+  show: (p, b, _q, _, to, k) => {
+    p.bend -= 0.07 * (to || 1) * k;
+    hold(p, b, near(to || 1), 'out', 'up', k, 0.35 * (to < 0 ? 1 : -1), 0.2, 0, 0.04);
+  },
+  fists: (p, b, q, _, _to, k) => {
+    p.y += 0.05 * Math.abs(Math.sin(q * 11)) * k;
+    hold(p, b, 0, 'wide', 'fist', k, 0.1, 0.5, 0, 0.16 * Math.sin(q * 22));
+    hold(p, b, 1, 'wide', 'fist', k, -0.1, 0.5, 0, 0.16 * Math.sin(q * 22 + 2));
+  },
+  stop: (p, b, q, _, to, k) => {
+    const snap = ramp(q, 0, 0.16);
+    p.bend -= 0.12 * to * k;
+    hold(p, b, near(to || 1), to ? 'out' : 'front', 'open', k * snap, to ? 1.35 * to : 0, 0.15, to * -0.15 * b.reach, 0.25 * b.reach);
+  },
+};
+
+/** Lays a gesture over the pose. It comes quickly and goes when the line is over. */
+export function gesticulate(g: Gesture, p: Pose, b: Build, q: number, long: number, to: number): void {
+  const k = clamp(ramp(q, -0.12, 0.26) * (1 - ramp(q, Math.max(0.9, long + 0.1), 0.35)));
+  if (k > 0.001) MOVES[g](p, b, q, long, to, k);
+}

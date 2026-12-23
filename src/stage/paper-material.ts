@@ -1,0 +1,86 @@
+import * as THREE from 'three';
+
+/**
+ * Paper that things can happen to. One patched Lambert material shows every effect that changes the surface: a colour laid
+ * over it, a level that rises, frost, wrinkles, cracks, a half that is missing, dissolving, glowing. All of them are plain
+ * numbers, so an effect is a function of time like everything else.
+ */
+export interface Surface {
+  tint: { value: THREE.Vector4 }; // colour and how much of it
+  fill: { value: THREE.Vector4 }; // colour and height of the level, 0 to 1
+  frost: { value: number };
+  wrinkle: { value: number };
+  crack: { value: number };
+  vanish: { value: number };
+  glow: { value: number };
+  /** -1 shows only the left half, 1 only the right one, 0 everything. */
+  half: { value: number };
+  time: { value: number };
+}
+
+const newSurface = (): Surface => ({
+  tint: { value: new THREE.Vector4(1, 0, 0, 0) }, fill: { value: new THREE.Vector4(0, 0, 1, 0) },
+  frost: { value: 0 }, wrinkle: { value: 0 }, crack: { value: 0 }, vanish: { value: 0 }, glow: { value: 0 },
+  half: { value: 0 }, time: { value: 0 },
+});
+
+const DECLARE = /* glsl */ `
+uniform vec4 uTint; uniform vec4 uFill;
+uniform float uFrost, uWrinkle, uCrack, uVanish, uGlow, uHalf, uTime;
+float speck(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float jag(float v) { return abs(fract(v) - 0.5); }
+`;
+const PAINT = /* glsl */ `
+{
+  vec2 q = vMapUv;
+  float grain = speck(floor(q * 72.0));
+  if (grain < uVanish) discard;
+  float edge = 0.5 + 0.05 * (jag(q.y * 9.0) + jag(q.y * 23.0) - 0.5);
+  if (uHalf < -0.5 && q.x > edge) discard;
+  if (uHalf > 0.5 && q.x < edge) discard;
+  float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+  diffuseColor.rgb = mix(diffuseColor.rgb, uTint.rgb * (0.4 + 0.9 * lum), uTint.a);
+  float level = uFill.a + 0.012 * sin(q.x * 26.0 + uTime * 3.0);
+  if (uFill.a > 0.001 && q.y < level) diffuseColor.rgb = mix(diffuseColor.rgb, uFill.rgb * (0.55 + 0.6 * lum), q.y > level - 0.018 ? 0.35 : 0.78);
+  if (uWrinkle > 0.001) {
+    float fold = sin(q.y * 58.0 + 3.0 * sin(q.x * 7.0) + 1.4 * sin(q.x * 19.0 + q.y * 11.0));
+    diffuseColor.rgb *= 1.0 - uWrinkle * (0.42 * smoothstep(0.55, 1.0, fold) - 0.16 * smoothstep(0.4, 1.0, -fold));
+  }
+  if (uFrost > 0.001) {
+    float rime = smoothstep(0.75, 0.2, min(min(q.x, 1.0 - q.x), min(q.y, 1.0 - q.y)) * 3.0 + 0.25 * grain + (1.0 - uFrost));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.94, 1.0) * (0.75 + 0.35 * lum), 0.45 * uFrost + 0.5 * rime);
+  }
+  if (uCrack > 0.001) {
+    float a = abs(q.x - 0.5 - 0.10 * (jag(q.y * 6.0) - 0.25) - 0.06 * jag(q.y * 17.0));
+    float b = abs(q.y - 0.55 - 0.22 * (q.x - 0.5) - 0.08 * (jag(q.x * 8.0) - 0.25));
+    float line = min(a + step(uCrack, 1.0 - q.y), b + step(uCrack, abs(q.x - 0.5) * 2.0));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10, 0.05, 0.07), smoothstep(0.012, 0.004, line));
+  }
+}
+`;
+
+export function paperMaterial(map: THREE.Texture, surface: Surface = newSurface()): THREE.MeshLambertMaterial & { surface: Surface } {
+  const m = new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide });
+  m.onBeforeCompile = (shader) => {
+    const u = shader.uniforms as Record<string, unknown>;
+    u.uTint = surface.tint;
+    u.uFill = surface.fill;
+    u.uFrost = surface.frost;
+    u.uWrinkle = surface.wrinkle;
+    u.uCrack = surface.crack;
+    u.uVanish = surface.vanish;
+    u.uGlow = surface.glow;
+    u.uHalf = surface.half;
+    u.uTime = surface.time;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n${DECLARE}`)
+      .replace('#include <map_fragment>', `#include <map_fragment>\n${PAINT}`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uGlow;');
+  };
+  m.customProgramCacheKey = () => 'paper';
+  return Object.assign(m, { surface });
+}
+
+/** Cloth, hands, scenery: paper to which nothing happens. */
+export const plainPaper = (map: THREE.Texture, colour = 0xffffff): THREE.MeshLambertMaterial =>
+  new THREE.MeshLambertMaterial({ map, color: colour, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide });

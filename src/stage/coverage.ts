@@ -1,0 +1,115 @@
+import { isLine } from '../../shared/script';
+import type { ShotSize } from './camera';
+import { clamp, hash } from './math';
+import type { TimedBeat } from './timing';
+
+/** Which shot when: the part of a director that can be written down as rules. */
+export interface Shot {
+  a: number;
+  b: number;
+  size: ShotSize;
+  /** Who has to be in the picture: ids of roles or papers. */
+  who: string[];
+  yaw: number;
+  /** How the camera comes in: a cut, or a quick move from the shot before. */
+  via: 'cut' | 'glide';
+}
+
+export interface Coverage {
+  seed: number;
+  /** Everybody on stage, from left to right. */
+  cast: string[];
+  /** Closer with every line. */
+  tighten?: boolean;
+  /** Shots with everybody only at the beginning: phones held upright are too narrow for them. */
+  narrow?: boolean;
+  /** Who moves in a move of the script, for its shot. Nobody: the whole stage. */
+  subjects?: (beat: TimedBeat) => string[];
+}
+
+export const SHORTEST = 1.1;
+/** A sentence longer than this gets a second shot. */
+const LONG = 4.2;
+const SIZES: ShotSize[] = ['wide', 'full', 'medium', 'close', 'tight'];
+
+export function cover(beats: readonly TimedBeat[], length: number, o: Coverage): Shot[] {
+  const raw: Shot[] = [];
+  const add = (a: number, size: ShotSize, who: string[], via: Shot['via'] = 'cut') => {
+    const present = who.filter((id) => id === '?' || id.length > 0);
+    const yaw = present.length === 1 ? (hash(o.seed + raw.length * 3) - 0.5) * 0.5 : (hash(o.seed + raw.length) - 0.5) * 0.24;
+    raw.push({ a, b: length, size, who: present.length ? present : o.cast, yaw, via });
+  };
+  add(0, o.cast.length > 1 ? 'full' : 'medium', o.cast);
+  const lines = beats.filter((b) => isLine(b.beat) && o.cast.includes(b.beat.who));
+  let spoken = 0;
+  for (const timed of beats) {
+    const { beat, a, b } = timed;
+    if (!isLine(beat)) {
+      const who = o.subjects?.(timed) ?? [];
+      if (beat.big) {
+        add(Math.max(0, a - 0.35), who.length ? 'medium' : 'full', who);
+        add(a + 1.25, who.length ? 'close' : 'medium', who, 'glide');
+      } else if (who.length) add(Math.max(0, a - 0.1), who.length > 1 ? 'medium' : 'full', who);
+      continue;
+    }
+    if (!o.cast.includes(beat.who)) {
+      add(a - 0.1, 'full', o.cast); // the narrator speaks: show them all
+      continue;
+    }
+    const partner = beat.to && o.cast.includes(beat.to) ? [beat.to] : [];
+    const first = spoken++ === 0;
+    if (o.tighten) {
+      const step = spoken / Math.max(2, lines.length);
+      const size: ShotSize = step < 0.34 ? 'medium' : step < 0.9 ? 'close' : 'tight';
+      add(a - 0.12, size, first && partner.length && !o.narrow ? [beat.who, ...partner] : [beat.who]);
+    } else if (first && partner.length && b - a > 2.4 && !o.narrow) {
+      add(a - 0.12, 'medium', [beat.who, ...partner]);
+      add(a + (b - a) * 0.5, 'close', [beat.who], 'glide');
+    } else {
+      add(a - 0.12, hash(o.seed + a) > 0.45 ? 'close' : 'medium', [beat.who]);
+    }
+    if (b - a > LONG && !o.tighten) {
+      // a look at the one who has to listen, then back
+      if (partner.length) add(a + (b - a) * 0.52, 'close', partner);
+      add(a + (b - a) * 0.52 + (partner.length ? 1.25 : 0), 'medium', [beat.who]);
+    }
+  }
+  const last = beats.at(-1);
+  if (last && length - last.b > SHORTEST) add(last.b + 0.3, 'full', o.cast);
+  return vary(tidy(raw, length));
+}
+
+/** Ends every shot where the next begins, and drops the ones nobody could read. */
+function tidy(raw: Shot[], length: number): Shot[] {
+  const out: Shot[] = [];
+  for (const shot of raw.toSorted((x, y) => x.a - y.a)) {
+    const a = clamp(shot.a, 0, length);
+    const before = out.at(-1);
+    if (before && a - before.a < SHORTEST) {
+      // The later one matters more, unless it would only be a repetition.
+      if (out.length > 1) Object.assign(before, { size: shot.size, who: shot.who, yaw: shot.yaw });
+      else if (a > 0.6) out.push({ ...shot, a: before.a + SHORTEST });
+      else Object.assign(before, { size: shot.size, who: shot.who, yaw: shot.yaw });
+    } else if (before && before.size === shot.size && before.who.join() === shot.who.join()) continue;
+    else out.push({ ...shot, a });
+  }
+  while (out.length > 1 && length - out.at(-1)!.a < SHORTEST) out.pop();
+  out.forEach((shot, i) => (shot.b = out[i + 1]?.a ?? length));
+  return out;
+}
+
+/** Never three pictures of the same size in a row. */
+function vary(shots: Shot[]): Shot[] {
+  for (let i = 2; i < shots.length; i++) {
+    const { size, who } = shots[i]!;
+    if (shots[i - 1]!.size !== size || shots[i - 2]!.size !== size) continue;
+    const at = SIZES.indexOf(size);
+    shots[i]!.size = who.length > 1 ? (size === 'medium' ? 'full' : 'medium') : SIZES[at >= 3 ? at - 1 : at + 1]!;
+  }
+  return shots;
+}
+
+export const shotAt = (shots: readonly Shot[], u: number): number => {
+  for (let i = shots.length - 1; i > 0; i--) if (u >= shots[i]!.a) return i;
+  return 0;
+};

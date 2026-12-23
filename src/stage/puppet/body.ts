@@ -1,0 +1,242 @@
+import * as THREE from 'three';
+import type { Wear } from '@shared/words';
+import { measure, stageHeight } from '../anatomy';
+import { textureOf } from '../canvas';
+import { blend, css, light, scaled, vivid } from '../colour';
+import type { Cutout } from '../cut';
+import { averageOf, withStripes } from '../cut';
+import { clamp, hash } from '../math';
+import { paperMaterial, plainPaper } from '../paper-material';
+import { FaceSkin, ROOM } from './face';
+import { Limbs } from './limbs';
+import { styleFor } from './paint-face';
+import { type Build, type Pose, newPose, rest } from './pose';
+import { clothOf, dressFace, elegant, fit, sleeveOf } from './wardrobe';
+
+export interface BodyOptions {
+  wears?: readonly Wear[];
+  /** Real size in centimetres; decides about the height on stage. */
+  cm?: number;
+  /** World units; overrules `cm`. */
+  height?: number;
+  legs?: boolean;
+  seed?: number;
+}
+
+/** Layers of paper behind the front, so that one sees a thickness when somebody turns. */
+const LAYERS = 4;
+const LAYER_GAP = 0.022;
+
+/** A sheet of paper that bends with the body. `home` holds the places of its corners at rest. */
+interface Sheet {
+  geometry: THREE.PlaneGeometry;
+  home: Float32Array;
+  z: number;
+  mesh: THREE.Mesh;
+  /** Cloth only: hangs from here and swings this much. */
+  hang?: { x: number; y: number; much: number };
+  /** Where it grows from when it appears. */
+  root?: { x: number; y: number };
+}
+
+const point = { x: 0, y: 0, z: 0 };
+
+/**
+ * An actor: a thing cut from the photo (or a paper figure) with a face, arms, legs and a costume. It bends as one piece.
+ * Write into `pose`, then call `draw`.
+ */
+export class Puppet {
+  readonly group = new THREE.Group();
+  readonly pose: Pose = newPose();
+  readonly build: Build;
+  readonly seed: number;
+  /** Things held in the left and right hand hang here. */
+  readonly grips: [THREE.Group, THREE.Group];
+  readonly material: ReturnType<typeof paperMaterial>;
+  private readonly front: Sheet;
+  private readonly mask: Sheet;
+  private readonly cloth: Sheet[] = [];
+  private readonly skin: FaceSkin;
+  private readonly limbs: Limbs;
+
+  constructor(cut: Cutout, o: BodyOptions = {}) {
+    const wears = o.wears ?? [];
+    const a = measure(cut.outline);
+    const h = o.height ?? stageHeight(o.cm ?? 14, a.width);
+    const legs = o.legs === false ? 0 : clamp(0.24 + 0.1 * h, 0.36, 0.56);
+    this.seed = o.seed ?? 1;
+    this.build = {
+      height: h, width: a.width * h, legs,
+      face: { x: a.face.x * h, y: a.face.y * h, r: a.face.r * h },
+      shoulders: [
+        { x: a.shoulders[0][0] * h, y: a.shoulders[0][1] * h },
+        { x: a.shoulders[1][0] * h, y: a.shoulders[1][1] * h },
+      ],
+      crown: a.crown.y * h,
+      reach: clamp(0.36 + 0.24 * h, 0.72, 1.15),
+    };
+    const { face } = this.build;
+
+    // the thing itself, and the layers behind it
+    const rim = (cut.rim / cut.h) * h;
+    const sheet = this.sheet(this.build.width + 2 * rim, h + 2 * rim, 0, h / 2, 0, 12, 16);
+    this.material = paperMaterial(textureOf(wears.includes('stripes') ? withStripes(cut) : cut.front));
+    const front = new THREE.Mesh(sheet.geometry, this.material);
+    front.castShadow = front.receiveShadow = true;
+    const stack = new THREE.InstancedMesh(sheet.geometry, plainPaper(textureOf(cut.back)), LAYERS);
+    const shift = new THREE.Matrix4(), tone = new THREE.Color();
+    for (let i = 0; i < LAYERS; i++) {
+      stack.setMatrixAt(i, shift.makeTranslation(0, 0, -(i + 1) * LAYER_GAP));
+      stack.setColorAt(i, tone.set(i === LAYERS - 1 ? 0xb9aeb0 : 0xe9e2dc));
+    }
+    stack.frustumCulled = front.frustumCulled = false;
+    this.front = { ...sheet, mesh: front };
+    this.group.add(front, stack);
+
+    // face
+    const around = averageOf(cut.front, (a.face.x + a.width / 2) / a.width, 1 - a.face.y - a.face.r * 0.55, a.face.r * 0.4);
+    const colour = blend(around, cut.colour, 0.3);
+    this.skin = new FaceSkin(dressFace(styleFor(toHex(colour), { lashes: elegant(wears), seed: Math.floor(hash(this.seed) * 60) }), wears));
+    const side = face.r * 2 * ROOM;
+    const mask = this.sheet(side, side, face.x, face.y - face.r * 0.07, 0.035, 8, 8);
+    const faceMesh = new THREE.Mesh(mask.geometry, this.skin.material);
+    faceMesh.renderOrder = 3;
+    faceMesh.frustumCulled = false;
+    this.mask = { ...mask, mesh: faceMesh, root: face };
+    this.group.add(faceMesh);
+
+    for (const place of fit(wears, a, legs / h)) {
+      const { map, ratio, sheer } = clothOf(place.garment);
+      const w = place.w * h, tall = place.h ? place.h * h : w * ratio;
+      const cloth = this.sheet(w, tall, place.x * h, place.y * h, place.z, 6, 6, place.turn, place.mirrored);
+      const mesh = new THREE.Mesh(cloth.geometry, sheer ? new THREE.MeshLambertMaterial({ map, transparent: true, depthWrite: false }) : plainPaper(map));
+      mesh.castShadow = !sheer;
+      mesh.receiveShadow = true;
+      mesh.renderOrder = place.z > 0 ? 4 : 0;
+      mesh.frustumCulled = false;
+      const piece: Sheet = { ...cloth, mesh, root: { x: place.x * h, y: place.y * h } };
+      if (place.swing) piece.hang = { x: place.x * h, y: place.y * h + tall / 2, much: place.swing };
+      this.cloth.push(piece);
+      this.group.add(mesh);
+    }
+
+    const limb = sleeveOf(wears) ?? css(light(colour) > 0.62 ? scaled(vivid(colour, 1.7), 0.62) : scaled(vivid(colour, 1.4), 0.7));
+    this.limbs = new Limbs(this.build, {
+      colour: limb, thick: wears.includes('trench') ? 0.1 : 0.066, glove: clamp(0.4 + 0.1 * h, 0.5, 0.74),
+      shoe: elegant(wears) ? (wears.includes('curlers') ? 'slipper' : 'heel') : 'shoe',
+      shoeColour: elegant(wears) ? '#c4173f' : css(scaled(vivid(colour, 1.2), 0.24)), apart: a.legs.apart * h, middle: a.legs.x * h,
+    });
+    this.group.add(this.limbs.group);
+    this.grips = this.limbs.grips;
+    rest(this.pose, this.build);
+  }
+
+  private sheet(w: number, h: number, x: number, y: number, z: number, nx: number, ny: number, turn = 0, mirrored = false) {
+    const geometry = new THREE.PlaneGeometry(w, h, nx, ny);
+    if (mirrored) geometry.scale(-1, 1, 1);
+    if (turn) geometry.rotateZ(turn);
+    geometry.translate(x, y, 0);
+    return { geometry, home: (geometry.attributes.position!.array as Float32Array).slice(), z };
+  }
+
+  /** Brings the paper into the pose. */
+  draw(t: number): void {
+    const p = this.pose, { group } = this;
+    group.visible = !p.hidden && p.scale > 0.01;
+    if (!group.visible) return;
+    group.position.set(p.x, p.y, p.z);
+    group.rotation.set(p.rx, p.ry, p.rz, 'YXZ');
+    group.scale.setScalar(p.scale);
+    this.material.surface.time.value = t;
+    this.shape(this.front, 1, t);
+    this.front.geometry.computeVertexNormals();
+    this.mask.mesh.visible = p.face > 0.02;
+    if (this.mask.mesh.visible) {
+      this.shape(this.mask, p.face, t);
+      this.skin.paint(p.mask, t);
+    }
+    for (const c of this.cloth) {
+      c.mesh.visible = p.kit > 0.02;
+      if (c.mesh.visible) this.shape(c, p.kit, t);
+    }
+    this.limbs.draw(p, (x, y, z) => this.bent(x, y, z, t));
+  }
+
+  private shape(s: Sheet, grown: number, t: number) {
+    const to = s.geometry.attributes.position!, out = to.array as Float32Array;
+    let cos = 1, sin = 0;
+    if (s.hang) {
+      const swing = (this.pose.swing + Math.sin(t * 2.1 + s.hang.x * 3) * 0.05 - this.pose.rz * 0.8) * s.hang.much;
+      cos = Math.cos(swing);
+      sin = Math.sin(swing);
+    }
+    for (let i = 0; i < out.length; i += 3) {
+      let x = s.home[i]!, y = s.home[i + 1]!;
+      if (grown !== 1 && s.root) {
+        x = s.root.x + (x - s.root.x) * grown;
+        y = s.root.y + (y - s.root.y) * grown;
+      }
+      if (s.hang) {
+        const dx = x - s.hang.x, dy = y - s.hang.y;
+        x = s.hang.x + dx * cos - dy * sin;
+        y = s.hang.y + dx * sin + dy * cos;
+      }
+      this.bent(x, y, s.z, t);
+      out[i] = point.x;
+      out[i + 1] = point.y;
+      out[i + 2] = point.z;
+    }
+    to.needsUpdate = true;
+  }
+
+  /** Where a point of the flat body goes when the pose bends it. Writes into `point`, which is used at once. */
+  private bent(x: number, y: number, z: number, t: number): typeof point {
+    const p = this.pose, h = this.build.height, u = y / h;
+    const tall = 1 - p.squash;
+    x *= (1 + p.squash * 0.55) * (1 + p.puff * Math.sin(Math.PI * clamp(u)) * 0.16);
+    y *= tall;
+    if (Math.abs(p.bend) > 1e-3) {
+      // a positive bend leans to the right
+      const r = -(h * tall) / p.bend, angle = -p.bend * u;
+      const far = r - x;
+      x = r - far * Math.cos(angle);
+      y = far * Math.sin(angle);
+    }
+    z += p.curl * u * u * h * 0.5;
+    y -= Math.abs(p.curl) * u * u * h * 0.1;
+    z += p.twist * x * (u - 0.2) * 0.9;
+    if (p.ripple) z += Math.sin(u * 5 - t * 7) * p.ripple * u * h * 0.1;
+    point.x = x;
+    point.y = y + this.build.legs * p.legs;
+    point.z = z;
+    return point;
+  }
+
+  /** Middle of the face in the world. */
+  head(out: THREE.Vector3): THREE.Vector3 {
+    const { face } = this.build, p = this.pose;
+    const q = this.bent(face.x, face.y, 0, 0);
+    this.group.position.set(p.x, p.y, p.z);
+    this.group.rotation.set(p.rx, p.ry, p.rz, 'YXZ');
+    this.group.scale.setScalar(p.scale);
+    return out.set(q.x, q.y, q.z).multiplyScalar(p.scale).applyEuler(this.group.rotation).add(this.group.position);
+  }
+
+  /** Height including legs, at scale 1. */
+  get tall(): number {
+    return this.build.height + this.build.legs;
+  }
+
+  dispose(): void {
+    this.group.removeFromParent();
+    this.skin.dispose();
+    this.group.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      o.geometry.dispose();
+      (o.material as THREE.Material).dispose();
+    });
+    this.material.map?.dispose();
+  }
+}
+
+const toHex = (c: [number, number, number]) => `#${c.map((v) => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('')}`;

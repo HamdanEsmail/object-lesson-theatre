@@ -1,0 +1,131 @@
+import * as THREE from 'three';
+import type { Cam } from './api';
+import { type Light, LIGHTS, copyLight } from './light';
+
+/** A little more contrast and colour, the way a printed poster looks. Done while painting, without a second pass. */
+const GRADE = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(GRADE, /* glsl */ `
+vec3 CustomToneMapping( vec3 color ) {
+  vec3 c = clamp( color * toneMappingExposure, 0.0, 1.0 );
+  c = mix( vec3( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) ), c, 1.13 );
+  return clamp( mix( c, c * c * ( 3.0 - 2.0 * c ), 0.20 ), 0.0, 1.0 );
+}`);
+
+/** What lies over the whole picture: dark edges, a flash, a fade, two bars. */
+export interface Lens {
+  vignette: number;
+  flash: number;
+  /** 0 clear, 1 black. */
+  fade: number;
+  /** A round opening that closes, 0 open, 1 shut. */
+  iris: number;
+}
+
+/** Renderer, camera and lights. There is one world; sets, actors and rigs are hung into `scene`. */
+export class World {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene = new THREE.Scene();
+  readonly camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.1, 120);
+  readonly light = copyLight(LIGHTS.warm);
+  readonly lens: Lens = { vignette: 0.3, flash: 0, fade: 0, iris: 0 };
+  /** width / height of the picture. */
+  aspect = 16 / 9;
+  private readonly ambient = new THREE.AmbientLight();
+  private readonly key = new THREE.DirectionalLight();
+  private readonly points = [new THREE.PointLight(0xffffff, 0, 0, 0), new THREE.PointLight(0xffffff, 0, 0, 0)] as const;
+  readonly spot = new THREE.SpotLight(0xfff0cf, 0, 0, 0.26, 0.55, 0);
+  private readonly glass: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+
+  constructor(readonly canvas: HTMLCanvasElement, o: { shadows?: number; keep?: boolean } = {}) {
+    const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: o.keep ?? false, powerPreference: 'high-performance' }));
+    r.shadowMap.enabled = true;
+    r.shadowMap.type = THREE.PCFShadowMap;
+    r.toneMapping = THREE.CustomToneMapping;
+    r.setClearColor(0x14050f, 1);
+    const { key, spot } = this;
+    key.castShadow = true;
+    key.shadow.mapSize.setScalar(o.shadows ?? 2048);
+    key.shadow.bias = -0.0008;
+    key.shadow.normalBias = 0.035;
+    key.shadow.radius = 4;
+    Object.assign(key.shadow.camera, { left: -10, right: 10, top: 10, bottom: -6, near: 0.5, far: 44 });
+    this.glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), lensMaterial());
+    this.glass.frustumCulled = false;
+    this.glass.renderOrder = 1000;
+    this.scene.add(this.ambient, key, key.target, ...this.points, spot, spot.target, this.glass);
+  }
+
+  resize(width: number, height: number, ratio: number): void {
+    this.aspect = width / Math.max(1, height);
+    this.renderer.setPixelRatio(ratio);
+    this.renderer.setSize(width, height, false);
+    this.camera.aspect = this.aspect;
+    this.camera.updateProjectionMatrix();
+  }
+
+  /** One dark stage, one cone of light. */
+  spotlight(strength: number, x = 0, y = 1.4, z = 0): void {
+    this.spot.intensity = strength * 3.6;
+    this.spot.position.set(x * 0.8, y + 9, z + 6.5);
+    this.spot.target.position.set(x, y, z);
+  }
+
+  aim(c: Cam): void {
+    const { camera } = this;
+    camera.position.set(...c.p);
+    camera.up.set(0, 1, 0);
+    camera.lookAt(...c.l);
+    if (c.roll) camera.rotateZ(c.roll);
+    if (Math.abs(camera.fov - c.f) > 1e-3) {
+      camera.fov = c.f;
+      camera.updateProjectionMatrix();
+    }
+    camera.updateMatrixWorld();
+  }
+
+  shoot(): void {
+    const { light: l, lens, points } = this;
+    lit(this.ambient, l.ambient);
+    lit(this.key, l.key);
+    lit(points[0], l.left);
+    lit(points[1], l.right);
+    this.key.position.set(...l.keyAt);
+    this.key.target.position.set(0, 1, 0);
+    points[0].position.set(...l.leftAt);
+    points[1].position.set(...l.rightAt);
+    const u = this.glass.material.uniforms;
+    u.uLens!.value.set(lens.vignette, lens.flash, lens.fade, lens.iris);
+    u.uAspect!.value = this.aspect;
+    this.glass.visible = lens.vignette + lens.flash + lens.fade + lens.iris > 0.002;
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  dispose(): void {
+    this.renderer.dispose();
+  }
+}
+
+const lit = (lamp: THREE.Light, [r, g, b, strength]: [number, number, number, number]) => {
+  lamp.color.setRGB(r, g, b, THREE.SRGBColorSpace);
+  lamp.intensity = strength;
+};
+
+function lensMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthTest: false, depthWrite: false,
+    uniforms: { uLens: { value: new THREE.Vector4() }, uAspect: { value: 1 } },
+    vertexShader: 'varying vec2 vAt; void main() { vAt = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: /* glsl */ `
+      varying vec2 vAt; uniform vec4 uLens; uniform float uAspect;
+      void main() {
+        float far = length(vAt * vec2(0.86, 0.92));
+        float dark = uLens.x * smoothstep(0.42, 1.38, far) * 1.25;
+        vec2 round = vAt * vec2(uAspect, 1.0) / max(uAspect, 1.0);
+        dark = max(dark, smoothstep(0.0, 0.012, length(round) - (1.0 - uLens.w) * 1.5) * step(0.001, uLens.w));
+        dark = clamp(max(dark, uLens.z), 0.0, 1.0);
+        float white = uLens.y * (1.0 - dark);
+        float a = clamp(dark + white, 0.0, 1.0);
+        gl_FragColor = vec4(mix(vec3(0.03, 0.01, 0.05), vec3(1.0, 0.98, 0.94), white / max(a, 0.001)), a);
+      }`,
+  });
+}
