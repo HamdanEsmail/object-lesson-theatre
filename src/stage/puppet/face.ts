@@ -1,0 +1,99 @@
+import * as THREE from 'three';
+import type { Mood } from '@shared/words';
+import { canvas, inkOf, textureOf } from '../canvas';
+import { blink, moodFace, type FaceState } from './moods';
+import { paintFace, styleFor, type FaceStyle } from './paint-face';
+
+/**
+ * A face that can be put on anything: papers, props, a cloud. The actors use the same painter, but bend their face
+ * together with their body.
+ *
+ *   const face = makeFace(1.1, { lids: '#5fc3f2' });
+ *   sprite.add(face.mesh);          // the middle of the face is the origin, it looks towards +z
+ *   face.set({ mood: 'scared', look: [0.6, 0], mouth: 0.4, t });
+ */
+export interface Face {
+  readonly mesh: THREE.Object3D;
+  /** `look` is -1 to 1, y down. `mouth` is the loudness of the voice, 0 to 1. The same numbers give the same face. */
+  set(s: { mood: Mood; look?: [number, number]; mouth?: number; t: number }): void;
+}
+
+/** The plane is larger than the face, because brows, sweat and tears reach beyond it. */
+export const ROOM = 512 / 300;
+
+/** @param size diameter of the circle that the face fills, in world units. */
+export function makeFace(size: number, o: { lids?: string; lashes?: boolean } = {}): Face {
+  const skin = new FaceSkin(styleFor(o.lids ?? '#8a5a4a', { lashes: o.lashes }), 256);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size * ROOM, size * ROOM), skin.material);
+  mesh.renderOrder = 3;
+  mesh.position.z = 0.02;
+  const seed = size * 10 + (o.lids?.length ?? 0);
+  const holder = new THREE.Group();
+  holder.add(mesh);
+  const state = moodFace('calm');
+  return {
+    mesh: holder,
+    set({ mood, look, mouth, t }) {
+      moodFace(mood, state);
+      if (look) {
+        state.lookX = look[0];
+        state.lookY = look[1];
+      }
+      if (mouth !== undefined) speak(state, mouth);
+      state.open *= blink(t, seed);
+      skin.paint(state, t);
+    },
+  };
+}
+
+/** Lays the movement of speaking over the mouth of a mood. */
+export function speak(state: FaceState, loudness: number): void {
+  if (loudness <= 0.02) return;
+  state.mouth = Math.max(state.mouth * 0.35, Math.min(1.1, loudness * 1.18));
+  state.grit = 0;
+}
+
+/** The canvas of one face. It is painted again only when something visible has changed. */
+export class FaceSkin {
+  readonly material: THREE.MeshLambertMaterial;
+  private readonly picture: HTMLCanvasElement;
+  private readonly texture: THREE.CanvasTexture;
+  private last = '';
+
+  constructor(public style: FaceStyle, private readonly size = 384) {
+    this.picture = canvas(size, size);
+    this.texture = textureOf(this.picture);
+    this.material = new THREE.MeshLambertMaterial({
+      map: this.texture, transparent: true, alphaTest: 0.02, side: THREE.DoubleSide, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -2,
+    });
+  }
+
+  /** Returns whether it had to paint. */
+  paint(state: FaceState, t: number): boolean {
+    const key = keyOf(state, t);
+    if (key === this.last) return false;
+    this.last = key;
+    paintFace(inkOf(this.picture), this.size, this.style, state, t);
+    this.texture.needsUpdate = true;
+    return true;
+  }
+
+  restyle(style: FaceStyle): void {
+    this.style = style;
+    this.last = '';
+  }
+
+  dispose(): void {
+    this.texture.dispose();
+    this.material.dispose();
+  }
+}
+
+/** Two states with the same key look the same. Tears, trembling and sweat move by themselves, twelve times a second. */
+function keyOf(s: FaceState, t: number): string {
+  const moving = s.wobble > 0.05 || s.tear > 0.05 || s.sweat > 0.05 || s.vein > 0.05;
+  let key = moving ? `${Math.floor(t * 12)}` : '';
+  for (const name in s) key += `,${Math.round(s[name as keyof FaceState] * 24)}`;
+  return key;
+}
