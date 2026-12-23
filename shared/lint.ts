@@ -34,9 +34,13 @@ const ROUGH_MOVES = ['slap', 'arrest', 'faint', 'thunder', 'smoke', 'push', 'cle
 
 type Report = (where: string, say: string) => void;
 
-const collect = (run: (broken: Report) => void): Problem[] => {
+const collect = (run: (broken: Report, clumsy: Report, elsewhere: Report) => void): Problem[] => {
   const out: Problem[] = [];
-  run((where, say) => out.push({ level: 'broken', where, say }));
+  run(
+    (where, say) => out.push({ level: 'broken', where, say }),
+    (where, say) => out.push({ level: 'clumsy', where, say }),
+    (where, say) => out.push({ level: 'broken', where, say, elsewhere: true }),
+  );
   return out;
 };
 const linesOf = (scenes: Scene[]) => scenes.flatMap((s) => s.beats.filter(isLine));
@@ -118,33 +122,33 @@ function stillPlanned(piece: PieceId, before: Scene[], plan: PieceId[]): boolean
 
 /** Before a scene is let out. `before` are the written scenes that are already out. */
 export function lintScene(s: Scene, before: Scene[], header: Header, sheet: Sheet): Problem[] {
-  return collect((broken) => {
+  return collect((broken, clumsy, elsewhere) => {
     const gentle = sheet.tone === 'gentle';
     const here = at(s);
     const facts = new Set(sheet.facts.map((f) => f.id));
     const lines = s.beats.filter(isLine);
     const moves = s.beats.filter(isMove);
-    if (!stillPlanned(s.piece, before, header.plan)) broken(here, `the plan has no ${s.piece} here`);
+    if (!stillPlanned(s.piece, before, header.plan)) elsewhere(here, `the plan has no ${s.piece} here`);
     if (!s.beats.length && s.piece !== 'guess') broken(here, 'nothing happens in it');
 
     for (const line of lines) {
-      if (countWords(line.text) > LIMITS.line) broken(here, `too long (${countWords(line.text)} words, at most ${LIMITS.line}): ${line.text}`);
+      if (countWords(line.text) > LIMITS.line) clumsy(here, `too long (${countWords(line.text)} words, at most ${LIMITS.line}): ${line.text}`);
       for (const f of line.facts) if (!facts.has(f)) broken(here, `there is no fact ${f}`);
     }
     for (const m of moves) if (m.verb === 'pin') for (const a of m.args) if (/^f\d/.test(a) && !facts.has(a)) broken(here, `there is no fact ${a}`);
     const n = wordsIn([s]);
     const most = s.piece === 'wake' ? LIMITS.wake : LIMITS.scene;
-    if (n > most) broken(here, `${n} words, at most ${most}`);
+    if (n > most) clumsy(here, `${n} words, at most ${most}`);
 
     if (s.piece === 'inside') {
-      if (moves.length < 2) broken(here, 'inside needs at least two moves of its rig');
+      if (moves.length < 2) clumsy(here, 'inside needs at least two moves of its rig');
       if (!lines.some((l) => l.facts.length)) broken(here, 'the lines inside must name their facts');
     }
     if (s.piece === 'truth') {
       const first = lines[0];
       if (!first) broken(here, 'truth needs a line that gives the answer');
       else if (!first.facts.length) broken(here, 'the answer must name its facts');
-      if (!gentle && !s.opts.stamp) broken(here, 'truth needs stamp=, one to three words');
+      if (!gentle && !s.opts.stamp) clumsy(here, 'truth needs stamp=, one to three words');
     }
     if (s.piece === 'guess') lintGuess(s, sheet, broken);
 

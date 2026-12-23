@@ -23,10 +23,15 @@ import {
  */
 
 export interface Problem {
-  /** `broken` has to be rewritten, `dropped` was left out and the play still works. */
-  level: 'broken' | 'dropped';
+  /**
+   * `broken` has to be rewritten, or the scene stays out. `clumsy` should be rewritten, but leaving the scene out would be
+   * worse. `dropped` was left out by the reader, and the play still works.
+   */
+  level: 'broken' | 'clumsy' | 'dropped';
   where: string;
   say: string;
+  /** The fault lies outside of this scene, so rewriting the scene would only ruin it. */
+  elsewhere?: true;
 }
 
 export type ReaderEvent = { type: 'header'; header: Header } | { type: 'scene'; scene: Scene } | { type: 'problem'; problem: Problem };

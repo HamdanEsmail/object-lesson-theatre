@@ -6,9 +6,8 @@ import type { Verdict } from '../../writer';
 
 /** Everything about one scene that can be decided without the network. */
 
-/** These problems make a scene a little clumsy, not wrong. Leaving the scene out would be worse. */
-const CLUMSY = /^(too long \(|\d+ words, at most|inside needs at least two moves|truth needs stamp=)/;
-export const stops = (problems: Problem[]): Problem[] => problems.filter((p) => p.level === 'broken' && !CLUMSY.test(p.say));
+/** With one of these a scene does not go on stage. */
+export const stops = (problems: Problem[]): Problem[] => problems.filter((p) => p.level === 'broken');
 
 export interface Judged {
   scene: Scene | null;
