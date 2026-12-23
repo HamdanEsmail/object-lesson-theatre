@@ -1,5 +1,6 @@
 import type { RawPage, Search } from '../../writer';
 import { sleep, within } from '../lib/time';
+import { address } from './address';
 
 /** Credits are few: 2 for the search and 1 for every page that is read. */
 const MOST_PAGES = 5;
@@ -9,7 +10,7 @@ const PATIENCE = 22_000;
 export async function search(wish: Search): Promise<RawPage[]> {
   const ask = () =>
     within(PATIENCE, 'Firecrawl', async (signal) => {
-      const res = await fetch('https://api.firecrawl.dev/v2/search', {
+      const res = await fetch(address('https://api.firecrawl.dev/v2/search'), {
         method: 'POST',
         signal,
         headers: { Authorization: `Bearer ${process.env.FIRECRAWL_API_KEY ?? ''}`, 'Content-Type': 'application/json' },

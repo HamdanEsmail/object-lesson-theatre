@@ -4,6 +4,7 @@ import type { Id } from './_generated/dataModel';
 import { type ActionCtx, internalAction, internalMutation, internalQuery } from './_generated/server';
 import { MINUTE, SECOND, sleep } from './lib/time';
 import { messageOf, report } from './lib/report';
+import { address } from './partners/address';
 import { daytona } from './partners/daytona';
 
 /**
@@ -21,7 +22,7 @@ const START = 40 * SECOND;
 const CUT = 45 * SECOND;
 
 const snapshot = () => process.env.WORKSHOP_SNAPSHOT ?? '';
-const api = () => daytona(process.env.DAYTONA_API_KEY ?? '');
+const api = () => daytona(process.env.DAYTONA_API_KEY ?? '', address('https://app.daytona.io/api'));
 
 type Claim = { workshop: Id<'workshops'>; sandbox: string | null } | null;
 

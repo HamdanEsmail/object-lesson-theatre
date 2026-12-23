@@ -62,7 +62,7 @@ export function fakeCrew(kind: FilmKind): Crew {
     },
     async search(wish: Search): Promise<RawPage[]> {
       await take('search');
-      return ((await instead.search?.(wish as never)) as RawPage[] | undefined) ?? pagesOf(sheet);
+      return ((await instead.search?.(wish as never)) as RawPage[] | undefined) ?? pagesOf(sheet, wish.query);
     },
     async speak(text, voice) {
       return ((await instead.speak?.({ text, voice } as never)) as { mp3: ArrayBuffer; seconds: number } | undefined) ?? null;
@@ -83,15 +83,15 @@ export const CUT_OFF = '%%%';
 const wordsOf = (ask: Ask<unknown>) => ask.user.map((part) => (part.type === 'text' ? part.text : '')).join('\n');
 
 /** Pages on which every quote of the sheet can be found, so that the real check of the quotes has something to do. */
-const pagesOf = (sheet: Sheet): RawPage[] =>
+export const pagesOf = (sheet: Sheet, question: string): RawPage[] =>
   sheet.sources.map((source, i) => {
-    const quotes = sheet.facts.filter((f) => f.source === i).map((f) => `In the study of this question it says because ${f.quote} and so on.`);
-    const filler = Array.from({ length: 6 }, (_, k) => `Paragraph ${k + 1} of the page about ${sheet.question} It explains slowly and carefully why researchers think so, and what they tried.`);
+    const quotes = sheet.facts.filter((f) => f.source === i).map((f) => `${question} In the study it says because ${f.quote} and so on.`);
+    const filler = Array.from({ length: 6 }, (_, k) => `Paragraph ${k + 1} of the page about ${question} It explains slowly and carefully why researchers think so, and what they tried.`);
     return { url: source.url, title: source.title, markdown: [...quotes, ...filler].join('\n\n') };
   });
 
 /** The choices were shuffled for this show; a real writer follows the order of the sheet, so the model play has to as well. */
-function inOrderOf(asked: string, play: string): string {
+export function inOrderOf(asked: string, play: string): string {
   const kindOf = (line: string) => (line.startsWith('+') ? 'right' : line.includes('(common)') ? 'common' : 'wrong');
   const isChoice = (line: string) => /^[-+] /.test(line);
   const wanted = (/The vote: .*\n((?:[-+] .*\n?){3})/.exec(asked)?.[1] ?? '').split('\n').filter(isChoice).map(kindOf);

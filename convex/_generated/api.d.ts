@@ -25,6 +25,7 @@ import type * as lib_report from "../lib/report.js";
 import type * as lib_steps from "../lib/steps.js";
 import type * as lib_tables from "../lib/tables.js";
 import type * as lib_time from "../lib/time.js";
+import type * as partners_address from "../partners/address.js";
 import type * as partners_claude from "../partners/claude.js";
 import type * as partners_daytona from "../partners/daytona.js";
 import type * as partners_fake from "../partners/fake.js";
@@ -60,6 +61,7 @@ declare const fullApi: ApiFromModules<{
   "lib/steps": typeof lib_steps;
   "lib/tables": typeof lib_tables;
   "lib/time": typeof lib_time;
+  "partners/address": typeof partners_address;
   "partners/claude": typeof partners_claude;
   "partners/daytona": typeof partners_daytona;
   "partners/fake": typeof partners_fake;

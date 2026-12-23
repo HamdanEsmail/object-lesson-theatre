@@ -1,6 +1,7 @@
 import type { FilmKind } from '../../shared/types';
 import type { Voice } from '../../shared/words';
 import { sleep, within } from '../lib/time';
+import { address } from './address';
 
 /**
  * Who speaks which part. The voices come from AssemblyAI's own library (assemblyai.com/docs/tts/voices), none of them
@@ -41,7 +42,7 @@ const BIT_RATE = 64_000;
 export async function speak(text: string, voice: Voice): Promise<Spoken> {
   const ask = () =>
     within(PATIENCE, 'AssemblyAI', async (signal) => {
-      const res = await fetch('https://tts.us.assemblyai.com/v1/speech', {
+      const res = await fetch(address('https://tts.us.assemblyai.com/v1/speech'), {
         method: 'POST',
         signal,
         headers: { Authorization: process.env.ASSEMBLYAI_API_KEY ?? '', 'Content-Type': 'application/json' },
@@ -70,7 +71,7 @@ export async function hear(audio: ArrayBuffer, type: string): Promise<string> {
   return within(15_000, 'AssemblyAI', async (signal) => {
     const body = new FormData();
     body.append('audio', new Blob([audio], { type }), 'question');
-    const res = await fetch('https://sync.assemblyai.com/v1/transcribe', {
+    const res = await fetch(address('https://sync.assemblyai.com/v1/transcribe'), {
       method: 'POST',
       signal,
       headers: { Authorization: process.env.ASSEMBLYAI_API_KEY ?? '', 'X-AAI-Model': 'universal-3-6-pro' },

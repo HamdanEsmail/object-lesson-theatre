@@ -4,6 +4,7 @@ import { type Usage, costOf } from '../lib/money';
 import { messageOf } from '../lib/report';
 import { Costly, type Paid } from '../lib/steps';
 import { sleep } from '../lib/time';
+import { address } from './address';
 
 const TRIES = 2;
 /** Seconds a visitor is made to wait at most, for one try. */
@@ -13,7 +14,7 @@ const patience = (ask: string) => (PATIENCE[ask] ?? 30) * 1000;
 const client = () =>
   new Anthropic({
     apiKey: process.env.ANTHROPIC_API_KEY ?? '',
-    ...(process.env.ANTHROPIC_BASE_URL && { baseURL: process.env.ANTHROPIC_BASE_URL }),
+    baseURL: address('https://api.anthropic.com'),
     maxRetries: 0, // tries are counted here, together with what they cost
     logLevel: 'off', // else ANTHROPIC_LOG could make it log a visitor's words
   });
