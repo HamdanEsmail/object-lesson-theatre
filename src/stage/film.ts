@@ -18,9 +18,8 @@ import { Petals } from './sets/burst';
 import type { StageSet } from './sets/kit';
 import { gala } from './sets/gala';
 import { lineup } from './sets/lineup';
-import { office } from './sets/office';
+import { roomOf } from './sets/places';
 import { tunnel } from './sets/tunnel';
-import { villa } from './sets/villa';
 import { TableView } from './table';
 import { type World, scrap } from './world';
 
@@ -32,6 +31,8 @@ export interface Production extends Film {
   learn(papers: readonly Paper[]): void;
   /** Cuts out a paper that will be needed. Words that are no paper cost nothing. */
   cut(id: string): void;
+  /** The light of the place that is shown right now. */
+  tone(u: number): void;
   /** Does something, and whatever is hung up meanwhile belongs to `props`. */
   during<T>(props: Props, job: () => T): T;
   /** Everything that all scenes share goes to the graphics card, and the page forgets the painted walls: phones have little room for them. */
@@ -74,9 +75,11 @@ export function* producing(world: World, table: TablePhoto, o: FilmOptions): Ste
   view.hide();
   for (const n of view.naps) n.puppet.group.visible = false;
   yield;
-  const stuff = { table, dress: o.gentle ? { ...header.set, time: 'evening' as const } : header.set, gentle: o.gentle };
+  const stuff = { table, dress: o.gentle ? { ...header.set, time: 'evening' as const } : header.set, gentle: o.gentle, calm: o.calm };
   const sets = new Map<SetId, StageSet>();
-  const makers: [SetId, () => StageSet][] = kind === 'soap' ? [['gala', () => gala(stuff)], ['villa', () => villa(stuff)]] : [['lineup', () => lineup(stuff)], ['office', () => office(stuff)]];
+  // The pieces ask for the room of their film. Which one that is was decided by the writer; only that one is built.
+  const room = () => roomOf(header.set.place, kind)(stuff);
+  const makers: [SetId, () => StageSet][] = kind === 'soap' ? [['gala', () => gala(stuff)], ['villa', room]] : [['lineup', () => lineup(stuff)], ['office', room]];
   for (const [id, make] of [['tunnel', () => tunnel(stuff, kind)] as const, ...makers]) {
     const s = make();
     s.group.visible = false;
@@ -134,6 +137,9 @@ export function* producing(world: World, table: TablePhoto, o: FilmOptions): Ste
     },
     cut(id) {
       if (papers.has(id) || roles.has(id) || id in ARTS) sheetFrom(film.picture(id));
+    },
+    tone(u) {
+      for (const s of sets.values()) if (s.group.visible) s.tone?.(world, u);
     },
     during(props, job) {
       const before = mine, cards = world.camera.children.length;

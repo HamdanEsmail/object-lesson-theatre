@@ -96,6 +96,7 @@ export function project(film: Production, reel: Reel, u: number, shut = 0): void
   film.veil();
   const cam = film.during(reel.props, () => reel.staging.draw(u));
   if (shut > 0) film.front.draw(u, shut, shut);
+  film.tone(u);
   film.world.aim(cam);
   film.world.shoot();
   const front = reel.staging.over && film.during(reel.props, () => reel.staging.over!(u));

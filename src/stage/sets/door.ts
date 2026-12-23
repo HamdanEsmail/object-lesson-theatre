@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { FilmKind, TimeOfDay } from '@shared/words';
 import { type Ink, gold, halo, painted, rimmed, shade } from '../canvas';
+import { fitFont } from '../cards';
 import { SHOW } from '../fonts';
 import { mix } from '../math';
 import { type SetStuff, WALL_Z, at, boltPicture, flat, sky } from './kit';
@@ -15,8 +16,15 @@ export interface Door {
   draw(open: number, storm: number): void;
 }
 
+/** What a place changes about its door. Two wings may have holes for the panes; the single leaf always has frosted glass. */
+export interface DoorLook {
+  wing?: () => HTMLCanvasElement;
+  leaf?: { wood: [string, string, string]; words: [string, string] };
+  casing?: string;
+}
+
 /** The door of the drama: two golden wings with a storm behind them, or frosted glass with a name on it. */
-export function door(kind: FilmKind, { dress }: Pick<SetStuff, 'dress'>): Door {
+export function door(kind: FilmKind, { dress }: Pick<SetStuff, 'dress'>, look: DoorLook = {}): Door {
   const group = new THREE.Group(), soap = kind === 'soap', w = soap ? 3.3 : 2.9, h = soap ? 5.3 : 4.9;
   const night: TimeOfDay = dress.time === 'day' || dress.time === 'morning' ? 'evening' : dress.time;
   const behind = soap
@@ -26,7 +34,7 @@ export function door(kind: FilmKind, { dress }: Pick<SetStuff, 'dress'>): Door {
   group.add(at(behind, 0, h / 2, WALL_Z + 0.12), bolt);
   const wings = (soap ? [-1, 1] : [-1]).map((side) => {
     const hinge = new THREE.Group(), wide = soap ? w / 2 : w;
-    const leaf = flat(soap ? goldenWing() : glassDoor(), wide, { h });
+    const leaf = flat(soap ? (look.wing ?? goldenWing)() : glassDoor(look.leaf), wide, { h });
     if (!soap) Object.assign(leaf.material as THREE.Material, { transparent: true, alphaTest: 0, alphaToCoverage: false, depthWrite: false });
     leaf.castShadow = soap;
     leaf.position.x = (-side * wide) / 2;
@@ -36,7 +44,7 @@ export function door(kind: FilmKind, { dress }: Pick<SetStuff, 'dress'>): Door {
     group.add(hinge);
     return { hinge, side };
   });
-  group.add(at(flat(casing(soap), w + 1, { h: h + 0.5 }), 0, h / 2 + 0.25, LEAF_Z + 0.03));
+  group.add(at(flat(casing(soap, look.casing), w + 1, { h: h + 0.5 }), 0, h / 2 + 0.25, LEAF_Z + 0.03));
   // the light that falls into the room
   const beam = flat(beamPicture(soap), 7.5, { h: 7, glow: true });
   beam.rotation.x = -Math.PI / 2;
@@ -83,12 +91,13 @@ const goldenWing = () => painted(330, 1060, (g) => {
   g.arc(300, 560, 20, 0, 7);
   g.fill();
 });
-const glassDoor = () => painted(600, 1010, (g) => {
+const OFFICE: NonNullable<DoorLook['leaf']> = { wood: ['#7a4322', '#8f5230', '#6a3819'], words: ['Private', 'Eye'] };
+const glassDoor = ({ wood: [left, middle, right], words: [small, large] } = OFFICE) => painted(600, 1010, (g) => {
   g.fillStyle = 'rgba(255,238,196,.5)';
   g.fillRect(74, 74, 452, 560);
   g.fillStyle = 'rgba(255,255,255,.18)';
   for (let i = 0; i < 26; i++) g.fillRect(74 + i * 17.5, 74, 7, 560);
-  g.fillStyle = shade(g, [0, 0, 600, 0], [[0, '#7a4322'], [0.5, '#8f5230'], [1, '#6a3819']]);
+  g.fillStyle = shade(g, [0, 0, 600, 0], [[0, left], [0.5, middle], [1, right]]);
   g.beginPath();
   g.rect(0, 0, 600, 1010);
   g.rect(526, 74, -452, 560);
@@ -96,10 +105,10 @@ const glassDoor = () => painted(600, 1010, (g) => {
   panel(g, 86, 690, 428, 250, 'rgba(30,10,0,.6)');
   g.textAlign = 'center';
   g.fillStyle = '#2a1408';
-  g.font = `96px ${SHOW}`;
-  g.fillText('Private', 300, 190);
-  g.font = `150px ${SHOW}`;
-  g.fillText('Eye', 300, 330);
+  fitFont(g, small, SHOW, 96, 400);
+  g.fillText(small, 300, 190);
+  fitFont(g, large, SHOW, 150, 400);
+  g.fillText(large, 300, 330);
   g.lineWidth = 7;
   g.strokeStyle = '#2a1408';
   g.beginPath();
@@ -111,8 +120,8 @@ const glassDoor = () => painted(600, 1010, (g) => {
   g.arc(556, 664, 24, 0, 7);
   g.fill();
 });
-const casing = (soap: boolean) => rimmed(520, 660, (g) => {
-  g.fillStyle = soap ? gold(g, 0, 0, 520, 660) : '#4c2812';
+const casing = (soap: boolean, colour?: string) => rimmed(520, 660, (g) => {
+  g.fillStyle = colour ?? (soap ? gold(g, 0, 0, 520, 660) : '#4c2812');
   g.beginPath();
   g.rect(8, 8, 504, 660);
   g.rect(452, 62, -384, 620);

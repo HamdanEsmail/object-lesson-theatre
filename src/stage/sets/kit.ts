@@ -7,6 +7,7 @@ import { averageOf } from '../cut';
 import { emptied } from '../emptied';
 import { TAU, hash } from '../math';
 import { plainPaper } from '../paper-material';
+import type { World } from '../world';
 
 /** What a scene asks of its set. Everything has a resting state, so most scenes ask for nothing. */
 export interface SetState {
@@ -34,6 +35,8 @@ export interface StageSet {
   /** Half of the width that may be seen, in world units, and how far back the wall stands. */
   readonly half: number;
   draw(t: number, o?: SetState): void;
+  /** Lays the light of the place over the light of the scene, just before the picture is taken. */
+  tone?(world: World, t: number): void;
 }
 
 /** What a set is built from: the visitor's own table and what the writer said about time and weather. */
@@ -42,6 +45,8 @@ export interface SetStuff {
   dress: SetDress;
   /** A film without loud colours. */
   gentle?: boolean;
+  /** No light that moves by itself. */
+  calm?: boolean;
 }
 
 export const WALL_Z = -3.6;
@@ -122,7 +127,7 @@ export const glowPicture = (colour = '255,200,110'): HTMLCanvasElement => painte
   g.fillRect(0, 0, 128, 128);
 });
 
-const SKIES: Record<SetDress['time'], [string, string, string]> = {
+export const SKIES: Record<SetDress['time'], [string, string, string]> = {
   morning: ['#7fc4e8', '#ffd9b0', '#fff0c8'], day: ['#4aa8e0', '#9ad8f0', '#e8f8ff'],
   evening: ['#3a1c5e', '#c0467a', '#ffa25e'], night: ['#120a34', '#3c1a62', '#8a3a7a'],
 };
@@ -201,6 +206,17 @@ export function pattern(g: Ink, w: number, h: number, step: number, draw: (g: In
     }
   }
 }
+/** Checked cloth, for curtains and picnics. */
+export const gingham = (g: Ink, x: number, y: number, w: number, h: number, step: number, colour: string, ground: string) => {
+  g.fillStyle = ground;
+  g.fillRect(x, y, w, h);
+  g.save();
+  g.globalAlpha = 0.52;
+  g.fillStyle = colour;
+  for (let i = 0; i * step * 2 < w; i++) g.fillRect(x + i * step * 2, y, step, h);
+  for (let i = 0; i * step * 2 < h; i++) g.fillRect(x, y + i * step * 2, w, step);
+  g.restore();
+};
 export { dot, heart };
 
 export const boltPicture = (): HTMLCanvasElement => painted(300, 640, (g) => {

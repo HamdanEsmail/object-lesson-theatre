@@ -139,6 +139,14 @@ export type Weather = (typeof WEATHERS)[number];
 export const TIMES = ['morning', 'day', 'evening', 'night'] as const;
 export type TimeOfDay = (typeof TIMES)[number];
 
+/** Where the story lives. Each place plays all scenes, in both kinds of film, with a light of its own. */
+export const PLACES = {
+  room: 'the villa in a soap opera, the office in a detective case. When no other place fits the question',
+  kitchen: 'a kitchen at night: a stove with a steaming pot, hanging pans, shelves and a window. In a detective case police tape runs through it. For food, cooking, cleaning, everything in the house',
+  sky: 'outside on a hill under a huge sky with the sun or the moon, clouds, the weather and a small town far away. For sky, weather, space, seasons, plants and animals',
+} as const;
+export type Place = keyof typeof PLACES;
+
 /**
  * What a word after a verb may be:
  * who = a role or a paper, role, paper, fact (f1), n (a number), text ("in quotes"), or one of the words listed with |.

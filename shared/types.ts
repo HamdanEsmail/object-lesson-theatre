@@ -1,4 +1,4 @@
-import type { Art, Effect, FilmKind, Gesture, Mood, PieceId, TimeOfDay, Voice, Wear, Weather } from './words';
+import type { Art, Effect, FilmKind, Gesture, Mood, PieceId, Place, TimeOfDay, Voice, Wear, Weather } from './words';
 
 export type { FilmKind } from './words';
 
@@ -122,6 +122,8 @@ export interface SetDress {
   weather: Weather;
   time: TimeOfDay;
   props: string[]; // ids of papers that stand around as scenery
+  /** Where the story lives. Without it in the room of the film, as in all shows before December 24. */
+  place?: Place;
 }
 
 export interface Header {

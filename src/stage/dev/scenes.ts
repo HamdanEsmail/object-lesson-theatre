@@ -17,7 +17,7 @@ export function modelPlay(name: string, table?: TablePhoto, cast?: string) {
   return written(name, table, cast);
 }
 
-interface Options { words?: string | undefined; aspect?: string | undefined; w?: string | undefined; columns?: string | undefined; table?: string | undefined; cast?: string | undefined; calm?: string | undefined; as?: string | undefined; gentle?: string | undefined; big?: string | undefined }
+interface Options { words?: string | undefined; aspect?: string | undefined; w?: string | undefined; columns?: string | undefined; table?: string | undefined; place?: string | undefined; time?: string | undefined; weather?: string | undefined; cast?: string | undefined; calm?: string | undefined; as?: string | undefined; gentle?: string | undefined; big?: string | undefined }
 
 /**
  * Stills of a scene. A play without a vote is a gentle one: `bath meet 1,2.5,4`. Without seconds six pictures spread over the scene; `bath all` shows every
@@ -27,6 +27,7 @@ export async function sceneSheet(play: string, o: Options): Promise<HTMLCanvasEl
   const [which = 'all', times] = (o.words ?? '').split(' ');
   await loadFonts();
   const table = await loadTable(o.table), { kind, header, scenes } = await findPlay(play, table, o);
+  for (const what of ['place', 'time', 'weather'] as const) if (o[what]) Object.assign(header.set, { [what]: o[what] });
   const aspect = Number(o.aspect ?? 1.78), w = Number(o.w ?? (aspect < 1 ? 300 : 520));
   const world = new World(canvas(8, 8), { keep: true, shadows: 1024 });
   world.resize(w, Math.round(w / aspect), 1);
