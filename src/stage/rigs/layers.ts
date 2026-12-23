@@ -174,7 +174,7 @@ export const layers: MakeRig = (ctx) => {
       }
       all.forEach((l, i) => {
         const at = eye.inside(W / 2 - l.label.w * (upright ? 0.36 : 0.1), names[i]!, l.z + 0.4, l.label, cam);
-        l.label.set({ x: at.x, y: at.y, z: l.z + 0.4, k: at.k * ramp(u, 0.7 + i * 0.12, 0.4, ease.back), lit: l.lit.at(u) });
+        l.label.set({ x: at.x, y: at.y, z: l.z + 0.4, k: at.k * ramp(u, 0.7 + i * 0.12, 0.4, ease.back) * clamp((0.55 - Math.abs(at.y - names[i]!)) * 10), lit: l.lit.at(u) });
       });
       if (traveller) {
         const v = place_.at(u), k = shown.at(u) * (1.15 / Math.max(traveller.w, traveller.h)), x = upright ? -0.5 : -0.4;

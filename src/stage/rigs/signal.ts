@@ -136,6 +136,7 @@ export const signal: MakeRig = (ctx) => {
   return {
     group, cues,
     draw(u) {
+      const cam = eye.at(u);
       links.forEach((l, i) => {
         const cut = l.cut.at(u), sway = 0.03 * Math.sin(u * 1.3 + i);
         l.halves.forEach((h, side) => {
@@ -198,12 +199,14 @@ export const signal: MakeRig = (ctx) => {
         s.halo.material.opacity = 0.6 * lit * (0.9 + 0.1 * Math.sin(u * 5 + i));
         const a = s.art, fit = (R * 1.42) / Math.max(a.w, a.h);
         a.set({ x: 0, y: (-a.h * fit) / 2, z: 0.1, k: fit * size ** 0.4, tint: dark > 0.02 ? '#1c1c44' : warm ? '#ff5a26' : '#ffffff', tintK: dark > 0.02 ? 0.72 * dark : warm ? 0.3 * lit : 0, glow: 0.22 * lit, squash: 0.35 * (1 - size) + 0.12 * bump, bend: 0.12 * shake }, u);
-        s.label.set({ x: s.x + (upright ? Math.sign(s.x) * 0.34 : 0), y: s.y - R * (0.35 + 0.65 * size) - 0.26, z: 0.5, k: arrive * (n > 4 && !upright ? 0.85 : 1), lit: lit * 0.7 });
+        const under = s.y - R * (0.35 + 0.65 * size) - 0.26, tag = upright ? eye.inside(s.x + Math.sign(s.x) * 0.34, under, 0.5, s.label, cam) : { x: s.x, y: under };
+        // a name leaves the picture together with its station
+        const seen = clamp((0.3 - Math.abs(tag.y - under)) * 12) * clamp((1.1 - Math.abs(tag.x - s.x)) * 8);
+        s.label.set({ x: tag.x, y: tag.y, z: 0.5, k: arrive * seen * (n > 4 && !upright ? 0.85 : 1), lit: lit * 0.7 });
       });
-      const cam = eye.at(u);
       if (line) {
         const at = eye.inside(upright ? 1.05 : 0, upright ? low + H + 0.2 : low + 2.55, 0.3, line, cam), off = Math.abs(at.y - (upright ? low + H + 0.2 : low + 2.55));
-        line.set({ ...at, z: 0.3, k: at.k * clamp(2 - off * 2.2) * ramp(u, 0.8, 0.4, ease.back) });
+        line.set({ ...at, z: 0.3, k: at.k * clamp((0.75 - off) * 8) * ramp(u, 0.8, 0.4, ease.back) });
       }
       return cam;
     },

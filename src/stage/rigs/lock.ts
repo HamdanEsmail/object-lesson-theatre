@@ -66,7 +66,7 @@ export const lock: MakeRig = (ctx) => {
   const flash = place(glow('#fff2b0', S * 2.6), 0, middle, 0.7), rays = place(rayWheel(S * 2.5), 0, middle, -0.35);
   const flashes: { t: number; much: number }[] = [], shine = new Track(0);
   group.add(flash, rays);
-  const eye = new Eye(ctx, { x: 0, y: middle - 0.12, w: upright ? S * 1.75 : S * (three ? 4 : 3.7), h: upright ? S * (three ? 3.7 : 2.85) : S * 1.78 });
+  const eye = new Eye(ctx, { x: 0, y: middle - 0.12, w: upright ? S * 1.75 : S * (three ? 4 : 3.7), h: upright ? S * (three ? 3.7 : 3.05) : S * 1.78 });
   moves.forEach((m, i) => {
     const long = m.b - m.a, end = m.a + long * 0.92, p = pieceOf(m.args[0]);
     const noise = (n: Cue['noise'], t = m.a, gain = 1) => n && cues.push({ t, noise: n, gain });
