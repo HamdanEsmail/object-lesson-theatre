@@ -7,7 +7,7 @@ export const onionSheet: Sheet = {
   answer:
     'Inside an onion two substances are kept apart. The knife breaks the wall between them, they make a stinging gas, and your eyes wash it out with tears.',
   facts: [
-    { id: 'f1', kind: 'cause', say: 'In a whole onion cell the enzyme and the sulfur substance are kept apart; cutting brings them together.', quote: 'When an onion is cut, the cells are broken and the enzyme mixes with the sulfur compounds', source: 0 },
+    { id: 'f1', kind: 'cause', say: 'In a whole onion cell the enzyme and the sulfur substance are kept apart; cutting brings them together.', quote: 'one compartment inside onion cells contains an enzyme, called allinase … allinase and ACSO mix together and react', source: 0 },
     { id: 'f2', kind: 'step', say: 'Together they make a gas that stings.', quote: 'volatile chemicals released from the onion', source: 1 },
     { id: 'f3', kind: 'step', say: 'The gas irritates the nerves of the eye, and tears rinse it away.', quote: 'irritate the nerves in the cornea', source: 1 },
     { id: 'f4', kind: 'evidence', say: 'A blunt blade and a fast cut throw up more droplets.', quote: 'a greater number of droplets were released by blunter blades and faster cutting speeds.', source: 1 },
@@ -25,7 +25,7 @@ export const onionSheet: Sheet = {
   doubt: { text: 'The researchers counted droplets, not tears. How much less one cries was not measured.' },
   tryIt: null,
   sources: [
-    { title: 'Onions and tears', site: 'Library of Congress', url: 'https://www.loc.gov/everyday-mysteries/' },
+    { title: 'Curiosities: Why do onions make us cry when we cut them?', site: 'University of Wisconsin–Madison', url: 'https://news.wisc.edu/curiosities-why-do-onions-make-us-cry-when-we-cut-them/' },
     { title: 'The physics behind why cutting onions makes us cry', site: 'Physics World', url: 'https://physicsworld.com/a/the-physics-behind-why-cutting-onions-makes-us-cry/' },
   ],
 };

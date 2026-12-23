@@ -35,7 +35,7 @@ lamp (sad, to us): Your name is lost on the way. He isn't hiding it. He can't re
 SCENE: truth
 lamp (calm, to cup): So he forgets your name because the way to it is broken, not because he loves you less. {f1,f2}
 cup (puzzled, to lamp): Does he feel ANYTHING when I come?
-lamp (loving, heart, to cup): Yes. In a study, the good feeling stayed even when the reason was forgotten. {f3}
+lamp (loving, heart, to cup): Yes. In a study, the feeling stayed even when the reason was forgotten. {f3}
 
 SCENE: end
 lamp (calm, to us): There's no cure yet. People are looking for one. But you can sit with him, and that counts. {f4}
