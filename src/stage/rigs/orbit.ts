@@ -102,7 +102,8 @@ export const orbit: MakeRig = (ctx) => {
       view = { x: W[0], y: W[1], w: 4.6, h: 4.5 };
     }
     if (m.verb === 'pull') drawn.to(m.a, m.a + long * 0.4, 1).to(m.b + 0.8, m.b + 1.5, 0), noise('stretch'), noise('hum', m.a + 0.2, 0.6), (view = moon ? { ...close(), w: 5.4, h: 4.4 } : view);
-    eye.follow(m, view, moves[i + 1]);
+    // a journey round the middle and the round window need the whole picture
+    eye.follow(m, view, moves[i + 1], (m.verb === 'circle' && who !== 'moon') || m.verb === 'look' ? 0.08 : 0.38, m.verb === 'look' ? 0.3 : 0.94);
   });
   const looks = moves.filter((m) => m.verb === 'look');
 

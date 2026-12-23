@@ -14,5 +14,9 @@ import { signal } from './signal';
 import { threads } from './threads';
 import { wave } from './wave';
 
+/** A wait gives the words more time. For a model nothing happens in it, so no model hears of it. */
+export const patient = (make: MakeRig): MakeRig => (ctx) => make({ ...ctx, moves: ctx.moves.filter((m) => m.verb !== 'wait') });
+const makers: Record<RigId, MakeRig> = { balance, body, cards, count, crowd, fall, flow, layers, lock, orbit, signal, threads, wave };
+
 /** The paper models of the scene `inside`. */
-export const RIG_MAKERS: Record<RigId, MakeRig> = { balance, body, cards, count, crowd, fall, flow, layers, lock, orbit, signal, threads, wave };
+export const RIG_MAKERS = Object.fromEntries(Object.entries(makers).map(([id, make]) => [id, patient(make)])) as Record<RigId, MakeRig>;

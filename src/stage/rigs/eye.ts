@@ -31,9 +31,12 @@ export class Eye {
     this.turn.to(a, b, turn, ease.soft);
     return this;
   }
-  /** Comes closer for a move, closest for the big one, and gives the overview back after it. */
-  follow(m: TimedMove, v: View, next?: TimedMove, near = 0.38): this {
-    const { whole } = this, much = m.big ? 0.94 : near;
+  /**
+   * Comes closer for a move, closest for the big one, and gives the overview back after it. A model that only makes sense
+   * as a whole says how close is close enough: nobody may be cut in half at the edge.
+   */
+  follow(m: TimedMove, v: View, next?: TimedMove, near = 0.38, closest = 0.94): this {
+    const { whole } = this, much = m.big ? closest : near;
     const between = (a: number, b: number) => a + (b - a) * much;
     this.go(m.a - (m.big ? 0.65 : 0.35), m.a + (m.b - m.a) * (m.big ? 0.4 : 0.45), {
       x: between(whole.x, v.x), y: between(whole.y, v.y), w: between(whole.w, v.w), h: between(whole.h, v.h),

@@ -29,7 +29,7 @@ export const balance: MakeRig = (ctx) => {
   const load = (side: 'left' | 'right') => pieces[side].filter((p) => p.off === Infinity).length;
   let bias = load('right') - load('left');
   const lean = () => clamp((load('left') - load('right') + bias) * 0.085, -LEAN, LEAN);
-  const eye = new Eye(ctx, { x: 0, y: (top + foot) / 2 + (upright ? 0 : 0.1), w: upright ? 5.2 : arm * 2 + pan + 1.1, h: top - foot + 1.3 });
+  const eye = new Eye(ctx, { x: 0, y: (top + foot) / 2 + (upright ? 0 : 0.25), w: upright ? 5.2 : arm * 2 + pan + 1.1, h: top - foot + 1.75 });
   const swing = (a: number, value: number) => tilt.to(a, a + 1.9, value, springy);
   moves.forEach((m, i) => {
     const long = m.b - m.a, side = m.args[0] === 'right' ? 'right' : 'left', x = side === 'left' ? -arm : arm, n = clamp(Number(m.args[1]) || 1, 1, MOST);
@@ -65,7 +65,7 @@ export const balance: MakeRig = (ctx) => {
       cues.push({ t: m.a, noise: 'slide-up', gain: 0.6 }, { t: m.a + 0.9, noise: 'ding' });
       look = { x: 0, y: (top + foot) / 2 + 0.2, w: arm * 2 + pan, h: 4.6 };
     }
-    eye.follow(m, look, moves[i + 1], 0.32);
+    eye.follow(m, look, moves[i + 1], 0.06, 0.2);
   });
 
   // ---------------------------------------------------------------- the paper

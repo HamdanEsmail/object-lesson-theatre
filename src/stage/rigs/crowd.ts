@@ -332,7 +332,7 @@ export const crowd: MakeRig = (ctx) => {
           const mine = latest ? clamp(q * 1.5 - hash(k.seed + i + 0.4) * 0.5) : 1, swarm = latest && mine < 0.5 ? before : shown, warmth = warm ? heats[n]! : 0, chill = chilly * (1 - warmth);
           const paint = colourOf(k, u, hash(k.seed + i + 0.6));
           swarm.put(i, x, y, z, size * there * (latest ? 0.25 + 0.75 * Math.abs(Math.cos(mine * Math.PI)) + 0.3 * pulse(mine, 0.5, 0.5) : 1) * (1 + 0.1 * warmth), turn, {
-            ...(paint ?? { tint: warmth > 0.3 ? HOT : COLD, tintK: (warmth > 0.3 ? (warmth - 0.3) * 0.85 : chill) * tinted }), glow: warmth * 0.3 + (latest ? 0.4 * pulse(q, 0, 1) : 0),
+            ...(paint ?? { tint: warmth > 0.3 ? HOT : COLD, tintK: (warmth > 0.3 ? (warmth - 0.3) * 0.85 : chill) * tinted }), glow: warmth * 0.3 + (paint ? 0.25 * paint.tintK : 0) + (latest ? 0.4 * pulse(q, 0, 1) : 0),
           });
           halos.put(lights++, x, y, z - 0.04, size * 1.9, warmth * 0.55 * there * (0.8 + 0.2 * Math.sin(u * 9 + n)));
         }

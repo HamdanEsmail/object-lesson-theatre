@@ -77,7 +77,7 @@ export const threads: MakeRig = (ctx) => {
   group.add(name.group);
 
   // ---------------------------------------------------------------- what the moves do
-  const first = moves.find((m) => m.verb !== 'wait')?.verb, heaped = first === 'pull' || first === 'tangle', pulled = new Track(heaped ? 0 : 1), writhe = new Track(0), long = new Track(1), thick = new Track(1), curl = new Track(0), slid = new Track(0), bridges = new Track(0);
+  const first = moves[0]?.verb, heaped = first === 'pull' || first === 'tangle', pulled = new Track(heaped ? 0 : 1), writhe = new Track(0), long = new Track(1), thick = new Track(1), curl = new Track(0), slid = new Track(0), bridges = new Track(0);
   const plucks: number[] = [], sweeps: number[] = [];
   let torn = Infinity;
   const whole: View = { x: 0, y: upright ? 3.95 : 3.05, w: upright ? 5.5 : 11.4, h: upright ? 8 : 5.9 }, eye = new Eye(ctx, whole);

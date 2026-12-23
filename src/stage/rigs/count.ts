@@ -97,7 +97,7 @@ export const count: MakeRig = (ctx) => {
       clicks(change(other, goal[to]!, m.a + 0.55, long * 0.6, (j) => ({ row: r, slot: Math.max(0, had - 1 - j) })), 'coin');
       look = { x: 0, y: floor + H / 2, w: W * 1.1, h: H };
     }
-    eye.follow(m, look, moves[i + 1], 0.35);
+    eye.follow(m, look, moves[i + 1], 0.12, 0.3);
   });
 
   // ---------------------------------------------------------------- the paper
@@ -151,7 +151,7 @@ export const count: MakeRig = (ctx) => {
           l.set({ x: upright ? -W / 2 + (l.w * k) / 2 + 0.05 : -W / 2 + 1.1, y: upright ? y + each - 0.62 : y + Math.min(each * 0.55, 1.6), z: 0.6, k: on ? k * ramp(u, 0.3 + r * 0.15, 0.4, ease.back) * (1 + 0.16 * bump) : 0, lit });
         }
         const k = Math.min(1.1, (upright ? 2.1 : 2.2) / name.w);
-        name.set({ x: upright ? W / 2 - (name.w * k) / 2 - 0.05 : -W / 2 + 1.1, y: upright ? y + each - 0.62 : y - 0.05, z: 0.7, k: k * ramp(u, 0.5 + r * 0.15, 0.4, ease.back), lit });
+        name.set({ x: upright ? W / 2 - (name.w * k) / 2 - 0.05 : -W / 2 + 1.1, y: upright ? y + each - 0.62 : Math.max(y - 0.05, (name.h * k) / 2 + 0.06), z: 0.7, k: k * ramp(u, 0.5 + r * 0.15, 0.4, ease.back), lit });
       }
       if (calendar) {
         const p = pages.find((x) => u >= x.a - 0.05 && u <= x.b + 0.5) ?? pages[0]!, come = ramp(u, p.a, 0.75, springy), go = ramp(u, p.b, 0.5, ease.in), there = u >= p.a && u <= p.b + 0.5, x = 0, y = floor + H * 0.56 + (1 - come) * 5 + go * 6;

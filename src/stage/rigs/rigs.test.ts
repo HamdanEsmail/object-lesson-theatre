@@ -6,6 +6,7 @@ import { ease } from '../math';
 import { Path } from './cord';
 import { matterOf } from './matter';
 import { type Channel, Stream } from './stream';
+import { patient } from '.';
 import { Track, tremble } from './track';
 
 const here = (name: string) => fileURLToPath(new URL(name, import.meta.url));
@@ -15,6 +16,14 @@ describe('the paper models', () => {
   it.each(Object.entries(RIGS))('%s answers every move that a script may ask for', (id, rig) => {
     const text = textOf(id);
     expect(Object.keys(rig.verbs).filter((verb) => !new RegExp(`['"\\s{,]${verb}['":\\s,(]`).test(text))).toEqual([]);
+  });
+});
+
+describe('a wait', () => {
+  it('is no move for a model', () => {
+    const heard: string[] = [], move = (verb: string) => ({ verb, args: [], a: 0, b: 1, big: false });
+    patient((ctx) => (heard.push(...ctx.moves.map((m) => m.verb)), null as never))({ moves: ['wait', 'pull', 'wait', 'melt'].map(move) } as never);
+    expect(heard).toEqual(['pull', 'melt']);
   });
 });
 

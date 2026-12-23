@@ -56,7 +56,7 @@ export const TRIALS: Record<RigId, Trial> = {
   },
   orbit: {
     papers: p('sun, earth, moon'), opts: 'middle=sun | planet=earth | moon=moon',
-    verbs: { shine: ['shine'], spin: ['spin'], circle: ['circle planet half'], catchup: ['circle planet nearly', 'circle planet nearly', 'catchup'], tilt: ['tilt'], line: ['line'], look: ['look moon'], pull: ['pull'] },
+    verbs: { shine: ['shine'], spin: ['spin'], circle: ['circle planet half'], catchup: ['circle planet nearly', 'wait', 'circle planet nearly', 'wait', 'catchup'], tilt: ['tilt'], line: ['line'], look: ['look moon'], pull: ['pull'] },
   },
   body: {
     papers: p('bread'), opts: 'view=chest',
@@ -75,7 +75,7 @@ export async function auditSheet(o: Record<string, string | undefined>): Promise
   const [id = 'wave', only] = (o.words ?? '').split(' ') as [RigId, string?], trial = TRIALS[id], rig = RIGS[id];
   await loadFonts();
   const verbs = Object.keys(rig.verbs).filter((v) => !only || only.split(',').includes(v));
-  const scenes = verbs.map((v) => `SCENE: inside | rig=${id} | ${trial.opts}\n${trial.verbs[v]!.map((m) => `* ${m}${id === 'fall' || id === 'count' ? WORDS[m.split(' ')[0]!] ?? '' : ''}`).join('\n')}`);
+  const scenes = verbs.map((v) => `SCENE: inside | rig=${id} | ${trial.opts}\n* wait\n${trial.verbs[v]!.map((m) => `* ${m}${id === 'fall' || id === 'count' ? WORDS[m.split(' ')[0]!] ?? '' : ''}`).join('\n')}`);
   const text = onionScript.replace(/SCENE: inside[\s\S]*?\n\n/, `${scenes.join('\n\n')}\n\n`).replace(/\nSCENE: wake/, `${trial.papers}\n\nSCENE: wake`);
   const { script, problems } = readScript(text);
   for (const problem of problems) if (problem.level === 'clumsy') console.log(problem.say);

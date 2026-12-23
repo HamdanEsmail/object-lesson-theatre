@@ -31,10 +31,12 @@ interface Body {
 export const fall: MakeRig = (ctx) => {
   const { opts, moves } = ctx, upright = ctx.aspect < 1, group = new THREE.Group(), cues: Cue[] = [], soap = ctx.kind === 'soap';
   const two = !!opts.other, ground = opts.ground ?? 'the ground', pool = /water|sea|ocean|lake|river|pool|bath|tub|liquid|juice|soup|milk|oil/i.test(ground), ledge = !!opts.from, raises = moves.filter((m) => m.verb === 'higher');
-  const S = upright ? (two ? 1.45 : 1.9) : two ? 1.7 : 2.1, wide = upright ? 5.5 : 10.4, G = 0.62, edge = ledge ? (upright ? -0.62 : -1.35) : -wide / 2, surface = pool ? (upright ? 2.95 : 2.6) : G;
+  const S = upright ? (two ? 1.2 : 1.9) : two ? 1.7 : 2.1, wide = upright ? 5.5 : 10.4, G = 0.62, edge = ledge ? (upright ? (two ? 0.15 : -0.62) : -1.35) : -wide / 2, surface = pool ? (upright ? 2.95 : 2.6) : G;
   // The last `higher` takes the edge to the top of the picture, however many there are.
   const high = upright ? 5.3 : 3.95, level = (n: number) => G + (high - G) * (raises.length > 1 ? 0.5 + (0.5 * n) / raises.length : raises.length ? 0.6 + 0.4 * n : 1);
-  const L = new Track(ledge ? level(0) : G), top = (ledge ? high : pool ? surface + 1.1 : upright ? 4.6 : 3.4) + S * (upright ? 1.05 : 0.95) + 0.5;
+  // on an edge there has to be air above the thing for whatever flies up or hangs over it
+  const air = !ledge ? 0 : Math.max(0, ...moves.map((m) => (m.verb === 'rise' ? 1.25 : m.verb === 'toss' ? 0.9 : m.verb === 'arrow' && m.args.includes('down') ? 0.7 : 0))) * S;
+  const L = new Track(ledge ? level(0) : G), top = air + (ledge ? high : pool ? surface + 1.1 : upright ? 4.6 : 3.4) + S * (upright ? 1.05 : 0.95) + 0.5;
   const whole = { x: 0, y: (top + 0.05) / 2, w: wide - (upright ? 0.1 : 0.9), h: top + 0.25 }, eye = new Eye(ctx, whole);
   group.add(backdrop(ctx.kind, 0, top / 2 + 0.1, wide + (upright ? 1.1 : 1.6), top + 1.9, -1.6));
 
@@ -53,7 +55,7 @@ export const fall: MakeRig = (ctx) => {
   const bodies = [opts.thing!, ...(two ? [opts.other!] : [])].map(bodyOf);
   /** How far the middle is above whatever it lies on, for a thing that has turned. */
   const rest = (b: Body, turn: number) => Math.abs(Math.cos(turn)) * b.hh + Math.abs(Math.sin(turn)) * b.hw;
-  const lands = (b: Body, i: number) => (ledge ? edge + (two ? (i ? 1.05 : 1.2 + S) : upright ? 1.55 : 2.3) + b.hw * 0.3 : b.x.end);
+  const lands = (b: Body, i: number) => (ledge ? edge + (two ? (i ? 1.05 : 1.2 + S) * (upright ? 0.72 : 1) : upright ? 1.55 : 2.3) + b.hw * 0.3 : b.x.end);
   const forces: Force[] = [];
 
   // ---------------------------------------------------------------- what the moves do
@@ -74,7 +76,7 @@ export const fall: MakeRig = (ctx) => {
       };
       const hit = (t: number, much: number) => {
         b.hits.push({ t, much });
-        if (pool) noise('splash', t, 0.5 + much * 0.5);
+        if (pool && !(ledge && b.y.end > L.end)) noise('splash', t, 0.5 + much * 0.5);
         else noise('thud', t, much);
       };
       /** Pale copies at a few seconds of the way. */
@@ -84,12 +86,13 @@ export const fall: MakeRig = (ctx) => {
         b.ghosts.push({ art, t, x: b.x.at(t), y: b.y.at(t), turn: b.turn.at(t), until: Infinity });
       });
       if (m.verb === 'slide') {
-        const to = ledge ? edge + b.hw * 0.06 : x + (upright ? 1.5 : 2.6);
+        // where both are pushed, the second one stops behind the first
+        const to = ledge ? edge + b.hw * 0.06 - (j && acts(m, 0) ? S + 0.15 : 0) : x + (upright ? 1.5 : 2.6);
         b.x.to(a, end, to, ease.soft);
         noise('stretch', a, 0.6);
         frame(x, to, y, y);
       }
-      if (m.verb === 'tip' && ledge) {
+      if (m.verb === 'tip' && ledge && !(j && acts(m, 0))) {
         // turns around the edge, and slips over it a little
         const lean = -0.62, out = b.hw * 0.36, from = b.x.end;
         if (from < edge) b.x.to(a, a + long * 0.3, edge + b.hw * 0.05, ease.soft);
@@ -113,7 +116,7 @@ export const fall: MakeRig = (ctx) => {
         trail(steps.map((s) => begin + (floor - begin) * s));
         if (pool) b.y.to(floor, floor + long * 0.14, surface - b.hh * 0.7, climbs).to(floor + long * 0.14, m.b, surface + b.hh * 0.3, springy), b.wet.to(floor, floor + 0.1, 1);
         const words = m.args.map((w) => TOLD[w]).find(Boolean);
-        if (words) {
+        if (words && !(j && acts(m, 0))) {
           const label = ctx.label(words), t = begin + (floor - begin) * 0.6;
           group.add(label.group);
           b.told.push({ label, a: floor - 0.1, until: Infinity, x: b.x.at(t) + (upright ? 0.9 : 1.5) + b.hw * 0.4, y: b.y.at(t) + 0.55 });
@@ -140,7 +143,7 @@ export const fall: MakeRig = (ctx) => {
         b.lies = Math.round(goal / (TAU / 4));
         trail([0.12, 0.3, 0.52, 0.7].map((s) => a + long * s));
         noise('whoosh');
-        hit(a + long * 0.84, 0.8);
+        hit(a + long * 0.84, ledge ? 0.35 : 0.8);
         frame(x, x, y, up);
       }
       if (m.verb === 'bounce') {
@@ -181,7 +184,7 @@ export const fall: MakeRig = (ctx) => {
         frame(x, x, y, bottom);
       }
       if (m.verb === 'rise') {
-        const to = pool && y < surface - 0.1 ? surface + b.hh * 0.3 : top - S * 0.95;
+        const to = pool && y < surface - 0.1 ? surface + b.hh * 0.3 : ledge ? y + S * 1.2 : top - S * 0.95;
         b.y.to(a, end, to, ease.soft);
         if (to > surface + b.hh) b.wet.to(a, a + long * 0.4, 0);
         noise('slide-up', a, 0.8);
@@ -211,7 +214,7 @@ export const fall: MakeRig = (ctx) => {
         frame(x - (ways.includes('right') ? out : 0), x + (ways.includes('left') ? out : 0) + S * 0.8, y - (ways.includes('up') ? out : 0), y + (ways.includes('down') ? out : 0));
       }
     });
-    if (look.w) eye.follow(m, look, moves[i + 1], 0.3);
+    if (look.w) eye.follow(m, look, moves[i + 1], two && upright ? 0.1 : 0.3, two && upright ? 0.4 : 0.94);
   });
 
   // ---------------------------------------------------------------- the paper
@@ -278,7 +281,7 @@ export const fall: MakeRig = (ctx) => {
         for (const h of b.hits) {
           if (u < h.t) continue;
           flat += 0.34 * h.much * Math.exp(-(u - h.t) * 7) * Math.cos((u - h.t) * 20);
-          if (h.t > splash.t) splash = { t: h.t, much: h.much, x: b.x.at(h.t), y: pool ? surface : G + 0.1 };
+          if (h.t > splash.t) splash = { t: h.t, much: h.much, x: b.x.at(h.t), y: ledge && b.y.at(h.t) > L.at(h.t) ? L.at(h.t) + 0.1 : pool ? surface : G + 0.1 };
         }
         const upend = Math.cos(turn) ** 2 - Math.sin(turn) ** 2, k = b.k * Math.max(0.001, arrive * small);
         place(b.holder, x, y - flat * b.hh * 0.4, 0.04 + 0.05 * i, turn);
@@ -292,8 +295,11 @@ export const fall: MakeRig = (ctx) => {
           const at = eye.inside(t.x, t.y, 0.7, t.label, cam);
           t.label.set({ x: at.x, y: at.y, z: 0.7, k: at.k * ramp(u, t.a, 0.35, ease.back) * (1 - ramp(u, t.until, 0.25)), lit: 1 });
         }
-        const pushed = forces.some((f) => f.on === b && u > f.a - 0.2 && u < f.until) || b.ghosts.some((g) => u > g.t && u < g.until), above = eye.inside(x, y + rest(b, turn) + 0.42, 0.66, b.label, cam);
-        b.label.set({ x: above.x, y: above.y, z: 0.66, k: above.k * 0.9 * ramp(u, 0.6 + i * 0.2, 0.4, ease.back) * free * (pushed ? 0 : 1) * small });
+        // (upright there is only room for the words of the arrow)
+        const pushed = forces.some((f) => (f.on === b || upright) && u > f.a - 0.2 && u < f.until) || b.ghosts.some((g) => u > g.t && u < g.until), above = eye.inside(x, y + rest(b, turn) + 0.42, 0.66, b.label, cam);
+        // the second name goes above the first one where the two would cover each other
+        const before = i ? bodies[0]!.label : null, close = before?.group.visible && Math.abs(before.group.position.x - above.x) < ((before.w + b.label.w) / 2) * above.k && Math.abs(before.group.position.y - above.y) < 0.6;
+        b.label.set({ x: above.x, y: close ? before!.group.position.y + 0.62 * above.k : above.y, z: 0.66, k: above.k * 0.9 * ramp(u, 0.6 + i * 0.2, 0.4, ease.back) * free * (pushed ? 0 : 1) * small });
       });
       for (const f of forces) {
         const k = ramp(u, f.a, 0.45, ease.back) * (1 - ramp(u, f.until, 0.3)), b = f.on, [, , turn] = ARROWS[f.way], x = b.x.at(u), y = b.y.at(u), beat = 0.07 * Math.sin(u * 5);

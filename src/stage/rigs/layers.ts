@@ -90,7 +90,7 @@ export const layers: MakeRig = (ctx) => {
         look = { x: 0, y: middle, w: W * 0.8, h: H * 0.95 };
       }
     }
-    eye.follow(m, look, moves[i + 1], 0.3);
+    eye.follow(m, look, moves[i + 1], m.verb === 'bounce' ? 0.08 : 0.3, m.verb === 'bounce' ? 0.4 : 0.94);
   });
   const traveller = through ? ctx.paper(opts.through ?? 'arrow') : null, shine = glow('#fff0b0', 1.7);
   if (traveller) group.add(traveller.group, shine);
@@ -102,7 +102,7 @@ export const layers: MakeRig = (ctx) => {
   const wrinkle = (x: number) => Math.abs(Math.cos(x * (upright ? 8 : 13) + 0.6)) ** 0.5 - 0.62;
   const layEdges = (u: number) => {
     let high = 0;
-    for (const l of all) high += l.thick.at(u) * (1 - 0.86 * l.melted.at(u));
+    for (const l of all) high += l.thick.at(u) * (1 - 0.985 * l.melted.at(u));
     const unit = (H * share) * Math.min(1, (n * 1.45) / Math.max(high, 0.1));
     for (let q = 0; q <= N; q++) {
       const x = (q / N) * 2 - 1;
@@ -110,7 +110,7 @@ export const layers: MakeRig = (ctx) => {
       edges[n]![q] = y;
       let bend = 0, rough = 0;
       for (let i = n - 1; i >= 0; i--) {
-        const l = all[i]!, melted = l.melted.at(u), t = unit * l.thick.at(u) * (1 - 0.86 * melted), dip = l.dip.at(u);
+        const l = all[i]!, melted = l.melted.at(u), t = unit * l.thick.at(u) * (1 - 0.985 * melted), dip = l.dip.at(u);
         y += t;
         // what pulls on a layer bends it, and everything above goes along
         bend += dip * 0.5 * Math.min(1, unit * 0.75) * bell(x);
@@ -151,8 +151,8 @@ export const layers: MakeRig = (ctx) => {
         });
         l.top.group.visible = i === 0 || Math.abs(off) > 0.3 || all[i - 1]!.melted.at(u) > 0.5 || Math.abs(all[i - 1]!.aside.at(u)) > 0.1;
         const s = l.strip.material.surface, c = mergeColour(warm > 0.01 ? '#ff5a10' : cold > 0.01 ? COLD : '#ffe27a');
-        s.tint.value.set(c.r, c.g, c.b, warm > 0.01 ? 0.88 * warm : cold > 0.01 ? 0.55 * cold : 0.12 * lit);
-        s.glow.value = 0.16 * warm + 0.2 * lit + warm * 0.06 * Math.sin(u * 6);
+        s.tint.value.set(c.r, c.g, c.b, warm > 0.01 ? 0.88 * warm : cold > 0.01 ? 0.8 * cold : 0.16 * lit);
+        s.glow.value = 0.16 * warm + 0.4 * lit + warm * 0.06 * Math.sin(u * 6);
         s.frost.value = 0.35 * cold;
         l.top.material.surface.tint.value.copy(s.tint.value);
         l.top.material.surface.glow.value = s.glow.value;
@@ -163,8 +163,9 @@ export const layers: MakeRig = (ctx) => {
         l.halo.material.opacity = 0.22 * warm * (0.92 + 0.08 * Math.sin(u * 5));
         const torn = l.torn.at(u);
         l.crack.visible = torn > 0.01;
-        place(l.crack, off + (i % 2 ? 0.5 : -0.35), (near(i, 0) + near(i + 1, 0)) / 2 + 0.02, l.z + 0.03);
-        l.crack.scale.set(Math.max(0.01, torn * 1.15), Math.max(0.01, (high * 1.04) / (CRACK * 1.25)), 1);
+        // on an upright phone the names take the right half, so the cracks are on the left
+        place(l.crack, off + (upright ? -W * 0.31 : i % 2 ? 0.5 : -0.35), (near(i, 0) + near(i + 1, 0)) / 2 + 0.02, l.z + 0.03);
+        l.crack.scale.set(Math.max(0.01, torn * (upright ? 1.25 : 2.9)), Math.max(0.01, (high * 1.04) / (CRACK * 1.25)), 1);
         names[i] = (edges[i]![N - 6]! + edges[i + 1]![N - 6]!) / 2;
       });
       // names of thin layers must not lie on top of each other
@@ -175,6 +176,8 @@ export const layers: MakeRig = (ctx) => {
       all.forEach((l, i) => {
         const at = eye.inside(W / 2 - l.label.w * (upright ? 0.36 : 0.1), names[i]!, l.z + 0.4, l.label, cam);
         l.label.set({ x: at.x, y: at.y, z: l.z + 0.4, k: at.k * ramp(u, 0.7 + i * 0.12, 0.4, ease.back) * clamp((0.55 - Math.abs(at.y - names[i]!)) * 10), lit: l.lit.at(u) });
+        // what has melted away has no name any more
+        if (l.melted.at(u) > 0.6) l.label.group.visible = false;
       });
       if (traveller) {
         const v = place_.at(u), k = shown.at(u) * (1.15 / Math.max(traveller.w, traveller.h)), x = upright ? -0.5 : -0.4;

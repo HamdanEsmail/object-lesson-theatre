@@ -21,13 +21,16 @@ const KINDS: [RegExp, { wall: [string, string]; inside: [string, string] }][] = 
   [/air|wind|window|door|room|chimney/i, { wall: ['#f0dfc0', '#b98f5b'], inside: ['#5aa9c9', '#2d6f99'] }],
 ];
 
+/** So fast the last of it runs out that the channel is empty when the move is over. */
+const EMPTYING = 9;
+
 /** A channel, cut open along its length. Something streams through it. */
 export const flow: MakeRig = (ctx) => {
   const { opts, moves } = ctx, upright = ctx.aspect < 1, group = new THREE.Group(), cues: Cue[] = [], verbs = moves.map((m) => m.verb);
   const R = upright ? 0.86 : 1.12, WALL = upright ? 0.36 : 0.42, middle = upright ? 3.9 : 2.95;
   const points: Spot[] = upright ? [[-3.6, 5.75], [-1.5, 5.55], [0, 3.9], [1.5, 2.25], [3.6, 2.05]] : [[-7.4, 2.75], [-3.6, 3.12], [0, 2.95], [3.6, 2.78], [7.4, 3.1]];
   const path = new Path(points), look = KINDS.find(([re]) => re.test(`${opts.tube} ${opts.stuff}`))?.[1] ?? { wall: ctx.kind === 'soap' ? ['#f2b04a', '#c26a1e'] : ['#f0a350', '#b9581c'], inside: ctx.kind === 'soap' ? ['#5a2a72', '#3a1750'] : ['#1f4f78', '#123250'] } as const;
-  const GATE = 0.34, PLUG = 0.5, HOLE = upright ? 0.66 : 0.64;
+  const GATE = 0.34, PLUG = 0.5, HOLE = upright ? 0.66 : (opts.to ?? '') in ARTS ? 0.59 : 0.64;
   group.add(backdrop(ctx.kind, 0, upright ? 4 : 3.1, upright ? 6.4 : 12.4, upright ? 8.6 : 7.2, -2.1));
 
   // ---------------------------------------------------------------- what the moves do
@@ -39,7 +42,6 @@ export const flow: MakeRig = (ctx) => {
   const drains: number[] = [], runs: number[] = [];
   const eye = new Eye(ctx, { x: 0, y: middle - (upright ? 0 : 0.1), w: upright ? 5.3 : 10.6, h: upright ? 7 : 5.3 });
   const at = (k: number, w: number, h = w * 0.55) => ({ x: path.x(k), y: path.y(k), w, h });
-  let lastFast = 1.7;
   moves.forEach((m, i) => {
     const long = m.b - m.a, end = m.a + long * 0.9;
     let view = { x: 0, y: middle, w: upright ? 4.4 : 8.4, h: 4.2 };
@@ -47,7 +49,6 @@ export const flow: MakeRig = (ctx) => {
     if (m.verb === 'run') {
       const v = SPEED[m.args[0] ?? 'steady'] ?? 1.7;
       speed.to(m.a, m.a + long * 0.4, v);
-      if (v) lastFast = v;
       runs.push(m.a);
       noise(v > 2 ? 'whoosh' : v < 0 ? 'slide-down' : v === 0 ? 'thud' : 'hum', m.a, 0.7);
     }
@@ -76,8 +77,7 @@ export const flow: MakeRig = (ctx) => {
     if (m.verb === 'unload') noise('pop', m.a + 0.2), (view = { ...at(upright ? 0.76 : 0.78, upright ? 4 : 5.6), y: path.y(0.78) - 0.6 });
     if (m.verb === 'drain') {
       drains.push(m.a);
-      if (Math.abs(speed.end) < 1) speed.to(m.a, m.a + 0.4, Math.max(3.2, lastFast));
-      else speed.to(m.a, m.a + 0.4, Math.max(3.6, lastFast));
+      speed.to(m.a, m.a + 0.4, EMPTYING);
       noise('slide-down');
     }
     eye.follow(m, view, moves[i + 1]);
@@ -152,7 +152,7 @@ export const flow: MakeRig = (ctx) => {
   /** Where the things that wait or were unloaded lie: a little heap. */
   const heap = (i: number, right: boolean) => {
     const row = i < 5 ? 0 : i < 9 ? 1 : i < 12 ? 2 : 3, first = [0, 5, 9, 12][row]!, wide = 5 - row, s = size * 0.62;
-    p.x = (right ? 1 : -1) * (upright ? 1.45 : 3.5) + ((Math.min(i, 13) - first) - (wide - 1) / 2) * s;
+    p.x = (right ? ((opts.to ?? '') in ARTS ? (upright ? 0.45 : 1.3) : upright ? 1.45 : 3.5) : upright ? -1.45 : -3.5) + ((Math.min(i, 13) - first) - (wide - 1) / 2) * s;
     p.y = (upright && !right ? path.y(0.2) - R - WALL - 1.75 : upright ? 0.12 : 0.5) + row * s * 0.8 + s * 0.4;
     return p;
   };
@@ -246,9 +246,9 @@ export const flow: MakeRig = (ctx) => {
       }
       const flowing = speed.at(u);
       ends.forEach(({ part, picture, face }, i) => {
-        const side = part === 'from' ? -1 : 1, high = upright ? 1.7 : 2.7, k = high / picture.h;
+        const side = part === 'from' ? -1 : 1, k = Math.min((upright ? 1.7 : 2.7) / picture.h, (upright ? 1.7 : 2.3) / picture.w);
         const reached = cargo ? loads.some((l) => u > l.b + 0.9) : u > 1.4, taking = flowing < -0.4;
-        const [x, y] = upright ? [side * 1.75, side < 0 ? path.y(0.1) - R - WALL - 1.75 : 0.35] : [side < 0 ? -3.7 : 3.25, 0.55];
+        const [x, y] = upright ? [side * 1.75, side < 0 ? path.y(0.1) - R - WALL - 1.75 : 0.35] : [side < 0 ? -3.7 : 3.55, 0.55];
         picture.set({
           x: x + (face && reached ? 0.035 * Math.sin(u * 31) : 0), y: y + 0.03 * Math.sin(u * 2.1 + i), z: 0.85, k: k * ramp(u, 0.2 + i * 0.2, 0.5, ease.back),
           ...(face ? { face: { mood: !reached ? 'calm' as const : taking ? 'scared' as const : 'shocked' as const, look: [-0.7, 0.2] as [number, number] }, tint: taking ? '#6fb7ff' : '#ff5a2a', tintK: reached ? 0.34 : 0 } : {}),

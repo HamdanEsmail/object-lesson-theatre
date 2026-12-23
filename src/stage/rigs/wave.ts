@@ -181,7 +181,7 @@ export const wave: MakeRig = (ctx) => {
       noise(kind === 'light' ? 'ding' : kind === 'sound' ? 'ding' : 'phone', bang);
       look = { x: T[0], y: T[1], w: 4.2, h: 3.7 };
     }
-    eye.follow(m, look, moves[i + 1]);
+    eye.follow(m, look, moves[i + 1], 0.14, 0.45);
   });
 
   // ---------------------------------------------------------------- the two things
