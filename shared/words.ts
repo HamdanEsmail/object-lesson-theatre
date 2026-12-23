@@ -127,9 +127,13 @@ export const ARTS = {
   // things
   coin: 'coin', money: 'banknote', letter: 'letter', key: 'key', lock: 'padlock', clock: 'clock', calendar: 'calendar', phone: 'phone',
   tower: 'radio tower', computer: 'computer', house: 'house', shop: 'shop', factory: 'factory', car: 'car', boat: 'boat', plane: 'plane',
-  bag: 'shopping bag', box: 'box', gear: 'gear wheel', rope: 'rope', door: 'door', wall: 'wall', bucket: 'bucket', pot: 'cooking pot',
+  bag: 'shopping bag', box: 'box', gear: 'gear wheel', rope: 'rope', door: 'door', wall: 'brick wall', bucket: 'bucket', pot: 'cooking pot',
   fridge: 'fridge', oven: 'oven', fan: 'fan', tub: 'bathtub', duck: 'rubber duck', ball: 'ball', book: 'book', magnifier: 'magnifying glass',
   thermometer: 'thermometer', weight: 'weight', feather: 'feather', bread: 'loaf of bread', popcorn: 'popcorn', milk: 'glass of milk',
+  // on the table and in the kitchen
+  bottle: 'bottle', cap: 'bottle cap', toast: 'toast', butter: 'butter', cheese: 'cheese', onion: 'onion', carrot: 'carrot', apple: 'apple', egg: 'egg', nail: 'nail', candle: 'candle',
+  // for what cannot be seen or is hard to find
+  zipbag: 'airtight clear bag', router: 'Wi-Fi router', radio: 'radio wave', concrete: 'concrete wall', flake: 'flake of skin', cone: 'eye cell for colour', rod: 'eye cell for the dark', catside: 'cat from the side',
   // signs
   question: 'question mark', alarm: 'alarm bell', stop: 'stop sign', crown: 'crown', trophy: 'trophy', arrow: 'arrow',
 } as const;

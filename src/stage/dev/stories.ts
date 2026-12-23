@@ -62,6 +62,16 @@ narrator: Now somebody pulls.
 narrator: The long threads lie side by side. That is the string.
 * stretch
 * snap` },
+  crumb: { kind: 'soap', papers: 'PAPER: water = water | art=drop', scene: `SCENE: inside | rig=threads | strands=starch
+narrator: Fresh bread. The long strands of starch lie far apart, so it is soft.
+* pull
+narrator: Night after night they come closer.
+*! gather
+narrator: And then they hold each other tight.
+* link
+narrator: A toaster lets them go again.
+* unlink
+* part` },
   fibres: { kind: 'detective', papers: 'PAPER: hand = your hand | art=hand\nPAPER: weight = the weight | art=weight', scene: `SCENE: inside | rig=threads | strands=hair | left=hand | right=weight
 narrator: Bridges hold the hair in shape.
 * link

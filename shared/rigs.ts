@@ -75,6 +75,8 @@ export const RIGS = {
       curl: { args: '', does: 'the strands roll up into curls' },
       link: { args: '', does: 'little bridges hold every strand to its neighbours' },
       unlink: { args: '', does: 'the bridges are gone' },
+      gather: { args: '', does: 'the strands come closer until they lie tight side by side' },
+      part: { args: '', does: 'the strands move apart again' },
       slide: { args: '', does: 'the strands slip past each other, every second one the other way; bridges between them break' },
       swell: { args: '', does: 'the strands get thick until they touch each other' },
       shrink: { args: '', does: 'the strands get short and thick' },

@@ -13,6 +13,11 @@ export interface TimedBeat {
 const MOVE_AFTER = 0.75;
 /** … and the next line begins when this much of the move is done. */
 const LINE_AFTER = 0.8;
+/**
+ * Inside of a model nobody can look at a caption and at a move at the same time, and the caption of one line may not stand
+ * under the picture of the next one. So a move waits for the end of its line, and the next line comes a little earlier.
+ */
+const INSIDE = { move: 1, line: 0.6 };
 /** A breath between two speakers, and between two sentences of the same one. */
 const BREATH = 0.22, SAME = 0.12;
 /** So long nobody talks when somebody yawns, even if the line itself is one short word. */
@@ -40,6 +45,7 @@ export const moveSeconds = (m: Pick<Move, 'verb' | 'big'> & Partial<Pick<Move, '
 export function timeBeats(scene: ReadyScene, gaps: Gaps): { beats: TimedBeat[]; length: number } {
   const clips = new Map(scene.clips.map((c) => [c.beat, c.seconds]));
   const beats: TimedBeat[] = [];
+  const inside = scene.piece === 'inside', moveAfter = inside ? INSIDE.move : MOVE_AFTER, lineAfter = inside ? INSIDE.line : LINE_AFTER;
   let next = gaps.head; // when the next line may begin
   let nextMove = gaps.head;
   let end = gaps.head;
@@ -51,17 +57,17 @@ export function timeBeats(scene: ReadyScene, gaps: Gaps): { beats: TimedBeat[]; 
       const b = a + seconds;
       beats.push({ index, beat, a, b });
       speaker = beat.who;
-      nextMove = a + seconds * MOVE_AFTER;
+      nextMove = a + seconds * moveAfter;
       next = beat.gesture === 'yawn' ? Math.max(b, a + YAWN_SECONDS) : b;
       end = Math.max(end, next);
     } else if (isMove(beat)) {
-      const seconds = moveSeconds(beat, scene.piece === 'inside');
+      const seconds = moveSeconds(beat, inside);
       // Nobody talks into the big moment: it waits until everything is said and done.
       const a = beat.big ? end + HUSH : nextMove;
       const b = a + seconds;
       beats.push({ index, beat, a, b });
       nextMove = a + seconds * LINE_AFTER;
-      next = beat.big ? b + HUSH * 0.6 : Math.max(next, nextMove);
+      next = beat.big ? b + HUSH * 0.6 : Math.max(next, a + seconds * lineAfter);
       if (beat.big) nextMove = next;
       end = Math.max(end, b);
     }

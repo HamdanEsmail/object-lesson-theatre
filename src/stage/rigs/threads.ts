@@ -54,7 +54,7 @@ const rung = () => makeSprite(painted(160, 64, (g) => {
 export const threads: MakeRig = (ctx) => {
   const { opts, moves } = ctx, upright = ctx.aspect < 1, group = new THREE.Group(), cues: Cue[] = [];
   const cy = upright ? 4.15 : 3.15, held = !!(opts.left || opts.right), roomy = moves.some((m) => m.verb === 'stretch'), LONG = (upright ? (held ? 2.5 : 3.2) : held ? 3.75 : 4.7) * (roomy ? 0.88 : 1), HEAP = upright ? 2.0 : 2.5, HIGH = upright ? 2.1 : 1.7;
-  const usual = 0.29, apart = 0.5;
+  const usual = 0.29, gathers = moves.some((m) => m.verb === 'gather'), apart = gathers ? 0.6 : 0.5, TOUCHING = 0.3;
   group.add(backdrop(ctx.kind, 0, upright ? 3.9 : 3.1, upright ? 6.5 : 12.6, upright ? 8.6 : 7.2, -2));
 
   const picture = fibre(toneOf(opts.strands ?? '')), strands = Array.from({ length: N }, (_, i) => {
@@ -77,7 +77,7 @@ export const threads: MakeRig = (ctx) => {
   group.add(name.group);
 
   // ---------------------------------------------------------------- what the moves do
-  const first = moves[0]?.verb, heaped = first === 'pull' || first === 'tangle', pulled = new Track(heaped ? 0 : 1), writhe = new Track(0), long = new Track(1), thick = new Track(1), curl = new Track(0), slid = new Track(0), bridges = new Track(0);
+  const first = moves[0]?.verb, heaped = first === 'pull' || first === 'tangle', pulled = new Track(heaped ? 0 : 1), writhe = new Track(0), long = new Track(1), thick = new Track(1), curl = new Track(0), slid = new Track(0), bridges = new Track(0), near = new Track(0);
   const plucks: number[] = [], sweeps: number[] = [];
   let torn = Infinity;
   const whole: View = { x: 0, y: upright ? 3.95 : 3.05, w: upright ? 5.5 : 11.4, h: upright ? 8 : 5.9 }, eye = new Eye(ctx, whole);
@@ -133,6 +133,14 @@ export const threads: MakeRig = (ctx) => {
       for (const j of [0, 1, 2, 3]) noise('click', m.a + lasts * (0.2 + 0.18 * j), 0.7);
       look = { x: 0, y: cy, w: upright ? 4.4 : 7, h: 4.2 };
     }
+    if (m.verb === 'gather' || m.verb === 'part') {
+      straight(m.a, m.a + lasts * 0.4);
+      curl.to(m.a, m.a + lasts * 0.4, 0);
+      near.to(m.a + lasts * 0.1, end, m.verb === 'gather' ? 1 : 0, heavy);
+      noise(m.verb === 'gather' ? 'squeeze' : 'stretch'), noise(m.verb === 'gather' ? 'slide-down' : 'slide-up', m.a + 0.2, 0.6);
+      if (m.verb === 'gather') noise('click', end, 0.8);
+      look = whole;
+    }
     if (m.verb === 'unlink') bridges.to(m.a, end, 0, ease.line), noise('pop', m.a + 0.2), noise('pop', m.a + 0.6, 0.7);
     if (m.verb === 'slide') {
       straight(m.a, m.a + lasts * 0.4);
@@ -153,7 +161,7 @@ export const threads: MakeRig = (ctx) => {
   /** Writes down the middle line and the width of strand i. `s` runs along the strands, `t` across. */
   const trace = (i: number, u: number) => {
     const { x, y, w } = strands[i]!, seed = i * 7.3 + 1, half = LONG * long.at(u) * (1 - 0.2 * curl.at(u)), far = pulled.at(u), curled = curl.at(u), fat = thick.at(u), offset = (i % 2 ? 1 : -1) * 0.85 * slid.at(u);
-    const row = (i - (N - 1) / 2) * Math.max(apart, usual * fat * 0.98), rip = torn + tearing(i), tear = u - rip, open = tear > 0 ? ease.out(clamp(tear / 0.55)) : 0, neck = clamp((u - torn + 0.55) / 0.55) * 0.7, at = (hash(seed + 0.9) - 0.5) * 1.3;
+    const row = (i - (N - 1) / 2) * Math.max(mix(apart, TOUCHING, near.at(u)), usual * fat * 0.98), rip = torn + tearing(i), tear = u - rip, open = tear > 0 ? ease.out(clamp(tear / 0.55)) : 0, neck = clamp((u - torn + 0.55) / 0.55) * 0.7, at = (hash(seed + 0.9) - 0.5) * 1.3;
     let shiver = 0;
     for (const p of plucks) if (u > p) shiver += 0.13 * Math.exp(-(u - p) * 3) * Math.sin((u - p) * 30 + i);
     const [f, g, h, l] = [1.05 + 0.6 * hash(seed), 1.3 + 0.7 * hash(seed + 0.1), 2.6 + hash(seed + 0.2), 2.3 + 1.2 * hash(seed + 0.3)], [a, b, c, d] = [hash(seed + 0.4) * TAU + 1.3 * writhe.at(u), hash(seed + 0.5) * TAU + 1.7 * writhe.at(u), hash(seed + 0.6) * TAU, hash(seed + 0.7) * TAU];
@@ -216,7 +224,9 @@ export const threads: MakeRig = (ctx) => {
       if (rungs) {
         for (let n = 0; n < rungs.n; n++) {
           const i = n % (N - 1), column = Math.floor(n / (N - 1)), j = Math.round(((column + 0.35 + 0.35 * (i % 2)) / RUNGS) * PIECES), g = gap(i, j), k = clamp((bridges.at(u) * 1.6 - 0.6 * hash(n * 3.1)) * 1.3) * (g.far < 1.1 ? 1 : 0);
-          rungs.put(n, g.x, g.y, -0.58, k > 0.01 ? (g.far + 0.12) * ease.back(k) : 0, g.turn);
+          // between strands that touch there is no room: there the bridge lies over both like a clamp
+          const clamps = g.far < apart * 0.8;
+          rungs.put(n, g.x, g.y, clamps ? 0.06 : -0.58, k > 0.01 ? (g.far + 0.12) * ease.back(k) : 0, g.turn);
         }
         rungs.done();
       }

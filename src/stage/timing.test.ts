@@ -20,6 +20,13 @@ describe('timeBeats', () => {
     const [a, b] = timeBeats(scene([line('a'), move('jump')], [{ beat: 0, url: '', seconds: 4 }]), gaps).beats;
     expect(b!.a).toBeCloseTo(a!.a + 3);
   });
+  it('lets a line end inside of a model before the picture moves on, and talks again before the move is over', () => {
+    const inside: ReadyScene = { ...scene([line('a'), move('snap'), line('b')], [{ beat: 0, url: '', seconds: 4 }]), piece: 'inside' };
+    const [a, m, b] = timeBeats(inside, gaps).beats;
+    expect(m!.a).toBeCloseTo(a!.b);
+    expect(b!.a).toBeGreaterThan(m!.a + (m!.b - m!.a) / 2);
+    expect(b!.a).toBeLessThan(m!.b);
+  });
   it('starts the next line when the move is four fifths done, never over the line before', () => {
     const [, m, c] = timeBeats(scene([line('a'), move('enter'), line('b')], [{ beat: 0, url: '', seconds: 1 }]), gaps).beats;
     expect(c!.a).toBeGreaterThanOrEqual(m!.a + (m!.b - m!.a) * 0.8 - 1e-9);
