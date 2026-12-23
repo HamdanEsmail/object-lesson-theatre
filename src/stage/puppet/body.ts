@@ -9,6 +9,7 @@ import { clamp, hash } from '../math';
 import { inLimelight, paperMaterial, plainPaper } from '../paper-material';
 import { FaceSkin, ROOM } from './face';
 import { Limbs } from './limbs';
+import { tender } from './moods';
 import { styleFor } from './paint-face';
 import { type Build, type Pose, newPose, rest } from './pose';
 import { clothOf, dressFace, elegant, fit, sleeveOf } from './wardrobe';
@@ -21,6 +22,8 @@ export interface BodyOptions {
   height?: number;
   legs?: boolean;
   seed?: number;
+  /** Plays in a gentle film. */
+  gentle?: boolean;
 }
 
 /** Layers of paper behind the front, so that one sees a thickness when somebody turns. */
@@ -66,6 +69,7 @@ export class Puppet {
   private readonly skin: FaceSkin;
   private readonly limbs: Limbs;
   private readonly chunk: number;
+  private readonly gentle: boolean;
   private shaded = 0;
 
   constructor(cut: Cutout, o: BodyOptions = {}) {
@@ -74,6 +78,7 @@ export class Puppet {
     const h = o.height ?? stageHeight(o.cm ?? 14, a.width);
     const legs = o.legs === false ? 0 : clamp(0.24 + 0.1 * h, 0.36, 0.56);
     this.seed = o.seed ?? 1;
+    this.gentle = o.gentle ?? false;
     this.build = {
       height: h, width: a.width * h, legs,
       face: { x: a.face.x * h, y: a.face.y * h, r: a.face.r * h },
@@ -171,6 +176,7 @@ export class Puppet {
     this.mask.mesh.visible = p.face > 0.02;
     if (this.mask.mesh.visible) {
       this.shape(this.mask, p.face, t);
+      if (this.gentle) tender(p.mask);
       this.skin.paint(p.mask, t);
     }
     for (const c of this.cloth) {

@@ -45,8 +45,8 @@ export function produce(world: World, table: TablePhoto, o: { kind: FilmKind; he
   for (const role of header.cast) {
     const thing = things.get(role.body), seed = seedOf(role.id) + o.seed;
     const actor = thing
-      ? new Puppet(cutThing(table.photo, thing), { wears: role.wears, cm: thing.cm, seed })
-      : new Puppet(cutPicture(picture(role.body.replace('paper:', ''))), { wears: role.wears, height: 2.4, seed });
+      ? new Puppet(cutThing(table.photo, thing), { wears: role.wears, cm: thing.cm, seed, gentle: o.gentle })
+      : new Puppet(cutPicture(picture(role.body.replace('paper:', ''))), { wears: role.wears, height: 2.4, seed, gentle: o.gentle });
     actors.set(role.id, actor);
     if (thing) asleep.set(thing.id, actor);
   }

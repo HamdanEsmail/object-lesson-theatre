@@ -52,6 +52,20 @@ export const mixFace = (a: FaceState, b: FaceState, k: number, into: FaceState):
   return into;
 };
 
+/** Love in a gentle film is quiet: soft eyes and a small smile, no hearts, no red cheeks. A film about an illness is not glad about it. */
+export const tender = (face: FaceState): void => {
+  const { love } = face;
+  if (love <= 0) return;
+  face.love = 0;
+  face.blush *= 1 - love;
+  face.open *= 1 - 0.36 * love;
+  face.low += 0.16 * love;
+  face.pupil += (1.1 - face.pupil) * love;
+  face.brow *= 1 - 0.4 * love;
+  face.browY *= 1 - 0.6 * love;
+  face.smile *= 1 - 0.42 * love;
+};
+
 /** Eyelids fall now and then: 1 open, 0 shut. Everybody in their own rhythm. */
 export const blink = (t: number, seed: number): number => {
   const every = 2.7 + ((seed * 0.37) % 1) * 1.8;

@@ -5,8 +5,8 @@ import { TAU, hash } from '../math';
 import { plainPaper } from '../paper-material';
 import type { StageSet } from './kit';
 
-/** Turning rays behind a star card, in the colour of the star. */
-export function burst(colour: Rgb): StageSet {
+/** Turning rays behind a star card, in the colour of the star. Without petals where nothing is to be celebrated. */
+export function burst(colour: Rgb, festive = true): StageSet {
   const group = new THREE.Group();
   const base = vivid(colour, 1.5);
   const rays = painted(1024, 1024, (g) => {
@@ -26,13 +26,14 @@ export function burst(colour: Rgb): StageSet {
   ground.rotation.x = -Math.PI / 2;
   ground.position.z = 1.5;
   ground.receiveShadow = true;
-  const petals = new Petals(26);
-  group.add(disc, ground, petals.mesh);
+  const petals = festive ? new Petals(26) : null;
+  group.add(disc, ground);
+  if (petals) group.add(petals.mesh);
   return {
     group, half: 9,
     draw(t) {
       disc.rotation.z = t * 0.1;
-      petals.draw(t);
+      petals?.draw(t);
     },
   };
 }

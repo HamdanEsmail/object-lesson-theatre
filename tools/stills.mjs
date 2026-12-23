@@ -6,7 +6,7 @@
  *   node tools/stills.mjs bath meet --table /tmp/tables/desk --cast t3,t1,t6,t2
  *
  * `--table` is one of public/tables, or any folder with photo.jpg, empty.jpg and table.json: strangers' photos stay out of
- * the clone. `--cast` says who plays the parts, in the order of the play.
+ * the clone. `--cast` says who plays the parts, in the order of the play. `--slow 4` slows the processor down four times.
  *
  * The sheets are written in src/stage/dev/. Needs Playwright with Chromium, which is not a dependency of the app.
  */
@@ -48,7 +48,7 @@ const server = await createServer({
   resolve: { alias: { '@shared': resolve(root, 'shared') } },
 });
 await server.listen();
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--enable-precise-memory-info'] });
 let failed = false;
 try {
   const page = await browser.newPage();
@@ -59,6 +59,7 @@ try {
   });
   await page.goto(`http://localhost:${server.config.server.port}/src/stage/dev/index.html?still`);
   await page.waitForSelector('body[data-ready=yes]', { timeout: 60_000 });
+  if (named.slow) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: Number(named.slow) });
   const url = await page.evaluate(([name, o]) => window.stills(name, o), [sheet, { words: words.slice(1).join(' '), ...named }]);
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, Buffer.from(url.split(',')[1], 'base64'));

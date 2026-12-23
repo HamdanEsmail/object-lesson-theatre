@@ -31,7 +31,7 @@ export const stars: Piece = {
       const actor = film.actor(role.id), beat = beats[i]!;
       if (!actor) return [];
       const thing = things.get(role.body);
-      const set = police ? null : burst(film.gentle ? averageOf(actor.material.map!.image as HTMLCanvasElement, 0.5, 0.5, 0.2) : parse(VELVETS[i % VELVETS.length]!));
+      const set = police ? null : burst(film.gentle ? averageOf(actor.material.map!.image as HTMLCanvasElement, 0.5, 0.5, 0.2) : parse(VELVETS[i % VELVETS.length]!), !film.gentle);
       if (set) film.hang(set.group);
       const as = thing ? `The ${thing.name}` : `A paper ${film.header.papers.find((p) => `paper:${p.id}` === role.body)?.label ?? role.body.replace('paper:', '')}`;
       return [{ role, set, beat, words: new HudCard(world, police ? policeFile(i + 1, as, role.name, role.part) : starText(as, role.name, role.part, film.kind)), show: new Performance(ctx, [role.id], [{ x: 0, z: 0 }], (id) => poseOf(film, id)), a: i ? beat.a - 0.5 : 0, line: beat.beat as Line }];
