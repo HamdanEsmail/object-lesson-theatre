@@ -1,41 +1,13 @@
 {
-  "name": "8-quick-and-good",
-  "known": [
-    "nih.gov",
-    "nhs.uk",
-    "mayoclinic.org",
-    "kidshealth.org",
-    "alz.org",
-    "exploratorium.edu",
-    "nasa.gov",
-    "noaa.gov",
-    "usgs.gov",
-    "si.edu",
-    "smithsonianmag.com",
-    "scientificamerican.com",
-    "britannica.com",
-    "wikipedia.org",
-    "nationalgeographic.com",
-    "livescience.com",
-    "theconversation.com",
-    "snexplores.org",
-    "loc.gov",
-    "physicsclassroom.com",
-    "acs.org",
-    "bbc.co.uk",
-    "howstuffworks.com"
-  ],
-  "searches": [
+  "name": "9-candle",
+  "sheets": [
     {
-      "question": "Why do leaves change color?",
-      "query": "why do leaves change color in autumn",
-      "wide": "chlorophyll breakdown carotenoids anthocyanin autumn leaves"
-    },
-    {
-      "question": "Why does bread get stale?",
-      "query": "why does bread go stale",
-      "wide": "starch retrogradation bread staling"
+      "question": "Why does blowing put out a candle but make a campfire bigger?",
+      "query": "why does blowing put out a candle but make a campfire bigger",
+      "wide": "airflow combustion heat removal oxygen supply flame extinction embers",
+      "efforts": [
+        "medium"
+      ]
     }
-  ],
-  "compare": true
+  ]
 }

@@ -1,6 +1,7 @@
 // Lets Claude write plays from answer sheets of shows that exist, and measures it: when TITLE came, when the first scene
 // could go on stage, when it was done, what it cost, which rules are broken. Nothing is checked or spoken.
-// `sheets` does the same with the step before: one search for a question, then one answer sheet for every effort.
+// `sheets` does the same with the step before: one search for a question, then one answer sheet for every effort. When the
+// pages are not enough it looks for what they lack, once, as the app does.
 // Runs in the workflow "Try the writer" with .github/try-writer.json. A play costs 10 to 25 cents, a sheet about 5.
 import Anthropic from '@anthropic-ai/sdk';
 import { execFileSync } from 'node:child_process';
@@ -51,28 +52,41 @@ async function write({ code, effort, model, seed }) {
 }
 
 /** The pages come once, so that every effort reads the same ones. */
-async function answer({ question, query = question, efforts }) {
-  const start = Date.now();
-  const raw = await search(searchesFor({ search: [query, query] }, false), { choose: (found, early) => whatToRead(found, question, early), enough: (pages) => plentyOfPages(pickPages(pages, question)) });
-  const seconds = ((Date.now() - start) / 1000).toFixed(1);
-  const pages = pickPages(raw, question);
-  const found = raw.map((r) => `- ${pages.some((p) => p.url === r.url) ? 'read' : isShop(r) ? 'shop' : 'left out'}, trust ${trust(r.url)}: ${r.url}`).join('\n');
+async function answer({ question, query = question, wide = query, efforts }) {
+  const about = [question, query, wide].join(' '), gate = { search: [query, wide] };
+  const first = await pagesFor(searchesFor(gate, false), about, []);
   const tries = await Promise.all(efforts.map(async (effort) => {
-    const ask = { ...sheetAsk(question, pages, false), effort };
-    const from = Date.now();
-    const { content, usage } = await claude.messages.create(requestOf(ask));
-    const took = ((Date.now() - from) / 1000).toFixed(1);
-    const cents = costOf(ask.model, usage) / 10_000;
-    const row = (verdict) => `| ${question} | ${ask.model} ${effort} | | | | ${took} | ${usage.output_tokens} | ${usage.output_tokens_details?.thinking_tokens ?? '?'} | ${cents.toFixed(1)} | ${verdict} | |`;
-    try {
-      const sheet = ask.read(content.filter((c) => c.type === 'text').map((c) => c.text).join(''));
-      const checked = isGap(sheet) ? null : checkQuotes(sheet, pages);
-      return { cents, row: row(checked ? `${checked.lost.length} quotes lost, ${isSolid(checked.sheet) ? 'solid' : 'NOT solid'}` : `not enough, lacks: ${sheet.lacks}`), text: `### ${effort}\n\n\`\`\`json\n${JSON.stringify(checked?.sheet ?? null, null, 1)}\n\`\`\`` };
-    } catch (e) {
-      return { cents, row: row(`cannot be used: ${e.message}`), text: '' };
-    }
+    const one = await sheetFrom(question, first, effort);
+    if (!one.lacks) return [one];
+    const more = await pagesFor(searchesFor(gate, true, one.lacks), `${about} ${one.lacks}`, first.raw);
+    return [one, await sheetFrom(question, more, effort)];
   }));
-  return { row: tries.map((t) => t.row).join('\n'), cents: tries.reduce((s, t) => s + t.cents, 0), text: `## ${question}\n\nThe search took ${seconds} s.\n${found}\n\n${tries.map((t) => t.text).join('\n\n')}` };
+  const all = tries.flat();
+  return { row: all.map((t) => t.row).join('\n'), cents: all.reduce((s, t) => s + t.cents, 0), text: `## ${question}\n\n${all.map((t) => t.text).join('\n\n')}` };
+}
+
+async function pagesFor(wishes, about, had) {
+  const start = Date.now();
+  const raw = [...had, ...(await search(wishes, { choose: (found, early) => whatToRead(found.filter((f) => !had.some((h) => h.url === f.url)), about, early), enough: (pages) => plentyOfPages(pickPages(pages, about)) }))];
+  const pages = pickPages(raw, about), seconds = ((Date.now() - start) / 1000).toFixed(1);
+  return { raw, pages, found: `The search took ${seconds} s.\n${raw.map((r) => `- ${pages.find((p) => p.url === r.url)?.text.length ?? (isShop(r) ? 'shop' : 'left out')}, trust ${trust(r.url)}: ${r.url}`).join('\n')}` };
+}
+
+async function sheetFrom(question, { pages, found }, effort) {
+  const ask = { ...sheetAsk(question, pages, false), effort }, from = Date.now();
+  const { content, usage } = await claude.messages.create({ ...requestOf(ask), thinking: { type: 'adaptive', display: 'summarized' } });
+  const took = ((Date.now() - from) / 1000).toFixed(1), cents = costOf(ask.model, usage) / 10_000;
+  const thoughts = content.filter((c) => c.type === 'thinking').map((c) => c.thinking).join('\n\n');
+  const row = (verdict) => `| ${question} | ${ask.model} ${effort} | | | | ${took} | ${usage.output_tokens} | ${usage.output_tokens_details?.thinking_tokens ?? '?'} | ${cents.toFixed(1)} | ${verdict} | |`;
+  const text = (sheet) => `### ${effort}\n\n${found}\n\n${thoughts}\n\n\`\`\`json\n${JSON.stringify(sheet, null, 1)}\n\`\`\`\n\n<details><summary>The pages</summary>\n\n${pages.map((p) => `#### ${p.url}\n\n${p.text}`).join('\n\n')}\n\n</details>`;
+  try {
+    const sheet = ask.read(content.filter((c) => c.type === 'text').map((c) => c.text).join(''));
+    if (isGap(sheet)) return { cents, row: row(`not enough, lacks: ${sheet.lacks}`), text: text(sheet), lacks: sheet.lacks };
+    const checked = checkQuotes(sheet, pages);
+    return { cents, row: row(`${checked.lost.length} quotes lost, ${isSolid(checked.sheet) ? 'solid' : 'NOT solid'}`), text: text(checked.sheet) };
+  } catch (e) {
+    return { cents, row: row(`cannot be used: ${e.message}`), text: text(null) };
+  }
 }
 
 const failed = (who) => (e) => ({ row: `| ${who} | failed: ${String(e.message ?? e).slice(0, 300)} |`, cents: 0, text: '' });
