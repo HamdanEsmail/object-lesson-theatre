@@ -10,8 +10,14 @@
     <meta property="og:description" content="Ask anything at dinner. Your table plays the answer." />
     <meta property="og:image" content="/pictures/film-detective.webp" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-    <link rel="preload" as="image" href="/pictures/table-tall.webp" media="(max-aspect-ratio: 1/1)" />
-    <link rel="preload" as="image" href="/pictures/table-wide.webp" media="(min-aspect-ratio: 1/1)" />
+    <script>
+      // The big picture of the front page starts to load before the app does. No other page needs it.
+      if (location.pathname === '/') {
+        const link = document.createElement('link');
+        Object.assign(link, { rel: 'preload', as: 'image', href: `/pictures/table-${matchMedia('(max-aspect-ratio: 1/1)').matches ? 'tall' : 'wide'}.webp` });
+        document.head.append(link);
+      }
+    </script>
     <style>
       html { background: #3b0a20 }
     </style>
