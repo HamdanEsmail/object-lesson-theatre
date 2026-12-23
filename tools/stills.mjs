@@ -3,12 +3,16 @@
  *
  *   node tools/stills.mjs <sheet> [--key value …] [--out file.jpg]
  *   node tools/stills.mjs faces
+ *   node tools/stills.mjs bath meet --table /tmp/tables/desk --cast t3,t1,t6,t2
+ *
+ * `--table` is one of public/tables, or any folder with photo.jpg, empty.jpg and table.json: strangers' photos stay out of
+ * the clone. `--cast` says who plays the parts, in the order of the play.
  *
  * The sheets are written in src/stage/dev/. Needs Playwright with Chromium, which is not a dependency of the app.
  */
 import { createRequire } from 'node:module';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { createReadStream, mkdirSync, writeFileSync } from 'node:fs';
+import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
@@ -25,8 +29,22 @@ for (let i = 0; i < args.length; i++) {
 const sheet = words[0] ?? 'faces';
 const out = resolve(named.out ?? `/tmp/stage/${words.join('-').replace(/[^\w.-]/g, '_') || sheet}.jpg`);
 
+// A folder from outside of the clone is served under a name of its own.
+const outside = named.table?.includes('/') ? resolve(named.table) : null;
+if (outside) named.table = 'outside';
+const strangers = {
+  name: 'strangers-table',
+  configureServer({ middlewares }) {
+    middlewares.use('/tables/outside', (request, answer) => {
+      const file = resolve(outside ?? '', basename(request.url.split('?')[0]));
+      answer.setHeader('Content-Type', file.endsWith('.json') ? 'application/json' : 'image/jpeg');
+      createReadStream(file).on('error', () => answer.writeHead(404).end()).pipe(answer);
+    });
+  },
+};
+
 const server = await createServer({
-  root, configFile: false, logLevel: 'error', server: { port: Number(named.port ?? 5181), hmr: false, watch: null },
+  root, plugins: [strangers], configFile: false, logLevel: 'error', server: { port: Number(named.port ?? 5181), hmr: false, watch: null },
   resolve: { alias: { '@shared': resolve(root, 'shared') } },
 });
 await server.listen();

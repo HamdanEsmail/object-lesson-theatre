@@ -59,8 +59,7 @@ export const wake: Piece = {
           const talks = part && part.lines.length > 0;
           const rise = part === show.part(first ?? '') ? t + 0.42 : Math.max(t + 0.42, (part?.lines[0]?.timed.a ?? 0) - 0.75);
           const up = talks ? ramp(u, rise, 0.5, ease.back) : 0;
-          view.place(nap, p, up);
-          p.face = ramp(u, t, 0.28, ease.back);
+          view.place(nap, p, up, ramp(u, t, 0.28, ease.back));
           p.mask.open = mix(0, p.mask.open, ramp(u, t + 0.16, 0.16)) * blink(u - t + 2, nap.x);
           if (up < 0.4) p.mask.mouth = 0;
           const hop = from + 0.75 + (part ? show.parts.indexOf(part) * 0.13 : 0), k = ramp(u, hop, 0.55, ease.soft);

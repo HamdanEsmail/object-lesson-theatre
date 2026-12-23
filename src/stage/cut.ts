@@ -13,6 +13,8 @@ export interface Cutout {
   rim: number; w: number; h: number;
   /** See anatomy.ts: height 1, feet at 0, y up. */
   outline: Point[];
+  /** So many times wider than in the photo. */
+  chunk?: number;
   colour: Rgb;
 }
 
@@ -25,24 +27,25 @@ const PAPER = '#fffefa';
 /** Cuts a thing out of the photo and stands it upright. `tall` is the height of the result in pixels. */
 export function cutThing(photo: PhotoSource, thing: Thing, tall = 620): Cutout {
   const [pw, ph] = sizeOf(photo);
-  const { points, frame } = upright(thing, pw / ph);
-  const h = Math.round(Math.min(tall, tall * Math.sqrt(frame.h / frame.w)));
+  const { points, frame, chunk } = upright(thing, pw / ph);
+  const h = Math.round(Math.min(tall, tall * Math.sqrt(frame.h / (frame.w * chunk))));
   const k = h / frame.h; // canvas pixels per photo height
-  const w = Math.round(frame.w * k);
+  const w = Math.round(frame.w * k * chunk);
   const rim = Math.round(Math.sqrt(w * h) * 0.02);
   const front = painted(w + 2 * rim, h + 2 * rim, (g) => {
     rimAround(g, points, w, h, rim);
     g.save();
     trace(g, points, w, h, rim);
     g.clip();
-    g.translate(rim - frame.left * k, rim - frame.top * k);
+    g.translate(rim - frame.left * k * chunk, rim - frame.top * k);
+    g.scale(chunk, 1);
     g.rotate(frame.turn);
     g.imageSmoothingQuality = 'high';
     g.drawImage(photo, -frame.cx * k, -frame.cy * k, (pw / ph) * k, k);
     g.restore();
   });
   const back = painted(w + 2 * rim, h + 2 * rim, (g) => rimAround(g, points, w, h, rim));
-  return { front, back, rim, w, h, outline: points, colour: parse(thing.colour) };
+  return { front, back, rim, w, h, outline: points, colour: parse(thing.colour), chunk };
 }
 
 /** Makes a cut-out of a drawing on a transparent ground. */

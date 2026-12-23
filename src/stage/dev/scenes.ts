@@ -1,9 +1,10 @@
-import type { ReadyScene } from '@shared/types';
+import type { Header, ReadyScene, Thing } from '@shared/types';
 import type { Act, Effect, PieceId } from '@shared/words';
 import { ACTS, EFFECTS } from '../../../shared/words';
 import { bathScript, bathSheet } from '../../../shared/examples/bath';
 import { onionScript, onionSheet } from '../../../shared/examples/onion';
 import { isMove, readScript } from '../../../shared/script';
+import type { TablePhoto } from '../api';
 import { canvas, inkOf } from '../canvas';
 import { type Production, produce } from '../film';
 import { loadFonts } from '../fonts';
@@ -12,10 +13,20 @@ import { TableTop } from '../tabletop';
 import { World } from '../world';
 import { contactSheet, loadTable } from './sheets';
 
+/** Gives the parts of a play to other things: `t3,t1,t6` in the order of the cast. Without a wish whoever comes first. */
+function recast(header: Header, things: readonly Thing[], wish?: string): Header {
+  const ids = things.map((t) => t.id), queue = wish ? wish.split(',') : ids;
+  let i = 0;
+  const cast = header.cast.map((r) => (r.body.startsWith('paper:') ? r : { ...r, body: queue[i++] ?? r.body }));
+  // a table with too few things: the rest of the play goes without them
+  return { ...header, cast: cast.filter((r) => r.body.startsWith('paper:') || ids.includes(r.body)) };
+}
+
 /** The two plays written by hand, as they would arrive from the server, without voices. */
-export function modelPlay(name: string) {
+export function modelPlay(name: string, table?: TablePhoto, cast?: string) {
   const [text, sheet] = name === 'onion' ? [onionScript, onionSheet] as const : [bathScript, bathSheet] as const;
-  const { header, scenes } = readScript(text).script;
+  const { header: written, scenes } = readScript(text).script;
+  const header = table && (cast || table.things.length < 8 || !table.things.some((t) => t.name === 'teapot')) ? recast(written, table.things, cast) : written;
   const facts = new Map(sheet.facts.map((f) => [f.id, f]));
   const ready = scenes.map((scene): ReadyScene => ({
     ...scene, clips: [], drawn: [],
@@ -27,7 +38,7 @@ export function modelPlay(name: string) {
   return { kind: name === 'onion' ? 'soap' as const : 'detective' as const, header, scenes: ready };
 }
 
-interface Options { words?: string | undefined; aspect?: string | undefined; w?: string | undefined; columns?: string | undefined; table?: string | undefined; calm?: string | undefined; as?: string | undefined; gentle?: string | undefined; big?: string | undefined }
+interface Options { words?: string | undefined; aspect?: string | undefined; w?: string | undefined; columns?: string | undefined; table?: string | undefined; cast?: string | undefined; calm?: string | undefined; as?: string | undefined; gentle?: string | undefined; big?: string | undefined }
 
 /**
  * Stills of a scene: `bath meet 1,2.5,4`. Without seconds six pictures spread over the scene; `bath all` shows every
@@ -36,11 +47,11 @@ interface Options { words?: string | undefined; aspect?: string | undefined; w?:
 export async function sceneSheet(play: string, o: Options): Promise<HTMLCanvasElement> {
   const [which = 'all', times] = (o.words ?? '').split(' ');
   await loadFonts();
-  const { kind, header, scenes } = modelPlay(play);
+  const table = await loadTable(o.table), { kind, header, scenes } = modelPlay(play, table, o.cast);
   const aspect = Number(o.aspect ?? 1.78), w = Number(o.w ?? (aspect < 1 ? 300 : 520));
   const world = new World(canvas(8, 8), { keep: true, shadows: 1024 });
   world.resize(w, Math.round(w / aspect), 1);
-  const film: Production = produce(world, await loadTable(o.table), { kind, header, seed: 3, gentle: o.gentle === 'yes', calm: o.calm === 'yes' });
+  const film: Production = produce(world, table, { kind, header, seed: 3, gentle: o.gentle === 'yes', calm: o.calm === 'yes' });
   const chosen = (which === 'all' ? scenes : scenes.filter((s) => s.piece === which || String(s.n) === which)).map((s): ReadyScene => {
     if (!o.as) return s;
     // the same words, played as another piece

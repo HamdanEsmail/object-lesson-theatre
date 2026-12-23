@@ -1,9 +1,10 @@
 import type { Thing } from '@shared/types';
 import * as THREE from 'three';
 import type { Cam, TablePhoto } from './api';
-import { averageAround, blurred, canvas, inkOf, painted, textureOf } from './canvas';
+import { canvas, inkOf, textureOf } from './canvas';
 import { project } from './camera';
 import { type PhotoSource, cutThing, sizeOf } from './cut';
+import { emptied, faded, surroundings } from './emptied';
 import { TAU, clamp, ease, mix, seedOf } from './math';
 import { upright } from './outline';
 import { Puppet } from './puppet/body';
@@ -22,6 +23,8 @@ export interface Nap {
   x: number; z: number;
   turn: number;
   scale: number;
+  /** One step to the side when getting up, so that nobody stands in front of a neighbour's face. */
+  aside: number;
 }
 
 /**
@@ -43,11 +46,11 @@ export class TableView {
   constructor(private readonly world: World, readonly table: TablePhoto, actors: ReadonlyMap<string, Puppet> = new Map()) {
     const [pw, ph] = sizeOf(table.photo);
     const high = (this.high = (WIDE * ph) / pw);
-    const empty = smooth(table.empty ?? patched(table));
+    const bare = emptied(table), empty = smooth(faded(bare, 0.05));
     const lit = (map: THREE.Texture) => new THREE.MeshLambertMaterial({ map, transparent: true });
 
     // Beyond the edge the table goes on, out of focus.
-    const mirrored = textureOf(dimmed(empty.image as HTMLCanvasElement));
+    const mirrored = textureOf(surroundings(bare));
     mirrored.wrapS = mirrored.wrapT = THREE.MirroredRepeatWrapping;
     mirrored.repeat.set(11, 11);
     mirrored.offset.set(-5, -5);
@@ -69,6 +72,8 @@ export class TableView {
     this.hinge.position.y = 0.004;
     this.cover = lying(new THREE.Mesh(new THREE.PlaneGeometry(WIDE, high), new THREE.MeshBasicMaterial({ map: smooth(table.photo), transparent: true, toneMapped: false, depthTest: false })), 0.01);
     this.cover.renderOrder = 50;
+    // From the outside to the inside, because the soft edges of the photo let the surroundings through.
+    [this.around, this.beyond, front, back].forEach((m, i) => (m.renderOrder = i - 4));
     for (const m of [this.around, front, back]) m.receiveShadow = true;
     this.group.add(this.around, front, this.hinge, this.cover);
     world.scene.add(this.group);
@@ -83,19 +88,20 @@ export class TableView {
       const { frame: f } = upright(thing, pw / ph);
       const down = { x: f.left + f.w / 2, y: f.top + f.h }, cos = Math.cos(f.turn), sin = Math.sin(f.turn);
       return {
-        thing, puppet, turn: f.turn, scale: (f.h * high) / puppet.build.height,
+        aside: 0, thing, puppet, turn: f.turn, scale: (f.h * high) / puppet.build.height,
         x: (f.cx + down.x * cos + down.y * sin) * high - WIDE / 2, z: (f.cy - down.x * sin + down.y * cos) * high - high / 2,
       };
     });
+    makeRoom(this.naps);
   }
 
   nap(thing: string): Nap | undefined {
     return this.naps.find((n) => n.thing.id === thing);
   }
 
-  /** Puts a pose into its place on the table: `up` 0 lies in the photo, 1 stands. */
-  place({ x, z, turn, scale }: Nap, p: Pose, up: number): void {
-    p.x = x;
+  /** Puts a pose into its place on the table: `up` 0 lies in the photo, 1 stands; `face` is how much of the face is there. */
+  place({ x, z, turn, scale, aside }: Nap, p: Pose, up: number, face: number): void {
+    p.x = x + aside * clamp(up);
     p.z = z;
     p.y = mix(0.1 * scale, 0.02, clamp(up)) + 0.7 * Math.sin(Math.PI * clamp(up)) * (up < 1 ? 1 : 0);
     p.rx = mix(-TAU / 4, LEAN, up);
@@ -103,6 +109,8 @@ export class TableView {
     p.ry *= clamp(up);
     p.scale = scale;
     p.legs = p.kit = 0;
+    p.face = face;
+    p.slim = 1 - clamp(face); // whoever opens their eyes takes a deep breath
     p.arms = clamp((up - 0.6) / 0.4);
     if (up < 0.02) p.squash = p.bend = p.curl = p.twist = 0;
   }
@@ -141,7 +149,8 @@ export class TableView {
   private distance(aspect: number): number {
     for (let d = 6; d < 60; d *= 1.05) {
       const cam = this.from(d, aspect);
-      const all = this.naps.every(({ x, z, scale, puppet: { build } }) => {
+      const all = this.naps.every(({ x: lies, aside, z, scale, puppet: { build } }) => {
+        const x = lies + aside;
         const half = (build.width / 2) * scale + 0.25, top = build.height * scale + 0.3;
         return [[x - half, 0], [x + half, 0], [x - half, top], [x + half, top]].every(([px, py]) => {
           const [u, v] = project(cam, aspect, [px!, py!, z]);
@@ -159,18 +168,25 @@ export class TableView {
   }
 }
 
-const dimmed = (picture: HTMLCanvasElement) => {
-  // Step by step, because one large step upwards leaves squares.
-  let soft = blurred(picture, 60);
-  for (let i = 0; i < 4; i++) {
-    const from = soft;
-    soft = painted(from.width * 2, from.height * 2, (g) => g.drawImage(from, 0, 0, from.width * 2, from.height * 2));
+/** From the chair one sees so much of what is behind somebody: a step backwards lifts a face by this much. */
+const STEEP = 0.8;
+/** Knife and fork lie side by side, but standing they hide each other: they move apart until every face is free. */
+function makeRoom(naps: readonly Nap[]): void {
+  const most = 1.5;
+  for (let round = 0; round < 14; round++) {
+    for (const a of naps) for (const b of naps) {
+      if (a === b || a.z < b.z) continue; // a stands in front
+      const { build: front } = a.puppet, { build: back } = b.puppet, r = back.face.r * b.scale;
+      if (front.height * a.scale < back.face.y * b.scale - r * 0.6 + (a.z - b.z) * STEEP) continue;
+      const between = b.x + b.aside + back.face.x * b.scale - a.x - a.aside;
+      const missing = Math.max(front.width / 2, front.face.r * 1.15) * a.scale + r * 0.95 - Math.abs(between);
+      if (missing <= 0) continue;
+      const step = (Math.sign(between) || 1) * Math.min(missing, 0.6) * 0.3;
+      b.aside = clamp(b.aside + step, -most, most);
+      a.aside = clamp(a.aside - step, -most, most);
+    }
   }
-  const g = inkOf(soft);
-  g.fillStyle = 'rgba(20,6,14,.42)';
-  g.fillRect(0, 0, soft.width, soft.height);
-  return soft;
-};
+}
 
 const lying = <T extends THREE.Mesh>(m: T, y: number): T => {
   m.rotation.x = -TAU / 4;
@@ -187,21 +203,4 @@ function smooth(picture: PhotoSource): THREE.Texture {
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
   return map;
-}
-
-/** Without an emptied photo: the places of the things are painted over with what is around them. */
-function patched({ photo, things }: TablePhoto): HTMLCanvasElement {
-  const [w, h] = sizeOf(photo), c = canvas(Math.min(1600, w), Math.round((Math.min(1600, w) * h) / w)), g = inkOf(c);
-  g.drawImage(photo, 0, 0, c.width, c.height);
-  const soft = blurred(c, 40);
-  for (const { outline, box } of things) {
-    g.save();
-    g.beginPath();
-    for (let i = 0; i + 1 < outline.length; i += 2) g.lineTo(outline[i]! * c.width, outline[i + 1]! * c.height);
-    g.clip();
-    g.fillStyle = averageAround(soft, box);
-    g.fillRect(0, 0, c.width, c.height);
-    g.restore();
-  }
-  return c;
 }

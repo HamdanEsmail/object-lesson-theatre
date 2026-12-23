@@ -65,6 +65,7 @@ export class Puppet {
   private readonly cloth: Sheet[] = [];
   private readonly skin: FaceSkin;
   private readonly limbs: Limbs;
+  private readonly chunk: number;
   private shaded = 0;
 
   constructor(cut: Cutout, o: BodyOptions = {}) {
@@ -82,7 +83,9 @@ export class Puppet {
       ],
       crown: a.crown.y * h,
       reach: clamp(0.36 + 0.24 * h, 0.72, 1.15),
+      glove: Math.min(clamp(0.4 + 0.1 * h, 0.5, 0.74), Math.max(0.46, a.face.r * h * 1.2)),
     };
+    this.chunk = cut.chunk ?? 1;
     const { face } = this.build;
 
     // the thing itself, and the layers behind it
@@ -106,7 +109,7 @@ export class Puppet {
     // face
     const around = averageOf(cut.front, (a.face.x + a.width / 2) / a.width, 1 - a.face.y - a.face.r * 0.55, a.face.r * 0.4);
     const colour = blend(around, cut.colour, 0.3);
-    this.skin = new FaceSkin(dressFace(styleFor(toHex(colour), { lashes: elegant(wears), seed: Math.floor(hash(this.seed) * 60) }), wears));
+    this.skin = new FaceSkin(dressFace(styleFor(toHex(colour), { lashes: elegant(wears), seed: Math.floor(hash(this.seed) * 60), room: a.face.room * 150, over: a.face.r * 1.75 > a.width }), wears));
     const side = face.r * 2 * ROOM;
     const mask = this.sheet(side, side, face.x, face.y - face.r * 0.07, 0.035, 8, 8);
     const faceMesh = new THREE.Mesh(mask.geometry, this.skin.material);
@@ -133,7 +136,7 @@ export class Puppet {
 
     const limb = sleeveOf(wears) ?? css(light(colour) > 0.62 ? scaled(vivid(colour, 1.7), 0.62) : scaled(vivid(colour, 1.4), 0.7));
     this.limbs = new Limbs(this.build, {
-      colour: limb, thick: wears.includes('trench') ? 0.1 : 0.066, glove: clamp(0.4 + 0.1 * h, 0.5, 0.74),
+      colour: limb, thick: wears.includes('trench') ? 0.1 : 0.066, glove: this.build.glove,
       shoe: elegant(wears) ? (wears.includes('curlers') ? 'slipper' : 'heel') : 'shoe',
       shoeColour: elegant(wears) ? '#c4173f' : css(scaled(vivid(colour, 1.2), 0.24)), apart: a.legs.apart * h, middle: a.legs.x * h,
     });
@@ -221,6 +224,7 @@ export class Puppet {
   private bent(x: number, y: number, z: number, t: number): typeof point {
     const p = this.pose, h = this.build.height, u = y / h;
     const tall = 1 - p.squash;
+    if (p.slim > 0) x *= 1 + (1 / this.chunk - 1) * p.slim;
     x *= (1 + p.squash * 0.55) * (1 + p.puff * Math.sin(Math.PI * clamp(u)) * 0.16);
     y *= tall;
     if (p.sag > 0) {

@@ -11,8 +11,10 @@ export type Point = readonly [number, number];
 export interface Anatomy {
   /** Width of the thing when its height is 1. */
   width: number;
-  /** The circle in which the face sits. */
-  face: { x: number; y: number; r: number };
+  /** The circle in which the face sits, and how much of the thing is above its middle where the brows are (in radii). */
+  face: { x: number; y: number; r: number; room: number };
+  /** How high the thing is left and right of the face, where curlers and flowers sit. 0 where there is nothing. */
+  temples: [number, number];
   /** Where the arms begin, left and right. */
   shoulders: [Point, Point];
   /** Where the legs begin: height, middle and distance from the middle. */
@@ -58,13 +60,18 @@ export function depth(outline: readonly Point[], x: number, y: number): number {
 }
 
 /** A face needs this much of the height of a thin thing, even if the eyes reach over its edge. */
-const SMALLEST_FACE = 0.13;
+const SMALLEST_FACE = 0.185;
 const LARGEST_FACE = 0.34;
 
 export function measure(outline: readonly Point[]): Anatomy {
   const xs = outline.map((p) => p[0]);
   const left = Math.min(...xs), right = Math.max(...xs);
-  const face = findFace(outline, left, right);
+  const found = findFace(outline, left, right);
+  const above = (x: number) => {
+    for (let y = 1; y > 0; y -= 0.02) if (depth(outline, x, y) >= 0) return y;
+    return 0;
+  };
+  const face = { ...found, room: (Math.min(...[-0.5, 0.5].map((s) => above(found.x + s * found.r) || 1)) - found.y) / found.r };
 
   const at = (y: number): [number, number] => slice(outline, clamp(y, 0.02, 0.98), face.x) ?? [face.x - face.r, face.x + face.r];
   const armsY = clamp(face.y - face.r * 0.55, 0.12, 0.9);
@@ -79,19 +86,16 @@ export function measure(outline: readonly Point[]): Anatomy {
   // The highest point above the face carries the hat, not the spout of a teapot next to it.
   let top = 0;
   for (let i = -4; i <= 4; i++) {
-    const x = face.x + (i / 4) * face.r * 0.7;
-    for (let y = 1; y > face.y; y -= 0.02) {
-      if (depth(outline, x, y) < 0) continue;
-      top = Math.max(top, y);
-      break;
-    }
+    const y = above(face.x + (i / 4) * face.r * 0.7);
+    if (y > face.y) top = Math.max(top, y);
   }
   const head = at(Math.min(top - 0.06, face.y + face.r * 0.8));
   return {
     width: right - left,
     face,
+    temples: [above(face.x - face.r * 0.95), above(face.x + face.r * 0.95)],
     shoulders: [[arms[0], armsY], [arms[1], armsY]],
-    legs: { y: 0, x: (foot[0] + foot[1]) / 2, apart: clamp(footWidth * 0.27, 0.07, 0.3) },
+    legs: { y: 0, x: (foot[0] + foot[1]) / 2, apart: clamp(footWidth * 0.27, 0.055, 0.3) },
     crown: { x: face.x, y: top, w: Math.min(head[1] - head[0], face.r * 3.2) },
     neck: { x: (neck[0] + neck[1]) / 2, y: neckY, w: neck[1] - neck[0] },
     waist: { x: (waist[0] + waist[1]) / 2, y: waistY, w: waist[1] - waist[0] },
@@ -99,13 +103,13 @@ export function measure(outline: readonly Point[]): Anatomy {
 }
 
 /** The largest circle inside; a little more space is given up for a place in the upper middle. */
-function findFace(outline: readonly Point[], left: number, right: number): Anatomy['face'] {
+function findFace(outline: readonly Point[], left: number, right: number): Omit<Anatomy['face'], 'room'> {
   const middle = (left + right) / 2, width = right - left;
   let best = { x: middle, y: 0.6, r: 0 };
   let bestScore = -Infinity;
   const look = (x: number, y: number) => {
     const r = Math.min(depth(outline, x, y), LARGEST_FACE);
-    const score = r - 0.16 * Math.abs(y - 0.62) - 0.05 * (Math.abs(x - middle) / width);
+    const score = r - (y < 0.62 ? 0.24 : 0.16) * Math.abs(y - 0.62) - 0.05 * (Math.abs(x - middle) / width);
     if (score > bestScore) [best, bestScore] = [{ x, y, r }, score];
   };
   const steps = 22;

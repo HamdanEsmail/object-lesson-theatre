@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import type { SetDress } from '@shared/types';
 import type { TablePhoto } from '../api';
 import { type Ink, halo, heart, painted, shade, textureOf } from '../canvas';
-import { sizeOf } from '../cut';
+import { light } from '../colour';
+import { averageOf } from '../cut';
+import { emptied } from '../emptied';
 import { TAU, hash } from '../math';
 import { plainPaper } from '../paper-material';
 
@@ -62,10 +64,14 @@ export const at = <T extends THREE.Object3D>(o: T, x: number, y: number, z: numb
 
 /** A strip of the emptied table, darkened: the floor and the panels of every room come from the visitor's photo. */
 export function wood(table: TablePhoto, o: { from: number; to: number; w: number; h: number; dark?: number; warm?: string }): HTMLCanvasElement {
-  const photo = table.empty ?? table.photo;
-  const [pw, ph] = sizeOf(photo);
+  const photo = emptied(table), { width: pw, height: ph } = photo;
   return painted(o.w, o.h, (g) => {
-    g.drawImage(photo, 0, ph * o.from, pw, ph * (o.to - o.from), 0, 0, o.w, o.h);
+    const lay = () => g.drawImage(photo, 0, ph * o.from, pw, ph * (o.to - o.from), 0, 0, o.w, o.h);
+    lay();
+    // A table photographed in the dark would be a black hole on a stage that is dark already.
+    g.globalCompositeOperation = 'lighter';
+    for (let now = light(averageOf(photo, 0.5, 0.5, 0.5)); now < 0.17; now = now * 2 + 0.02) lay();
+    g.globalCompositeOperation = 'source-over';
     g.fillStyle = o.warm ?? `rgba(24,6,16,${o.dark ?? 0.2})`;
     g.fillRect(0, 0, o.w, o.h);
   });

@@ -14,6 +14,10 @@ export interface FaceStyle {
   /** Drawn under the mouth, so that it stands out on dark things too. */
   mouthGlow: string;
   eyeGap: number; eyeSize: number; eyeStretch: number;
+  /** A light paper edge around brows and mouth: on dark things, and where they reach over the edge of a thin one. */
+  rim?: string;
+  /** So far above the middle the thing goes on: brows that want to go higher stay at its edge. */
+  room: number;
   lashes?: boolean;
   lips?: string;
   glasses?: string;
@@ -28,7 +32,7 @@ const IRISES: [string, string][] = [
 ];
 
 /** Lids in the colour of the thing, everything else so that it stands out against it. */
-export function styleFor(colour: string, o: { lashes?: boolean; seed?: number } = {}): FaceStyle {
+export function styleFor(colour: string, o: { lashes?: boolean; seed?: number; room?: number; over?: boolean } = {}): FaceStyle {
   const skin = parse(colour);
   const strong = vivid(skin, 1.35);
   const dark = light(skin) < 0.24;
@@ -42,6 +46,8 @@ export function styleFor(colour: string, o: { lashes?: boolean; seed?: number } 
     mouthLine: css(blend(scaled(strong, 0.2), [42, 11, 16], 0.6)),
     mouthGlow: light(skin) < 0.42 ? 'rgba(255,214,180,.42)' : 'rgba(45,8,24,.22)',
     eyeGap: 76, eyeSize: 60, eyeStretch: o.lashes ? 1.2 : 1.1 + (seed % 4) * 0.03,
+    room: o.room ?? 200,
+    ...(light(skin) < 0.3 || o.over ? { rim: '#f6e6d2' } : {}),
     ...(o.lashes ? { lashes: true } : {}),
   };
 }

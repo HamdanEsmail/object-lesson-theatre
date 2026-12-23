@@ -152,7 +152,9 @@ function paintBrow(g: Ink, c: FaceStyle, f: FaceState, side: number, b: number) 
   const long = c.eyeSize * 0.9;
   const arc = f.brow < 0 || lift > 0.6 ? -17 : -8;
   g.save();
-  g.translate(side * 2, -b - 24 - lift * 30);
+  // Raised brows stop at the edge of a flat thing, or they float in the air above it.
+  const wish = 24 + lift * 30, most = Math.max(12, c.room - 4 + EYE_Y - b);
+  g.translate(side * 2, -b - (wish > most ? most + (wish - most) * 0.25 : wish));
   g.rotate(clamp(f.brow, -1.2, 1.2) * side * -0.52);
   const stroke = (dy: number, colour: string) => {
     g.strokeStyle = colour;
@@ -163,6 +165,11 @@ function paintBrow(g: Ink, c: FaceStyle, f: FaceState, side: number, b: number) 
   };
   g.lineWidth = c.browWidth;
   stroke(7, 'rgba(45,8,24,.25)');
+  if (c.rim) {
+    g.lineWidth = c.browWidth + 9;
+    stroke(0, c.rim);
+    g.lineWidth = c.browWidth;
+  }
   stroke(0, c.brow);
   g.restore();
 }

@@ -102,8 +102,8 @@ export class TableTop {
     p.mask.lookX = ax + (bx - ax) * s;
     p.mask.lookY = ay + (by - ay) * s;
     const down = ramp(t, this.bed + (own % 3) * 0.07, 0.4, ease.in);
-    this.view.place(nap, p, Number.isFinite(from) ? ramp(q, 0.42, 0.5, ease.back) * (1 - down) : 0);
-    p.face = Number.isFinite(from) ? ramp(q, 0, 0.28, ease.back) * (1 - ramp(t, this.bed + 0.62, 0.2)) : 0;
+    const awake = Number.isFinite(from);
+    this.view.place(nap, p, awake ? ramp(q, 0.42, 0.5, ease.back) * (1 - down) : 0, awake ? ramp(q, 0, 0.28, ease.back) * (1 - ramp(t, this.bed + 0.62, 0.2)) : 0);
     p.mask.open *= ramp(q, 0.16, 0.16) * blink(t, own) * (1 - ramp(t, this.bed + 0.3 + (own % 3) * 0.07, 0.15));
     puppet.draw(t);
   }

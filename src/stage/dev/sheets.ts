@@ -84,18 +84,19 @@ const COSTUMES: Record<string, Wear[]> = {
   t6: ['pearls', 'flower'], t7: ['moustache', 'bow'], t8: ['eyepatch', 'scarf'],
 };
 
-/** Every thing of the breakfast table, undressed and dressed. */
-export async function castSheet(): Promise<HTMLCanvasElement> {
-  const table = await loadTable();
+/** Every thing of a table, undressed and dressed. */
+export async function castSheet(name?: string): Promise<HTMLCanvasElement> {
+  const table = await loadTable(name);
   const world = room(400, 440);
+  const wears = Object.values(COSTUMES);
   const cells = [false, true].flatMap((dressed) => table.things.map((thing, i) => {
-    const puppet = new Puppet(cutThing(table.photo, thing), { cm: thing.cm, wears: dressed ? COSTUMES[thing.id] : [], seed: i });
+    const puppet = new Puppet(cutThing(table.photo, thing), { cm: thing.cm, wears: dressed ? wears[i % wears.length] : [], seed: i });
     puppet.group.visible = false;
     world.scene.add(puppet.group);
-    const mood = names(MOODS)[i * 2 + (dressed ? 1 : 0)]!;
+    const moods = names(MOODS), mood = moods[(i * 2 + (dressed ? 1 : 0)) % moods.length]!;
     return { name: `${thing.name}, ${mood}`, draw: () => alone(world, puppet, () => act(puppet, mood)) };
   }));
-  return contactSheet(cells, 8);
+  return contactSheet(cells, table.things.length);
 }
 
 function act(puppet: Puppet, mood: Mood, gesture?: Gesture, q = 0.8, to = 1) {

@@ -34,9 +34,14 @@ export function paintMouth(g: Ink, c: FaceStyle, f: FaceState, t: number) {
       lips(10);
       g.fill();
     } else {
+      lips(0);
+      if (c.rim) {
+        g.strokeStyle = c.rim;
+        g.lineWidth = 17;
+        g.stroke();
+      }
       g.strokeStyle = c.mouthLine;
       g.lineWidth = 8;
-      lips(0);
       g.stroke();
     }
     lips(0);
@@ -103,7 +108,8 @@ function paintClosedMouth(g: Ink, c: FaceStyle, w: number, corner: number, s: nu
     g.stroke();
   };
   if (c.lips) return line(0, '#5c0720', 5);
-  line(4, c.mouthGlow, 17);
+  if (c.rim) line(0, c.rim, 21);
+  else line(4, c.mouthGlow, 17);
   line(0, c.mouthLine, 12);
 }
 
