@@ -17,7 +17,7 @@ export const evidence: Piece = {
       scenery: () => (letter ? { candles: edge } : { bare: true }),
       // they stand beside the wall, so that nobody covers a card
       places(ids) {
-        let x = narrow ? 0 : -0.35;
+        let x = narrow ? 0 : -0.8;
         const widths = ids.map((id) => film.actor(id)?.build.width ?? 2), all = widths.reduce((a, b) => a + b, 0);
         if (narrow) x = all / 2;
         edge = x - all - 0.55;

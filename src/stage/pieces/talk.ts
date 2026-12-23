@@ -4,7 +4,7 @@ import { isLine } from '../../../shared/script';
 import { Acts } from '../acts';
 import type { Cam, Cue } from '../api';
 import { type Subject, between, frame, shaken } from '../camera';
-import { type Shot, cover, shotAt } from '../coverage';
+import { type Coverage, type Shot, cover, inSight, musts, shotAt } from '../coverage';
 import type { LightName } from '../light';
 import { Bubbles, mentionsOf } from '../mentions';
 import { TAU, clamp, ease } from '../math';
@@ -14,6 +14,8 @@ import type { PieceContext, SetId, Staging } from './api';
 
 /** World units. */
 const ASIDE = 3.4;
+/** So many have room on the stage. */
+const MOST = 5;
 const TOUCH = new Set(['slap', 'push', 'hug']);
 
 /** What a piece can change while the scene is drawn. */
@@ -63,7 +65,9 @@ export function present({ film, scene, beats }: PieceContext): string[] {
   }
   // Only the narrator speaks: the first ones of the cast listen.
   if (!ids.length) film.header.cast.slice(0, film.world.aspect < 1 ? 2 : 3).forEach((r) => add(r.id));
-  return ids.slice(0, 5);
+  // Too many for the stage: whoever says nothing stays away.
+  while (ids.length > MOST) ids.splice(Math.max(0, ids.findLastIndex((id) => !beats.some(({ beat }) => isLine(beat) && beat.who === id))), 1);
+  return ids;
 }
 
 /** The talking scene that can play every piece. See pieces/api.ts for how to build a piece on it. */
@@ -99,16 +103,18 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
   const clear = (shot: Shot): Room => {
     const meant = show.parts.filter((p) => shot.who.includes(p.id)), host = meant.length === 1 ? meant[0]! : null;
     const paper = host && shot.who.find((id) => acts.loose(id)), size = paper ? acts.loose(paper)! : null, room = size?.w ?? 0;
-    // Beside the face of whoever talks about it, on the side to which they point; on an upright phone above them.
-    const beside = !host || !paper || !size ? null : narrow ? { id: paper, x: host.x } : { id: paper, x: host.x + host.puppet.build.width / 2 + 0.6 + room / 2, y: Math.max(0.35, host.puppet.tall - size.h * 0.95) };
+    // Beside the face of whoever talks about it, on the side to which they point; on an upright phone above them; never before a wall with cards.
+    const side = o.board ? -1 : 1;
+    const beside = !host || !paper || !size ? null : narrow && !o.board ? { id: paper, x: host.x } : { id: paper, x: host.x + side * (host.puppet.build.width / 2 + 0.6 + room / 2), y: Math.max(0.35, host.puppet.tall - size.h * 0.95) };
     if (!meant.length || meant.length === show.parts.length || shot.size === 'wide') return { steps: show.parts.map(() => 0), beside };
     const left = Math.min(...meant.map((p) => p.x)), right = Math.max(...meant.map((p) => p.x));
-    const wide = ASIDE * (narrow ? 0.6 : acts.pinned(shot.a + 0.2) ? 1.8 : 1), wall = !narrow && shot.who.some((id) => id.startsWith('pin:'));
+    const wide = ASIDE * (narrow ? 0.6 : acts.pinned(shot.a + 0.2) ? 1.8 : 1), card = shot.who.some((id) => id.startsWith('pin:')), wall = !narrow && card;
     return {
       beside,
-      steps: show.parts.map(({ x, puppet: { build } }) => {
+      steps: show.parts.map(({ id, x, puppet: { build } }) => {
         const far = wide + build.width * 0.4;
-        if (x < left) return -far;
+        if (narrow && card && host?.id === id) return -x; // right under the card, so that it can be large
+        if (x < left) return -far - (o.board ? room : 0);
         if (x <= right) return 0;
         return wall ? left - x - far : far + room; // on the right hangs the card that everybody wants to read
       }),
@@ -124,12 +130,13 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
   // Whoever is named is seen: in the picture and pointed at when they are on stage, in a bubble when they are not.
   const named = mentionsOf(beats, film.header), about = named.filter((m) => ids.includes(m.id));
   for (const m of about) if (ids.includes(m.who) && !show.about.has(m.index)) show.about.set(m.index, m.id);
-  shots = cover(beats, length, {
+  const coverage: Coverage = {
     seed: ctx.seed, cast: ids, tighten: o.tighten ?? false, narrow, subjects: (t) => acts.subjects(t),
     about: (t) => show.about.get(t.index) ?? null,
     shown: ({ beat }) => (!isLine(beat) && beat.verb === 'show' && !beat.big && acts.loose(beat.args[0] ?? '') ? beat.args[0]! : null),
-  });
-  shots = o.cut?.(shots, stage) ?? shots;
+  };
+  shots = cover(beats, length, coverage);
+  if (o.cut) shots = inSight(o.cut(shots, stage), musts(beats, coverage), ids);
   // The camera must not follow every twitch: a shot is measured twice and then keeps its place.
   const seen = shots.map((shot) => {
     const found: Subject[] = [];

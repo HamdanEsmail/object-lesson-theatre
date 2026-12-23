@@ -10,7 +10,7 @@ export const grill: Piece = {
   gaps: { head: 0.9, tail: 0.6 },
   make(ctx) {
     const { film } = ctx, who = ctx.scene.opts.who ?? present(ctx)[0] ?? '', narrow = film.world.aspect < 1;
-    const others = present(ctx).filter((id) => id !== who), ids = [others[0], who, ...others.slice(1, 3)].filter((id): id is string => !!id);
+    const others = present(ctx).filter((id) => id !== who), ids = [others[0], who, ...others.slice(1)].filter((id): id is string => !!id);
     const swing = (u: number) => 0.1 * Math.sin(u * 1.9) * (0.55 + 0.45 * Math.exp(-u * 0.2));
     return talk(ctx, {
       cast: ids, light: 'office', tune: tuneOf(ctx, true), cues: [{ t: 0.35, noise: 'lamp' }], places: atDesk(ctx), headroom: narrow ? 1.7 : 1.35,

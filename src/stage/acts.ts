@@ -133,7 +133,7 @@ export class Acts {
   }
 
   private prop(id: string, d: Doing) {
-    if (!this.props.has(id)) this.props.set(id, makeProp(this.ctx.film, this.show, id, d));
+    if (!this.props.has(id)) this.props.set(id, makeProp(this.ctx.film, this.show, id, d, !!this.board));
   }
 
   /** In a shot with one actor a paper stands beside them, wherever its place is. */
