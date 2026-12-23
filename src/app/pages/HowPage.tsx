@@ -22,8 +22,8 @@ export default function HowPage() {
         <h1>What happens in that minute</h1>
         <ol>{STEPS.map(([name, what], i) => <li key={name} className="paper"><b>{i + 1}</b><h2>{name}</h2><p>{what}</p></li>)}</ol>
         <h2>What we promise</h2>
-        <p>Where good sources disagree, the programme says so. Where we find nothing we trust, there is no show. Questions about illness or grief get a quiet scene without jokes.</p>
-        <p>Photos, spoken questions and shows are deleted after a day, unless you press “Keep the film”. Nobody else can find them.</p>
+        <p>Where experts still argue, or where we made something simpler, the programme says so. Where we find nothing we trust, there is no show. Questions about illness or grief get a quiet scene without jokes.</p>
+        <p>Photos, spoken questions and shows are deleted after a day, unless you press “Keep the film”. Only people who have the link of a show can open it.</p>
         <a className="btn" {...linkTo('/new')}>Try it with your table</a>
       </div>
     </main>

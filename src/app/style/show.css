@@ -217,3 +217,13 @@
   .sheet-poster h1 { font-size: 54px }
   .sheet-text { padding: 22px 30px 28px }
 }
+
+/* A phone on its side in the dressing room: the table on the left, everything to tap on the right. */
+@media (min-aspect-ratio: 1/1) and (max-height: 480px) and (max-width: 899px) {
+  .is-dressing .house { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); gap: 0 22px; padding-right: 18px; align-items: start }
+  .is-dressing .screen, .is-dressing .over-table { position: sticky; top: 0; grid-column: 1; grid-row: 1; height: calc(100svh - 60px); min-height: 0; clip-path: none }
+  .behind { grid-column: 2; padding: 0; max-width: none }
+  .behind .cray { font-size: 22px }
+  .curtain-up { gap: 6px; padding: 8px 10px 10px; bottom: 10px } .curtain-up h1 { font-size: 21px } .curtain-up .btn { min-height: 46px; font-size: 19px; padding-block: 6px }
+  .bubble { font-size: 16px }
+}

@@ -44,7 +44,8 @@ export function Programme({ data, poster, again }: { data: ShowData; poster: Pos
           <p className="sheet-answer">{p.answer}</p>
           {view.hint && <p className="sheet-hint">{view.hint}</p>}
           <Sources programme={p} />
-          {p.doubt && <p className="sheet-doubt"><b>Still argued about:</b> {p.doubt}</p>}
+          {/* It may be a dispute among experts or a simplification of ours; the label has to be true for both. */}
+          {p.doubt && <p className="sheet-doubt"><b>To be honest:</b> {p.doubt}</p>}
           {p.right >= 0 && board && <Score board={board} programme={p} />}
         </div>
       </article>
