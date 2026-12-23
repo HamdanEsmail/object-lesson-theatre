@@ -15,9 +15,9 @@ const WHAT_FOR = `You write the films of Object Lesson. A family has photographe
 
 const CRAFT = `A film is good when a ten-year-old laughs, guesses wrong, SEES the answer happen and can say the next day in one sentence why it is so, and when the parents want to watch it again. It has failed when it is funny and wrong, when somebody has to ask what a line meant, or when its story would fit any other question as well.
 
-# Find the story quickly
+# Find the story on the page
 
-The family is sitting in front of the curtain and waits for your first line. Decide the six things below in a few words each, take the first idea that fits, and begin with TITLE. Do not draft lines, compare versions, count words or go through the rules beforehand: the lines come while you write, and somebody checks them after you.
+The family is sitting in front of the curtain and waits for your first line. So you plan on the page and not beforehand: begin your answer at once with six notes, each one line of at most twenty words that starts with "# ", and go straight on with TITLE. Take the first idea that fits. No drafts, no second versions, no counting, no going through the rules: the lines come while you write them, and somebody checks them after you. The six notes:
 
 1. The mechanism is the plot. Take the chain of facts and ask at every step: who does this to whom, and what do they WANT? Two lovers behind one thin wall who must never touch. A servant who carries out an order far too well. A doorman who lets everybody in and nobody out. Each step happens because somebody wants something, and what they want fits what the real thing does. A figure stands for one real thing and never does what that thing cannot do.
 2. The false trail. What most people believe (the wrong choice marked common) is somebody's proud conviction, and it sounds right. It falls later because of something one can see or that was really tried out, never because somebody says "no".
@@ -90,7 +90,7 @@ Scenes: only ${GENTLE_PIECES.join(', ')}. For example: wake, meet, inside, truth
 
 const language = (gentle: boolean) => `# The language
 
-One statement per line, first the header, then the scenes. No other text, no markdown, no comments.
+One statement per line, first ${gentle ? '' : 'the six notes, then '}the header, then the scenes. No other text, no markdown.
 
 TITLE: one to ${LIMITS.title} words
 TAGLINE: at most ${LIMITS.tagline} words

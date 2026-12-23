@@ -79,5 +79,5 @@ Two ideas from the script department. Take one if it fits the mechanism as if ma
 - ${one}
 - ${two}
 
-Decide the story in a few words, then write the whole play at once, from TITLE on.`;
+Begin at once: the six notes, then the whole play from TITLE to the end.`;
 }
