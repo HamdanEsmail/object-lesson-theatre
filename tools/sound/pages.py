@@ -182,7 +182,7 @@ document.querySelectorAll("audio").forEach(a=>a.onplay=()=>{stop();document.quer
 <p>All music and all noises were made for this app. One little melody of six notes returns in every tune, each time in another costume.</p>
 <h2>Whole films, only to listen</h2><p>Recorded from the app’s own sound desk: voices, music and noises as the stage asks for them.</p><div class="grid">{tapes}</div>
 <h2>Ten tunes</h2><p>Each one goes round and round. Tap again to stop.</p><div class="tunes">{cards}</div>
-<h2>Fifty noises</h2>{chips}</main><script>{js}</script></body></html>''')
+<h2>{sum(len(ns) for _, ns in groups)} noises</h2>{chips}</main><script>{js}</script></body></html>''')
 
 
 if __name__ == '__main__':
