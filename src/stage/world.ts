@@ -33,6 +33,8 @@ export class World {
   private readonly ambient = new THREE.AmbientLight();
   private readonly key = new THREE.DirectionalLight();
   private readonly points = [new THREE.PointLight(0xffffff, 0, 0, 0), new THREE.PointLight(0xffffff, 0, 0, 0)] as const;
+  /** What hangs in front of the lens finds its place when the camera has found its own. */
+  readonly afterAim = new Set<() => void>();
   readonly spot = new THREE.SpotLight(0xfff0cf, 0, 0, 0.26, 0.55, 0);
   private readonly glass: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
 
@@ -52,7 +54,7 @@ export class World {
     this.glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), lensMaterial());
     this.glass.frustumCulled = false;
     this.glass.renderOrder = 1000;
-    this.scene.add(this.ambient, key, key.target, ...this.points, spot, spot.target, this.glass);
+    this.scene.add(this.camera, this.ambient, key, key.target, ...this.points, spot, spot.target, this.glass);
   }
 
   resize(width: number, height: number, ratio: number): void {
@@ -81,6 +83,7 @@ export class World {
       camera.updateProjectionMatrix();
     }
     camera.updateMatrixWorld();
+    for (const place of this.afterAim) place();
   }
 
   shoot(): void {

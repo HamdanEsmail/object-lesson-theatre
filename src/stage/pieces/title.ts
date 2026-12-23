@@ -1,0 +1,64 @@
+import type { Cam, Cue } from '../api';
+import { ribbon, titleLines } from '../cards';
+import { frame } from '../camera';
+import { HudCard } from '../hud';
+import { LIGHTS, mixLight } from '../light';
+import { ease, hash, pulse, ramp } from '../math';
+import { Performance, lineUp, subjectOf } from '../performance';
+import type { Piece } from './api';
+
+/** The curtain opens on the whole cast; the title lands on it word by word. */
+export const title: Piece = {
+  gaps: { head: 1.7, tail: 2.2 },
+  make(ctx) {
+    const { film, length } = ctx, { world, header, kind } = film;
+    const narrow = world.aspect < 1;
+    const ids = header.cast.map((r) => r.id).slice(0, narrow ? 3 : 5);
+    const show = new Performance(ctx, ids, lineUp(film, ids, 0.3));
+    const words = titleLines(header.title, kind).map((c, i) => new HudCard(world, c, 720 + i));
+    const line = new HudCard(world, ribbon(header.tagline, kind), 730);
+    const lit = LIGHTS[film.gentle ? 'gentle' : kind === 'soap' ? 'warm' : 'office'];
+    const land = words.map((_, i) => 0.95 + i * 0.42);
+    const cues: Cue[] = [
+      { t: 0, tune: film.gentle ? 'gentle' : kind === 'soap' ? 'soap-theme' : 'noir-theme' }, { t: 0.1, noise: 'curtain' },
+      ...land.map((t): Cue => ({ t: t + 0.12, noise: 'stamp' })), { t: land.at(-1)! + 0.5, noise: 'tada' },
+    ];
+    return {
+      cues,
+      draw(u): Cam {
+        film.set(kind === 'soap' ? 'villa' : 'office').draw(u, { storm: 0 });
+        show.attention = null;
+        show.pose(u);
+        let shake = 0;
+        for (const t of land) shake += 0.12 * pulse(u, t + 0.12, 0.3);
+        show.parts.forEach(({ puppet: { pose } }, i) => {
+          // the title lands and everybody jumps
+          for (const t of land) pose.y += 0.3 * pulse(u, t + 0.14 + i * 0.03, 0.34);
+          pose.ry += 0.1 * Math.sin(u * 1.4 + i);
+        });
+        show.draw(u);
+        const all = show.parts.map((p) => ({ ...subjectOf(p.puppet), feet: 0, x: p.x, top: p.puppet.tall + p.puppet.hat }));
+        // the actors get the lower half, the words the upper one
+        const top = Math.max(3, ...all.map((s) => s.top));
+        for (const s of all) s.top = top * (narrow ? 2.1 : 1.62);
+        const cam = frame(all, { size: 'full', aspect: world.aspect, push: ramp(u, 0, length), yaw: 0.06 * Math.sin(u * 0.4) });
+        words.forEach((card, i) => {
+          const k = ramp(u, land[i]!, 0.16, ease.in);
+          const y = narrow ? 0.2 + i * 0.105 : 0.2 + i * 0.165;
+          card.set({
+            x: 0.5 + (i ? 0.02 : -0.02), y, w: narrow ? 0.88 : 0.62, tall: narrow ? 0.12 : 0.19, alpha: k,
+            k: (3 - 2 * k) * (1 + 0.1 * pulse(u, land[i]! + 0.16, 0.24)) * (1 + 0.012 * Math.sin(u * 2 + i)), rz: 0.045,
+          });
+        });
+        const under = land.at(-1)! + 0.45;
+        line.set({ x: 0.5, y: (narrow ? 0.2 : 0.21) + words.length * (narrow ? 0.095 : 0.15), w: narrow ? 0.84 : 0.56, tall: 0.07, alpha: ramp(u, under, 0.3), k: ramp(u, under, 0.4, ease.back) });
+        mixLight(lit, lit, 0, world.light);
+        // the neon tube flickers on, two short winks only
+        if (!film.calm && kind === 'detective' && u < 1.4) world.light.ambient[3] *= hash(Math.floor(u * 5)) > 0.4 ? 1 : 0.8;
+        world.lens.vignette = world.light.vignette;
+        film.front.draw(u, 1 - ramp(u, 0.15, 1.1, ease.soft), 1);
+        return shake > 0.002 && !film.calm ? { ...cam, p: [cam.p[0], cam.p[1] + shake * Math.sin(u * 60), cam.p[2]] } : cam;
+      },
+    };
+  },
+};

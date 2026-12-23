@@ -53,6 +53,8 @@ export class Puppet {
   /** Things held in the left and right hand hang here. */
   readonly grips: [THREE.Group, THREE.Group];
   readonly material: ReturnType<typeof paperMaterial>;
+  /** How far a hat stands above the thing. */
+  readonly hat: number = 0;
   private readonly front: Sheet;
   private readonly mask: Sheet;
   private readonly cloth: Sheet[] = [];
@@ -108,6 +110,7 @@ export class Puppet {
     for (const place of fit(wears, a, legs / h)) {
       const { map, ratio, sheer } = clothOf(place.garment);
       const w = place.w * h, tall = place.h ? place.h * h : w * ratio;
+      this.hat = Math.max(this.hat, place.y * h + tall / 2 - h);
       const cloth = this.sheet(w, tall, place.x * h, place.y * h, place.z, 6, 6, place.turn, place.mirrored);
       const mesh = new THREE.Mesh(cloth.geometry, sheer ? new THREE.MeshLambertMaterial({ map, transparent: true, depthWrite: false }) : plainPaper(map));
       mesh.castShadow = !sheer;

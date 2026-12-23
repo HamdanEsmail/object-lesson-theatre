@@ -90,3 +90,18 @@ export const textureOf = (picture: HTMLCanvasElement, mips = true): THREE.Canvas
   }
   return t;
 };
+
+/** A soft copy: drawn small and pulled large again, which every browser can do. */
+export function blurred(picture: HTMLCanvasElement, by: number): HTMLCanvasElement {
+  const small = canvas(Math.max(2, Math.round(picture.width / by)), Math.max(2, Math.round(picture.height / by)));
+  inkOf(small).drawImage(picture, 0, 0, small.width, small.height);
+  return small;
+}
+/** The average colour just outside of a box (in shares of the picture). */
+export function averageAround(picture: HTMLCanvasElement, box: { x: number; y: number; w: number; h: number }): string {
+  const g = inkOf(picture), { width: w, height: h } = picture, sum = [0, 0, 0];
+  const edge = (v: number, max: number) => Math.min(max - 1, Math.max(0, Math.round(v * max)));
+  const points = [[box.x - 0.03, box.y + box.h / 2], [box.x + box.w + 0.03, box.y + box.h / 2], [box.x + box.w / 2, box.y - 0.03], [box.x + box.w / 2, box.y + box.h + 0.03]];
+  for (const [x, y] of points) g.getImageData(edge(x!, w), edge(y!, h), 1, 1).data.slice(0, 3).forEach((v, i) => (sum[i]! += v / points.length));
+  return `rgb(${sum.map(Math.round).join(',')})`;
+}

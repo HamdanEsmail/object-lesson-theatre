@@ -1,0 +1,120 @@
+import type { Line } from '@shared/types';
+import type { Tune } from '../../sound/names';
+import { isLine } from '../../../shared/script';
+import { Acts } from '../acts';
+import type { Cam, Cue } from '../api';
+import { type Subject, between, frame, shaken } from '../camera';
+import { type Shot, cover, shotAt } from '../coverage';
+import type { LightName } from '../light';
+import { TAU, clamp, ease } from '../math';
+import { Performance, lineUp, subjectOf } from '../performance';
+import type { PieceContext, SetId, Staging } from './api';
+
+/** What a piece can change while the scene is drawn. */
+export interface Stage {
+  readonly ctx: PieceContext;
+  readonly show: Performance;
+  readonly acts: Acts;
+}
+export interface TalkOptions {
+  set?: SetId;
+  light?: LightName;
+  tune?: Tune | null;
+  /** The camera comes closer with every line. */
+  tighten?: boolean;
+  /** Who is on stage, from left to right. Without it: everybody who speaks, is spoken to or does something. */
+  cast?: string[];
+  places?(ids: string[]): { x: number; z: number }[];
+  /** After the actors have been posed, before the picture is taken: the signature moment of a piece. */
+  dress?(u: number, stage: Stage): void;
+  /** Changes the camera that the coverage chose. */
+  camera?(u: number, cam: Cam, stage: Stage): Cam;
+  cues?: Cue[];
+}
+
+/** Everybody who has something to do in the scene, in the order in which they appear. */
+export function present({ film, scene, beats }: PieceContext): string[] {
+  const ids: string[] = [];
+  const add = (id: string | undefined) => {
+    if (id && film.role(id) && !ids.includes(id)) ids.push(id);
+  };
+  add(scene.opts.who && scene.beats.some((b) => isLine(b) && b.who === scene.opts.who) ? undefined : scene.opts.who);
+  for (const { beat } of beats) {
+    if (isLine(beat)) {
+      add(beat.who);
+      add(beat.to);
+    } else beat.args.forEach(add);
+  }
+  // Only the narrator speaks: the first ones of the cast listen.
+  if (!ids.length) film.header.cast.slice(0, film.world.aspect < 1 ? 2 : 3).forEach((r) => add(r.id));
+  return ids.slice(0, 5);
+}
+
+/** The talking scene that can play every piece. See pieces/api.ts for how to build a piece on it. */
+export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
+  const { film, beats, length } = ctx;
+  const ids = o.cast ?? present(ctx);
+  const show = new Performance(ctx, ids, o.places?.(ids) ?? lineUp(film, ids));
+  const acts = new Acts(ctx, show);
+  const stage: Stage = { ctx, show, acts };
+  const set = o.set ?? (film.kind === 'soap' ? 'villa' : 'office');
+  const base: LightName = film.gentle ? 'gentle' : (o.light ?? (film.kind === 'soap' ? 'warm' : 'office'));
+  const { world } = film;
+
+  const play = (u: number) => {
+    show.attention = null;
+    show.pose(u);
+    acts.apply(u, base, world.light);
+    o.dress?.(u, stage);
+  };
+
+  const narrow = world.aspect < 1;
+  const shots = cover(beats, length, {
+    seed: ctx.seed, cast: ids, tighten: o.tighten ?? false, narrow, subjects: (t) => acts.subjects(t),
+  });
+  // The camera must not follow every twitch: a shot is measured twice and then keeps its place.
+  const seen = shots.map((shot) => {
+    const found: Subject[] = [];
+    for (const k of [0.45, 0.95]) {
+      play(shot.a + (shot.b - shot.a) * k);
+      const who = shot.who.flatMap((id) => acts.subject(id) ?? []);
+      found.push(...(who.length ? who : show.parts.filter((p) => !p.puppet.pose.hidden).map((p) => subjectOf(p.puppet))));
+    }
+    return found.length ? found : [{ x: 0, z: 0, half: 2.4, feet: 0, top: 3, faceX: 0, faceY: 2, faceR: 0.7 }];
+  });
+
+  const look = (i: number, u: number): Cam => {
+    const shot = shots[i]!;
+    const pinned = acts.pinned(shot.a + 0.2) || acts.pinned(u);
+    const cam = frame(seen[i]!, { size: shot.size, aspect: world.aspect, yaw: shot.yaw, push: ease.line(clamp((u - shot.a) / (shot.b - shot.a))), lead: pinned && !narrow ? 1 : 0 });
+    if (!pinned || !narrow) return cam;
+    // On an upright phone the card hangs above them.
+    const far = Math.hypot(cam.p[0] - cam.l[0], cam.p[1] - cam.l[1], cam.p[2] - cam.l[2]), lift = Math.tan((cam.f / 720) * TAU) * far * 0.42;
+    return { ...cam, p: [cam.p[0], cam.p[1] + lift, cam.p[2] + far * 0.12], l: [cam.l[0], cam.l[1] + lift, cam.l[2]] };
+  };
+
+  const tune: Cue[] = o.tune !== undefined ? [{ t: 0, tune: o.tune }] : [];
+  return {
+    cues: [...tune, ...acts.cues, ...(o.cues ?? [])],
+    draw(u) {
+      play(u);
+      const { mood } = acts;
+      film.set(set).draw(u + (ctx.seed % 7) * 3, { storm: mood.storm });
+      show.draw(u);
+      const i = shotAt(shots, u), shot = shots[i] as Shot;
+      let cam = look(i, u);
+      if (shot.via === 'glide' && i > 0 && u - shot.a < 0.6) cam = between(look(i - 1, shot.a), cam, ease.out(clamp((u - shot.a) / 0.6)));
+      cam = o.camera?.(u, cam, stage) ?? cam;
+      world.lens.vignette = world.light.vignette;
+      world.lens.flash = Math.max(world.lens.flash, mood.flash);
+      world.lens.fade = Math.max(world.lens.fade, mood.fade);
+      if (mood.spot) world.spotlight(mood.spot.k, mood.spot.x, mood.spot.y, mood.spot.z);
+      return shaken(cam, film.calm ? 0 : mood.shake, u);
+    },
+  };
+}
+
+export const lastLine = (ctx: PieceContext): { a: number; b: number; line: Line } | null => {
+  const found = ctx.beats.findLast((b) => isLine(b.beat));
+  return found ? { a: found.a, b: found.b, line: found.beat as Line } : null;
+};

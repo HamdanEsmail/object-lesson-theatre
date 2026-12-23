@@ -1,0 +1,73 @@
+import * as THREE from 'three';
+import { halo, painted, rimmed, textureOf } from '../canvas';
+import { type Rgb, css, scaled, vivid } from '../colour';
+import { TAU, hash } from '../math';
+import { plainPaper } from '../paper-material';
+import type { StageSet } from './kit';
+
+/** Turning rays behind a star card, in the colour of the star. */
+export function burst(colour: Rgb): StageSet {
+  const group = new THREE.Group();
+  const base = vivid(colour, 1.5);
+  const rays = painted(1024, 1024, (g) => {
+    for (let i = 0; i < 24; i++) {
+      g.fillStyle = css(scaled(base, i % 2 ? 0.62 : 0.86));
+      g.beginPath();
+      g.moveTo(512, 512);
+      g.arc(512, 512, 740, (i / 24) * TAU, ((i + 1.04) / 24) * TAU);
+      g.fill();
+    }
+    g.fillStyle = halo(g, 512, 512, 20, 520, [[0, 'rgba(255,244,224,.85)'], [0.28, 'rgba(255,226,210,.32)'], [1, 'rgba(10,0,20,.42)']]);
+    g.fillRect(0, 0, 1024, 1024);
+  });
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(15, 48), new THREE.MeshBasicMaterial({ map: textureOf(rays) }));
+  disc.position.set(0, 2.4, -6);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 16), new THREE.MeshLambertMaterial({ color: css(scaled(base, 0.5)) }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.z = 1.5;
+  ground.receiveShadow = true;
+  const petals = new Petals(26);
+  group.add(disc, ground, petals.mesh);
+  return {
+    group, half: 9,
+    draw(t) {
+      disc.rotation.z = t * 0.1;
+      petals.draw(t);
+    },
+  };
+}
+
+/** Falling pieces of paper: rose petals, or confetti. */
+export class Petals {
+  readonly mesh: THREE.InstancedMesh;
+  private readonly dummy = new THREE.Object3D();
+  constructor(private readonly n: number, confetti = false) {
+    const map = textureOf(confetti ? painted(16, 10, (g) => {
+      g.fillStyle = '#ffffff';
+      g.fillRect(0, 0, 16, 10);
+    }) : rimmed(128, 128, (g) => {
+      g.fillStyle = '#ff5f86';
+      g.beginPath();
+      g.moveTo(64, 12);
+      g.bezierCurveTo(112, 30, 112, 96, 64, 116);
+      g.bezierCurveTo(16, 96, 16, 30, 64, 12);
+      g.fill();
+    }, 5));
+    this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(confetti ? 0.2 : 0.26, confetti ? 0.12 : 0.26), plainPaper(map), n);
+    this.mesh.frustumCulled = false;
+    if (!confetti) return;
+    const colours = [0xff5f86, 0xffd23f, 0x3fc1c9, 0x9b5de5, 0xff8c42, 0xfffdf6].map((c) => new THREE.Color(c));
+    for (let i = 0; i < n; i++) this.mesh.setColorAt(i, colours[i % colours.length]!);
+  }
+  draw(t: number, x = 0, top = 8.4) {
+    const { dummy } = this;
+    for (let i = 0; i < this.n; i++) {
+      const speed = 0.5 + hash(i + 8) * 0.7, phase = hash(i + 6) * 9;
+      dummy.position.set(x + (hash(i) - 0.5) * 15 + Math.sin(t * 1.3 + phase) * 0.7, top - ((t * speed * 1.5 + phase) % (top + 1)), -3 + hash(i + 4) * 7);
+      dummy.rotation.set(t * 2.1 * speed + phase, t * 1.7 + phase, Math.sin(t + phase));
+      dummy.updateMatrix();
+      this.mesh.setMatrixAt(i, dummy.matrix);
+    }
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+}

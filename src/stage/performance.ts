@@ -1,0 +1,175 @@
+import type { Line } from '@shared/types';
+import type { Mood } from '@shared/words';
+import { AUDIENCE } from '../../shared/words';
+import { isLine } from '../../shared/script';
+import type { Subject } from './camera';
+import { clamp, ramp, seedOf } from './math';
+import type { Film, PieceContext } from './pieces/api';
+import type { Puppet } from './puppet/body';
+import { speak } from './puppet/face';
+import { gesticulate } from './puppet/gestures';
+import { type FaceState, blink, mixFace, moodFace } from './puppet/moods';
+import { rest } from './puppet/pose';
+import { strike } from './puppet/posture';
+import type { TimedBeat } from './timing';
+
+/** How somebody takes what they hear, while they have nothing to say themselves. */
+const REACTIONS: Partial<Record<Mood, Mood>> = {
+  angry: 'scared', shocked: 'shocked', crying: 'sad', loving: 'loving', scared: 'puzzled', sly: 'puzzled', smug: 'grumpy', stern: 'scared',
+  happy: 'happy', hurt: 'sad', sad: 'sad', proud: 'calm',
+};
+interface Mark { t: number; mood: Mood; strength: number }
+interface Part { id: string; puppet: Puppet; x: number; z: number; marks: Mark[]; lines: { timed: TimedBeat; line: Line }[]; seed: number }
+
+const before = moodFace('calm'), now = moodFace('calm');
+
+/**
+ * Who stands where and plays what. Moods, looks, gestures and mouths follow from the lines; everybody who listens looks at
+ * the speaker and reacts. Moves of the script are laid over it afterwards, by acts.ts.
+ */
+export class Performance {
+  readonly parts: Part[];
+  private readonly byId: Map<string, Part>;
+  /** Overrules where somebody looks: a point in the world. */
+  attention: { x: number; y: number; k: number } | null = null;
+
+  constructor(private readonly ctx: PieceContext, ids: readonly string[], places: readonly { x: number; z: number }[]) {
+    this.parts = ids.flatMap((id, i) => {
+      const puppet = ctx.film.actor(id);
+      return puppet ? [{ id, puppet, x: places[i]!.x, z: places[i]!.z, marks: this.score(id), lines: this.linesOf(id), seed: seedOf(id) }] : [];
+    });
+    this.byId = new Map(this.parts.map((p) => [p.id, p]));
+  }
+  part(id: string): Part | undefined {
+    return this.byId.get(id);
+  }
+
+  private linesOf(id: string) {
+    return this.ctx.beats.flatMap((timed) => (isLine(timed.beat) && timed.beat.who === id ? [{ timed, line: timed.beat }] : []));
+  }
+
+  private score(id: string): Mark[] {
+    const own = this.linesOf(id);
+    // They already feel what they are going to say.
+    const marks: Mark[] = [{ t: -10, mood: own[0]?.line.mood ?? 'calm', strength: 0.55 }];
+    for (const { beat, a, b } of this.ctx.beats) {
+      if (!isLine(beat)) continue;
+      if (beat.who === id) {
+        marks.push({ t: a - 0.14, mood: beat.mood, strength: 1 }, { t: b + 1.2, mood: beat.mood, strength: 0.7 });
+        continue;
+      }
+      const reaction = REACTIONS[beat.mood];
+      const direct = beat.to === id || (!beat.to && this.ctx.beats.length < 9);
+      const soon = own.some(({ timed }) => timed.a > a && timed.a - a < 1.4);
+      if (reaction && direct && !soon && !this.ctx.film.gentle) marks.push({ t: a + (b - a) * 0.45, mood: reaction, strength: beat.to === id ? 0.85 : 0.55 });
+    }
+    return marks.toSorted((x, y) => x.t - y.t);
+  }
+
+  /** Brings everybody into the picture of second `u`. */
+  pose(u: number): void {
+    const speaker = this.speaking(u);
+    for (const p of this.parts) this.poseOne(p, u, speaker);
+  }
+
+  private speaking(u: number): { line: Line; timed: TimedBeat } | null {
+    let found: { line: Line; timed: TimedBeat } | null = null;
+    for (const timed of this.ctx.beats) if (isLine(timed.beat) && u >= timed.a - 0.2) found = { line: timed.beat, timed };
+    return found && u < found.timed.b + 1.5 ? found : null;
+  }
+
+  private poseOne(p: Part, u: number, speaker: { line: Line; timed: TimedBeat } | null) {
+    const { pose, build } = p.puppet;
+    rest(pose, build);
+    pose.x = p.x;
+    pose.z = p.z;
+    let i = p.marks.length - 1;
+    while (i > 0 && p.marks[i]!.t > u) i--;
+    const mark = p.marks[i]!, last = p.marks[i - 1];
+    const k = last ? ramp(u, mark.t, 0.24) : 1;
+    if (last && k < 1) strike(last.mood, pose, build, u + p.seed, 9, (1 - k) * last.strength);
+    strike(mark.mood, pose, build, u + p.seed, u - mark.t, k * mark.strength);
+    if (last) {
+      mixFace(moodFace(last.mood, before), moodFace(mark.mood, now), k, pose.mask);
+      if (last.mood !== mark.mood) pose.squash += 0.07 * Math.sin(Math.PI * clamp((u - mark.t) / 0.3)); // a little jolt
+    } else moodFace(mark.mood, pose.mask);
+
+    // breathing, small life
+    pose.squash += 0.013 * Math.sin(u * 2.3 + p.seed);
+    pose.bend += 0.016 * Math.sin(u * 1.1 + p.seed);
+
+    const own = p.lines.findLast(({ timed }) => u >= timed.a - 0.15 && u <= timed.b + 0.6);
+    const goal = own ? own.line.to ?? this.listener(p, own.timed) : speaker?.line.who;
+    const target = goal && goal !== p.id && goal !== AUDIENCE ? this.byId.get(goal) : undefined;
+    const to = target ? Math.sign(target.x - p.x) : 0;
+    if (own) {
+      const q = u - own.timed.a, long = own.timed.b - own.timed.a;
+      if (own.line.gesture) gesticulate(own.line.gesture, pose, build, q, long, to);
+      const loud = q >= 0 && q <= long ? this.ctx.loudness(own.timed.index, u) : 0;
+      speak(pose.mask, loud);
+      pose.squash -= 0.035 * loud;
+      pose.curl += 0.05 * loud;
+    }
+    this.look(p, pose.mask, target, to);
+    pose.ry += to * (own ? 0.2 : 0.13);
+    pose.mask.open *= blink(u, p.seed);
+  }
+
+  /** Without a word about it, one speaks to the one who spoke last or speaks next. */
+  private listener(p: Part, timed: TimedBeat): string | undefined {
+    const others = this.ctx.beats.filter((b) => isLine(b.beat) && b.beat.who !== p.id && this.byId.has((b.beat as Line).who));
+    const nearest = others.toSorted((a, b) => Math.abs(a.a - timed.a) - Math.abs(b.a - timed.a))[0];
+    return nearest ? (nearest.beat as Line).who : undefined;
+  }
+
+  private look(p: Part, mask: FaceState, target: Part | undefined, to: number) {
+    if (target) {
+      const dy = p.puppet.build.face.y + p.puppet.build.legs - (target.puppet.build.face.y + target.puppet.build.legs);
+      mask.lookX = to * 0.78;
+      mask.lookY = clamp(dy * 0.35, -0.7, 0.7);
+      mask.turn += to * 0.22;
+    }
+    const a = this.attention;
+    if (a && a.k > 0) {
+      const x = clamp((a.x - p.x) / 3, -0.9, 0.9), y = clamp((p.puppet.build.face.y + 0.4 - a.y) / 3, -0.8, 0.8);
+      mask.lookX += (x - mask.lookX) * a.k;
+      mask.lookY += (y - mask.lookY) * a.k;
+    }
+  }
+
+  /** The place somebody takes up right now, for the camera. */
+  subject(id: string): Subject | null {
+    const p = this.byId.get(id);
+    return p && !p.puppet.pose.hidden ? subjectOf(p.puppet) : null;
+  }
+  draw(u: number): void {
+    for (const p of this.parts) p.puppet.draw(u);
+  }
+}
+
+export function subjectOf(puppet: Puppet): Subject {
+  const { pose, build } = puppet, k = pose.scale;
+  const lying = Math.abs(Math.sin(pose.rz)), up = 1 - lying;
+  const half = (build.width / 2) * k + 0.3, tall = (build.height + build.legs * pose.legs) * k;
+  const faceY = (build.face.y + build.legs * pose.legs) * k;
+  return {
+    x: pose.x - Math.sin(pose.rz) * tall * 0.5, z: pose.z, half: half * up + tall * 0.5 * lying + 0.1,
+    feet: pose.y, top: pose.y + tall * up + half * 2 * lying + (up > 0.9 ? puppet.hat * k : 0),
+    faceX: pose.x + build.face.x * k * up - Math.sin(pose.rz) * faceY + pose.bend * 0.35 * build.face.y * k,
+    faceY: pose.y + faceY * up + (lying > 0.1 ? half * lying * 0.7 : 0), faceR: build.face.r * k,
+  };
+}
+
+/** Side by side with a little air; on upright phones closer together and in two rows. */
+export function lineUp(film: Film, ids: readonly string[], air = 0.55): { x: number; z: number }[] {
+  const narrow = film.world.aspect < 1;
+  const widths = ids.map((id) => film.actor(id)?.build.width ?? 2);
+  const gap = narrow ? air * 0.1 : air;
+  const total = widths.reduce((a, b) => a + b, 0) + gap * (ids.length - 1);
+  let x = -total / 2;
+  return ids.map((_, i) => {
+    const w = widths[i]!, at = x + w / 2;
+    x += w + gap;
+    return { x: at, z: ids.length > 2 && i % 2 ? -0.7 : 0.1 };
+  });
+}
