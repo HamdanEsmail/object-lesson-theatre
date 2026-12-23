@@ -17,7 +17,7 @@ const LONG: Record<string, number> = { red: 1.15, orange: 1.0, yellow: 0.88, gre
 const tone = (colour?: string) => PAINT[(colour ?? 'white') as keyof typeof PAINT] ?? PAINT.white;
 
 /** One wave of the scene: where it runs, when it sets out, when it is there, when it goes out. */
-interface Ray { beam: Beam; a: Spot; b: Spot; start: number; there: number; off: number; long: number; high: number; damp: number; wide: number; /** Runs outwards again and again. */ pulse?: number }
+interface Ray { beam: Beam; a: Spot; b: Spot; start: number; there: number; off: number; long: number; high: number; damp: number; wide: number }
 
 /** Light, sound or radio on its way from one thing to another, through something or back from it. */
 export const wave: MakeRig = (ctx) => {
@@ -55,12 +55,14 @@ export const wave: MakeRig = (ctx) => {
   const longer = new Track(1), higher = new Track(1), warm = new Track(0), shine = new Track(0), react = new Track(0), tint = new Track(0), rays: Ray[] = [], hops: number[] = [], sends: number[] = [];
   let colour: string | undefined, arrived = 'white', tinted = 'white';
   const ray = (hue: string, a: Spot, b: Spot, start: number, there: number, o: Partial<Ray> = {}): Ray => {
-    const beam = new Beam(hue, 0.02 + rays.length * 0.035, o.pulse ? 36 : 110), r: Ray = { beam, a, b, start, there, off: Infinity, long: length, high: 0.3, damp: 0, wide: 0.19, ...o };
+    const beam = new Beam(hue, 0.02 + (rays.length % 13) * 0.032, 220), r: Ray = { beam, a, b, start, there, off: Infinity, long: length, high: 0.3, damp: 0, wide: 0.19, ...o };
     rays.push(r);
     group.add(beam.group);
     return r;
   };
   const dir = Math.atan2(P[1] - F[1], P[0] - F[0]), reach = Math.hypot(T[0] - P[0], T[1] - P[1]);
+  /** A wave ends at the rim of the thing, otherwise it would cover it. */
+  const rim: Spot = [T[0] + ((P[0] - T[0]) / reach) * R * 0.46, T[1] + ((P[1] - T[1]) / reach) * R * 0.46];
   const towards = (angle: number, far: number): Spot => [P[0] + Math.cos(angle) * far, P[1] + Math.sin(angle) * far];
   let out: Ray[] = [];
   const eye = new Eye(ctx, { x: cx, y: cy, w: upright ? 5.3 : 11.4, h: upright ? 7.1 : 5.6 });
@@ -82,17 +84,16 @@ export const wave: MakeRig = (ctx) => {
     }
     if (m.verb === 'split') {
       stop(out);
-      out = FAN.map((f, j) => ray(tone(f), P, towards(dir + (0.3 - 0.12 * j) * (upright ? 0.8 : 0.72) * 1.1, reach * 0.93), m.a + 0.05 * j, end + 0.03 * j, { long: LONG[f]! * 0.9, high: 0.12, wide: 0.17 }));
+      out = FAN.map((f, j) => ray(tone(f), P, towards(dir + (0.38 - 0.152 * j), reach * 0.93), m.a + 0.05 * j, end + 0.03 * j, { long: LONG[f]! * 0.9, high: 0.09, wide: 0.17 }));
       arrived = 'white';
       noise('sparkle');
       look = { x: (P[0] + T[0]) / 2, y: (P[1] + T[1]) / 2, w: upright ? 4.6 : 6.6, h: 4.2 };
     }
     if (m.verb === 'scatter') {
-      const hue = tone(c), n = 11;
+      const hue = tone(c), n = 10;
       for (let j = 0; j < n; j++) {
-        const angle = dir + ((j + 0.5) / n) * TAU, far = 2.1 + 0.8 * hash(j);
-        // the lower part of a phone is narrow
-        ray(hue, towards(angle, 0.35), towards(angle, upright ? Math.min(far, 2.3) : far), m.a + 0.12 + 0.05 * hash(j), end, { long: (LONG[c ?? 'blue'] ?? 0.7) * 0.85, high: 0.13, wide: 0.15, pulse: 0.9 + 0.3 * hash(j + 0.4) });
+        const angle = dir + ((j + 0.5) / n - 0.5) * TAU * 0.88, far = 2.3 + 0.7 * hash(j);
+        ray(hue, towards(angle, 0.35), towards(angle, upright ? Math.min(far, 2.3) : far), m.a + 0.12 + 0.05 * hash(j), end, { long: (LONG[c ?? 'blue'] ?? 0.7) * 0.85, high: 0.13, wide: 0.15, damp: 0.5 });
       }
       tint.to(m.a, end, 1);
       tinted = c ?? 'blue';
@@ -103,21 +104,21 @@ export const wave: MakeRig = (ctx) => {
     }
     if (m.verb === 'pass') {
       const hue = c ?? colour;
-      out.push(ray(kind === 'light' ? tone(hue) : plain, P, back ? towards(dir, upright ? 2.4 : 3.4) : bent ? towards(dir, reach) : T, m.a, end, { long: waveOf(hue) }));
+      out.push(ray(kind === 'light' ? tone(hue) : plain, P, back ? towards(dir, upright ? 2.4 : 3.4) : bent ? towards(dir, reach) : rim, m.a, end, { long: waveOf(hue) }));
       if (hue) arrived = hue;
       noise('whoosh');
       look = { x: (P[0] + T[0]) / 2, y: (P[1] + T[1]) / 2, w: upright ? 4.6 : 6.8, h: 4.2 };
     }
     if (m.verb === 'bend') {
       stop(out);
-      out = [ray(kind === 'light' ? tone(colour) : plain, P, T, m.a + 0.1, end, { long: waveOf(colour) * 0.8 })];
+      out = [ray(kind === 'light' ? tone(colour) : plain, P, rim, m.a + 0.1, end, { long: waveOf(colour) * 0.8 })];
       noise('stretch');
       look = { x: (P[0] + T[0]) / 2, y: (P[1] + T[1]) / 2, w: upright ? 4.6 : 6.8, h: 4.4 };
     }
     if (m.verb === 'bounce') {
       // white light loses the colour that was swallowed; what comes back is the rest
       const hue = colour;
-      out.push(ray(kind === 'light' ? tone(hue) : plain, P, T, m.a, end, { long: waveOf(hue) }));
+      out.push(ray(kind === 'light' ? tone(hue) : plain, P, rim, m.a, end, { long: waveOf(hue) }));
       noise('boing');
       look = { x: (P[0] + T[0]) / 2, y: (P[1] + T[1]) / 2, w: upright ? 4.8 : 7.4, h: 4.4 };
     }
@@ -136,7 +137,7 @@ export const wave: MakeRig = (ctx) => {
     if (m.verb === 'quiet') higher.to(m.a, end, Math.max(0.3, higher.end * 0.4), heavy), noise('slide-down', m.a, 0.6);
     if (m.verb === 'arrive') {
       const live = out.filter((r) => r.off === Infinity), bang = live.length ? m.a + 0.15 : m.a + long * 0.45;
-      if (!live.length) out = [ray(kind === 'light' ? tone(arrived) : plain, P, T, m.a, bang, { long: waveOf(arrived) })];
+      if (!live.length) out = [ray(kind === 'light' ? tone(arrived) : plain, P, rim, m.a, bang, { long: waveOf(arrived) })];
       hops.push(bang);
       shine.to(bang - 0.05, bang + 0.3, 1);
       react.to(bang, bang + 0.2, 1).to(m.b + 1.2, m.b + 2, 0.4);
@@ -187,11 +188,7 @@ export const wave: MakeRig = (ctx) => {
       for (const r of rays) {
         const gone = r.off === Infinity ? 0 : ramp(u, r.off, 0.45), front = ramp(u, r.start, r.there - r.start, ease.line);
         const shape = { long: r.long * stretch, high: r.high * loud, u, wide: r.wide * (1 - gone), damp: r.damp };
-        if (r.pulse) {
-          // short pieces fly outwards, one after the other
-          const t = Math.max(0, u - r.start) / r.pulse, q = t % 1.35;
-          r.beam.lay(r.a[0], r.a[1], r.b[0], r.b[1], clamp(q - 0.55), u < r.start ? 0 : clamp(q), { ...shape, wide: shape.wide * (1 - 0.75 * clamp(q - 0.35)) });
-        } else r.beam.lay(r.a[0], r.a[1], r.b[0], r.b[1], 0, u < r.start ? 0 : front, shape);
+        r.beam.lay(r.a[0], r.a[1], r.b[0], r.b[1], 0, u < r.start ? 0 : front, shape);
       }
       ends.forEach(({ part, x, y, art, label, halo }, i) => {
         const arrive = ramp(u, 0.1 + i * 0.25, 0.7, ease.back), k = ((R * 0.95) / Math.max(art.w, art.h)) * arrive;
@@ -205,7 +202,7 @@ export const wave: MakeRig = (ctx) => {
         halo.visible = lit > 0.01;
         halo.material.opacity = 0.6 * lit * (0.93 + 0.07 * Math.sin(u * 4));
         art.set({ x, y: y - (art.h * k) / 2 + lift + hop + 0.04 * Math.sin(u * 1.3 + i * 2), z: 0.5, k, squash, rz: turn, glow: 0.16 * lit, tint: tone(arrived), tintK: part === 'to' && kind === 'light' && arrived !== 'white' ? 0.18 * lit : 0 }, u);
-        const tag = upright && !back && !bent ? eye.inside(x + R * 0.55 + label.w * 0.5, y, 0.75, label, cam) : eye.inside(x, y - R * 0.5 - 0.12, 0.75, label, cam);
+        const tag = upright && !back && !bent && part === 'from' ? eye.inside(x + R * 0.55 + label.w * 0.5, y, 0.75, label, cam) : eye.inside(x, y - R * 0.5 - 0.12, 0.75, label, cam);
         label.set({ x: tag.x, y: tag.y, z: 0.75, k: arrive * tag.k * clamp((1.1 - Math.hypot(tag.x - x, tag.y - y) + R * 0.5 + (upright && !back ? label.w * 0.5 + 0.6 : 0.3)) * 5), lit: lit * 0.7 });
       });
       if (name) {

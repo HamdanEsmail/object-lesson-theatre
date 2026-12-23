@@ -1,0 +1,251 @@
+import * as THREE from 'three';
+import type { Cue, MakeRig, PaperSprite } from '../api';
+import { TAU, clamp, ease, hash, mix, pulse, ramp } from '../math';
+import { backdrop } from './backdrop';
+import { Ball, ballOf } from './ball';
+import { Cord, Path, roundish } from './cord';
+import { glow, place, sheet } from './cut';
+import { Eye } from './eye';
+import { Track, heavy } from './track';
+
+const TURN: Record<string, number> = { quarter: TAU / 4, half: TAU / 2, full: TAU };
+type Vec = [x: number, y: number, z: number];
+
+/** One of the three: a ball of paper, or whatever else goes round there. */
+interface Body { r: number; ball: Ball | null; art: PaperSprite | null }
+
+/** The Sun, the Earth and the Moon as paper balls. The path lies flat; one looks at it from slightly above. */
+export const orbit: MakeRig = (ctx) => {
+  const { opts, moves } = ctx, upright = ctx.aspect < 1, group = new THREE.Group(), cues: Cue[] = [], verbs = moves.map((m) => m.verb);
+  // `out` leads from the middle to the planet at the beginning, `side` is where the path comes towards us
+  const O: Vec = upright ? [0, 4.1, 0] : [-0.9, 3.15, 0], A = upright ? 2.75 : 4.1, near = upright ? 1.3 : 1.55, out = upright ? [0, -1] as const : [1, 0] as const, side = upright ? [0.5, 0] as const : [0, -0.3] as const;
+  const R = { middle: upright ? 1.0 : 1.12, planet: upright ? 0.8 : 0.92, moon: upright ? 0.3 : 0.34 }, D = upright ? 1.42 : 1.62;
+  group.add(backdrop(ctx.kind, 0, upright ? 3.95 : 3.1, upright ? 6.6 : 13, upright ? 8.8 : 7.3, -2.4, { middle: '#3d4f9e', edge: '#130f38', ray: 'rgba(255,255,255,.035)', dot: 'rgba(255,250,220,.75)' }));
+
+  const make = (part: 'middle' | 'planet' | 'moon'): Body | null => {
+    const id = opts[part];
+    if (!id) return null;
+    const label = ballOf(id) ?? ballOf(ctx.paper(id).id) ?? (part === 'middle' && !/house|person/i.test(id) ? 'sun' : null), ball = label ? new Ball(label, R[part]) : null, art = ball ? null : ctx.paper(id);
+    group.add(ball ? ball.group : art!.group);
+    return { r: R[part], ball, art };
+  };
+  const middle = make('middle')!, planet = make('planet')!, moon = make('moon');
+  const names = (['middle', 'planet', 'moon'] as const).filter((p) => opts[p]).map((part) => {
+    const label = ctx.label(opts[part]!);
+    group.add(label.group);
+    return { part, label };
+  });
+
+  // ---------------------------------------------------------------- what the moves do
+  const START = upright ? 0.25 : -0.3, MOON = 2.2, a = new Track(START), b = new Track(MOON), spin = new Track(0.1), tilt = new Track(0), light = new Track(0), lined = new Track(0), drawn = new Track(0), look = new Track(0), lit = { middle: new Track(0), planet: new Track(0), moon: new Track(0) };
+  let seen: 'middle' | 'moon' = 'moon', eclipse: 'sun' | 'moon' = 'sun';
+  // a line in which the Moon is looked at afterwards is an eclipse of the Moon: then the planet stands between
+  if (moves.find((m) => m.verb === 'look')?.args[0] === 'moon') eclipse = 'moon';
+  seen = moves.find((m) => m.verb === 'look')?.args[0] === 'middle' ? 'middle' : 'moon';
+  if (!verbs.includes('shine')) light.to(-1, -0.9, 1);
+  const at = (angle: number, from: Vec, long: number, deep: number, to: Vec): Vec => {
+    const c = Math.cos(angle) * long, s = Math.sin(angle) * long;
+    to[0] = from[0] + out[0] * c + side[0] * s;
+    to[1] = from[1] + out[1] * c + side[1] * s;
+    to[2] = from[2] + (s / long) * deep;
+    return to;
+  };
+  const P: Vec = [0, 0, 0], M: Vec = [0, 0, 0], L: Vec = [0, 0, 0], W: Vec = upright ? [0.55, 5.35, 2.2] : [-3.05, 3.55, 2.2], glass = upright ? 1.75 : 1.95;
+  const eye = new Eye(ctx, { x: 0, y: upright ? 3.95 : 3.05, w: upright ? 5.5 : 11.4, h: upright ? 7.3 : 5.9 });
+  /** Next time the angle is a whole turn plus `rest`. */
+  const ahead = (now: number, rest: number) => rest + TAU * Math.ceil((now - rest + 0.35) / TAU);
+  moves.forEach((m, i) => {
+    const long = m.b - m.a, end = m.a + long * 0.95, who = m.args[0];
+    let view = { x: 0, y: upright ? 3.95 : 3.05, w: upright ? 5 : 9.6, h: upright ? 6.4 : 4.8 };
+    const noise = (n: Cue['noise'], t = m.a, gain = 1) => n && cues.push({ t, noise: n, gain });
+    const shine = (p: 'middle' | 'planet' | 'moon') => lit[p].to(m.a, m.a + 0.25, 1).to(m.b + 0.3, m.b + 1, 0);
+    const close = () => (at(a.end, O, A, near, P), { x: P[0], y: P[1], w: 4.4, h: 3.8 });
+    if (m.verb === 'shine') light.to(m.a, end, 1), shine('middle'), noise('lamp'), noise('sparkle', m.a + 0.2, 0.7);
+    if (m.verb === 'spin') spin.to(m.a, m.b + 0.35, spin.end + 1, ease.both), shine('planet'), noise('whoosh', m.a, 0.7), (view = close());
+    if (m.verb === 'tilt') tilt.to(m.a, end, tilt.end > 0.1 ? 0 : 0.41, heavy), shine('planet'), noise('boing', m.a, 0.6), (view = close());
+    if (m.verb === 'circle') {
+      const much = TURN[m.args[1] ?? 'full'] ?? TAU;
+      if (who === 'moon') b.to(m.a, m.b + 0.4, b.end + much, ease.both), shine('moon'), (view = { ...close(), w: 5.2, h: 4.4 });
+      else a.to(m.a, m.b + 0.4, a.end + much, ease.both), shine('planet'), (spin.to(m.a, m.b + 0.4, spin.end + much / TAU * 2, ease.both));
+      lined.to(m.a, m.a + 0.3, 0);
+      noise('whoosh', m.a, 0.7);
+    }
+    if (m.verb === 'line') {
+      a.to(m.a, end, ahead(a.end, 0), heavy);
+      b.to(m.a, end, ahead(b.end, eclipse === 'sun' ? Math.PI : 0), heavy);
+      lined.to(m.a + long * 0.7, m.b + 0.2, 1);
+      noise('slide-up');
+      noise('ding', end);
+      view = { x: (O[0] + out[0] * A * 1.0) / (upright ? 1 : 1.4), y: upright ? 3.2 : 3.1, w: upright ? 4.6 : 7.6, h: 5 };
+    }
+    if (m.verb === 'look') {
+      if (who === 'middle' || who === 'moon') shine(who);
+      look.to(m.a, m.a + long * 0.5, 1, ease.back).to(m.b + 1.4, m.b + 1.9, 0);
+      noise('pop');
+      view = { x: W[0], y: W[1], w: 4.6, h: 4.5 };
+    }
+    if (m.verb === 'pull') drawn.to(m.a, m.a + long * 0.4, 1).to(m.b + 0.8, m.b + 1.5, 0), noise('stretch'), noise('hum', m.a + 0.2, 0.6), (view = moon ? { ...close(), w: 5.4, h: 4.4 } : view);
+    eye.follow(m, view, moves[i + 1]);
+  });
+  const looks = moves.filter((m) => m.verb === 'look');
+
+  // ---------------------------------------------------------------- light, paths, shadow
+  const halo = place(glow('#ffc24a', R.middle * 5.4), O[0], O[1], -0.35), rays = place(sheet(Array.from({ length: 16 }, (_, i) => `<path d="M100 ${i % 2 ? 6 : 18}L92 46H108Z" fill="${i % 2 ? '#ffb52e' : '#ffe07a'}" transform="rotate(${i * 22.5} 100 100)"/>`).join(''), 200, 200, R.middle * 3.7, { rim: 3, pixels: 500 }), O[0], O[1], -0.12);
+  group.add(halo, rays);
+  const dots = (n: number, size: number, colour: number) => {
+    const mesh = new THREE.InstancedMesh(new THREE.CircleGeometry(size, 10), new THREE.MeshBasicMaterial({ color: colour }), n);
+    mesh.frustumCulled = false;
+    return mesh;
+  };
+  const way = dots(64, 0.035, 0xfff0c0), little = moon ? dots(26, 0.024, 0xcdd6f2) : null, matrix = new THREE.Matrix4();
+  for (let i = 0; i < 64; i++) {
+    at((i / 64) * TAU, O, A, near, P);
+    way.setMatrixAt(i, matrix.makeTranslation(P[0], P[1], P[2] - 0.12));
+  }
+  group.add(way);
+  if (little) {
+    const zero: Vec = [0, 0, 0];
+    for (let i = 0; i < 26; i++) {
+      at((i / 26) * TAU, zero, D, 0.5, M);
+      little.setMatrixAt(i, matrix.makeTranslation(M[0], M[1], M[2] - 0.08));
+    }
+    group.add(little);
+  }
+  const axis = sheet('<rect x="8" y="2" width="12" height="296" rx="6" fill="#e0453b"/><circle cx="14" cy="14" r="12" fill="#ffd257"/>', 28, 300, 0.26, { rim: 3, pixels: 400 }), showAxis = verbs.includes('tilt') || verbs.includes('spin');
+  axis.scale.setScalar((R.planet * 2.9) / (0.26 * (300 / 28)));
+  if (showAxis) group.add(axis);
+  const flag = verbs.includes('spin') || verbs.includes('look') ? sheet('<path d="M46 96V8" stroke="#3a2a4a" stroke-width="8" stroke-linecap="round"/><path d="M48 8L94 26L48 46Z" fill="#ff4d3d"/>', 100, 100, 0.5, { rim: 4 }) : null;
+  if (flag) group.add(flag);
+  const shade = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0x07051c, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide })), cone = new Float32Array(12);
+  shade.geometry.setAttribute('position', new THREE.BufferAttribute(cone, 3).setUsage(THREE.DynamicDrawUsage));
+  shade.geometry.setIndex([0, 1, 2, 2, 1, 3]);
+  shade.frustumCulled = false;
+  group.add(shade);
+  const ties = [0, 1].map(() => new Cord(new Path([[0, 0], [1, 0]]), 0.12, roundish('#ffb52e', '#ffe07a', '#ffffff'), 60, 0));
+  ties.forEach((t) => group.add(t.group));
+  const tide = verbs.includes('pull') && planet.ball ? sheet('<circle cx="100" cy="100" r="96" fill="#7cc8ff"/><circle cx="100" cy="100" r="86" fill="#49a5f0"/>', 200, 200, R.planet * 2.3, { rim: 3 }) : null;
+  if (tide) group.add(tide);
+
+  // ---------------------------------------------------------------- the round window: what one sees from the ground
+  const pane = new THREE.Group(), day = seen === 'middle', hills = day ? ['#5fae4c', '#3f8a3c'] : ['#28356b', '#1a2350'];
+  const stars = Array.from({ length: 24 }, (_, i) => `<circle cx="${100 + Math.cos(i * 2.4) * (30 + 50 * hash(i))}" cy="${84 + Math.sin(i * 2.4) * (24 + 40 * hash(i + 0.5))}" r="${1 + hash(i + 0.2) * 1.6}" fill="#fff6d0"/>`).join('');
+  const sky = (sunny: boolean) => sheet(`<circle cx="100" cy="100" r="98" fill="#b8791a"/><circle cx="98" cy="98" r="93" fill="#ffd257"/><circle cx="100" cy="100" r="86" fill="${sunny ? '#7cc9f2' : '#1b2258'}"/><circle cx="100" cy="92" r="70" fill="${sunny ? '#9ad8f7' : '#26307a'}"/>${sunny ? '' : stars}<path d="M27 146Q60 128 104 146T173 146A86 86 0 0 1 27 146Z" fill="${hills[0]}"/><path d="M47 168Q80 152 112 166T153 168A86 86 0 0 1 47 168Z" fill="${hills[1]}"/>`, 200, 200, glass * 2, { rim: 5, pixels: 620 });
+  const night = sky(false), noon = day ? sky(true) : null, face = new Ball(day ? 'sun' : moon ? 'moon' : 'sun', glass * 0.46), cover = day && moon ? new Ball('moon', glass * 0.47) : null, corona = glow('#fff0c0', glass * 2.2);
+  night.castShadow = false;
+  pane.add(night, corona, place(face.group, 0, glass * 0.18, 0.08));
+  if (noon) pane.add(place(noon, 0, 0, 0.02));
+  if (cover) pane.add(cover.group);
+  if (looks.length) group.add(pane);
+
+  const pose = (body: Body, to: Vec, u: number, k: number, stretch = 0) => {
+    if (body.ball) {
+      body.ball.group.position.set(to[0], to[1], to[2]);
+      body.ball.group.scale.set(k * (1 + stretch), k * (1 - stretch * 0.6), 1);
+    } else {
+      const s = ((body.r * 2.1) / Math.max(body.art!.w, body.art!.h)) * k;
+      body.art!.set({ x: to[0], y: to[1] - (body.art!.h * s) / 2, z: to[2], k: s, rz: 0.06 * Math.sin(u * 1.3) }, u);
+    }
+  };
+  const towards = (angle: number, back: 1 | -1): Vec => {
+    // the light comes from the middle; seen from above, not squeezed like the drawn path
+    const c = Math.cos(angle) * back, s = Math.sin(angle) * back;
+    L[0] = out[0] * c + side[0] * s;
+    L[1] = out[1] * c + side[1] * s;
+    L[2] = s * 0.92;
+    return L;
+  };
+
+  return {
+    group, cues,
+    draw(u) {
+      const cam = eye.at(u), angle = a.at(u) + 0.02 * Math.sin(u * 0.7), round = b.at(u) + (1 - lined.at(u)) * 0.05 * Math.sin(u * 0.9), day_ = light.at(u), row = lined.at(u), draw_ = drawn.at(u), arrive = (i: number) => ramp(u, 0.1 + i * 0.2, 0.7, ease.back);
+      at(angle, O, A, near, P);
+      at(round, P, D, 0.5, M);
+      pose(middle, O, u, arrive(0) * (1 + 0.015 * Math.sin(u * 2.2) + 0.08 * pulse(u, moves.find((m) => m.verb === 'shine')?.a ?? -9, 0.8)));
+      middle.ball?.set({ spin: u * 0.03, night: 0 });
+      halo.material.opacity = (0.16 + 0.5 * day_) * arrive(0) * (0.95 + 0.05 * Math.sin(u * 3));
+      halo.scale.setScalar(0.6 + 0.55 * day_);
+      rays.visible = !!middle.ball && day_ * arrive(0) > 0.02;
+      rays.scale.setScalar(Math.max(0.01, (0.72 + 0.28 * day_) * arrive(0)));
+      rays.rotation.z = u * 0.12;
+
+      const spinning = spin.at(u), lean = tilt.at(u), pulling = moon ? 0.05 * draw_ * (1 + 0.3 * Math.sin(u * 5)) : 0;
+      pose(planet, P, u, arrive(1), upright ? -pulling : pulling);
+      const shadowed = eclipse === 'sun' && moon ? row : 0;
+      planet.ball?.set({ light: towards(angle, -1), spin: spinning + u * 0.006, tilt: lean, night: day_, shadow: [-out[0] * 0.72, -out[1] * 0.72, 0.27, shadowed] });
+      if (moon) {
+        pose(moon, M, u, arrive(2));
+        moon.ball?.set({ light: towards(angle, -1), night: day_, red: eclipse === 'moon' ? 0.85 * row : 0, shadow: [0, 0, 1.6, eclipse === 'moon' ? row * 0.55 : 0] });
+        little!.position.set(P[0], P[1], P[2]);
+        little!.visible = arrive(2) > 0.5;
+      }
+      way.visible = arrive(1) > 0.4;
+      if (showAxis) {
+        const k = ramp(u, 0.9, 0.5, ease.back);
+        place(axis, P[0], P[1], P[2] - 0.05, -lean);
+        axis.visible = k > 0.01;
+        axis.scale.y = ((R.planet * 2.9) / (0.26 * (300 / 28))) * k;
+      }
+      if (flag) {
+        // somebody stands on the planet and is carried round from day into night
+        const lon = (spinning + u * 0.006) * TAU + 0.5, x = Math.sin(lon) * R.planet * 0.86, front = Math.cos(lon), up = 0.3 * R.planet, c = Math.cos(lean), s = Math.sin(lean);
+        flag.visible = front > -0.12 && arrive(1) > 0.8;
+        place(flag, P[0] + x * c + up * s, P[1] - x * s + up * c + 0.2, P[2] + 0.12, -lean + Math.sin(lon) * -0.5);
+      }
+      // the shadow behind whoever stands in the light
+      shade.visible = row > 0.02 && !!moon;
+      if (shade.visible) {
+        const [f, g, rf, rg] = eclipse === 'sun' ? [M, P, R.moon * 0.95, R.moon * 0.62] : [P, M, R.planet * 0.97, R.planet * 0.7], nx = -out[1], ny = out[0], far = eclipse === 'sun' ? 0.7 : 1.35, gx = f[0] + (g[0] - f[0]) * mix(0, far, row), gy = f[1] + (g[1] - f[1]) * mix(0, far, row), z = Math.min(f[2], g[2]) - 0.04;
+        cone.set([f[0] + nx * rf, f[1] + ny * rf, z, f[0] - nx * rf, f[1] - ny * rf, z, gx + nx * rg, gy + ny * rg, z, gx - nx * rg, gy - ny * rg, z]);
+        shade.geometry.attributes.position!.needsUpdate = true;
+      }
+      ties.forEach((t, i) => {
+        const from = i ? O : moon ? M : O, r1 = i || !moon ? R.middle : R.moon, wide = draw_ * (i && moon ? 0.6 : 1), dx = P[0] - from[0], dy = P[1] - from[1], long = Math.hypot(dx, dy), ux = dx / long, uy = dy / long, begin = r1 + 0.06, finish = long - R.planet - 0.06;
+        t.group.visible = wide > 0.02 && finish > begin && (i === 0 || !!moon);
+        if (!t.group.visible) return;
+        t.strip.lay((k, o) => {
+          const d = mix(begin, finish, k), y = 0.09 * Math.sin((k - 0.5) * (finish - begin) * 11) * Math.cos(u * 6) * Math.min(1, 6 * Math.min(k, 1 - k)), h = 0.045 * wide;
+          const px = from[0] + ux * d - uy * y, py = from[1] + uy * d + ux * y;
+          [o[0], o[1], o[2], o[3]] = [px - uy * h, py + ux * h, px + uy * h, py - ux * h];
+        });
+        t.group.position.z = Math.max(P[2], from[2]) + 0.05;
+      });
+      if (tide) {
+        const turn = moon ? Math.atan2(M[1] - P[1], M[0] - P[0]) : Math.atan2(O[1] - P[1], O[0] - P[0]);
+        tide.visible = draw_ > 0.01;
+        place(tide, P[0], P[1], P[2] - 0.03, turn);
+        tide.scale.set((0.92 + 0.32 * draw_), 0.92 + 0.05 * draw_, 1);
+      }
+
+      const open = look.at(u);
+      pane.visible = looks.length > 0 && open > 0.01;
+      if (pane.visible) {
+        pane.position.set(...W);
+        pane.scale.setScalar(Math.max(0.01, open));
+        pane.rotation.z = 0.25 * (1 - open) + 0.012 * Math.sin(u);
+        // how far the Moon has gone since it stood in front of the Sun
+        const phase = round - (angle + Math.PI);
+        const covered = day ? row : 0;
+        face.set({ light: [Math.sin(phase), 0, -Math.cos(phase)], night: day ? 0 : 1, spin: day ? u * 0.03 : 0.2, red: eclipse === 'moon' ? 0.85 * row : 0, shadow: [0, 0, 1.7, eclipse === 'moon' ? 0.45 * row : 0] });
+        corona.visible = day;
+        place(corona, 0, glass * 0.18, 0.05);
+        corona.material.opacity = 0.8;
+        if (noon) noon.visible = covered < 0.86;
+        if (cover) {
+          cover.group.visible = covered > 0.02;
+          place(cover.group, (1 - ramp(u, (looks[0]?.a ?? 0) + 0.3, 1.1, ease.soft) * covered) * glass * 1.0, glass * 0.18, 0.12);
+          cover.set({ light: [0, 0, -1], night: 1 });
+        }
+      }
+
+      names.forEach(({ part, label }, i) => {
+        const to = part === 'middle' ? O : part === 'planet' ? P : M, r = R[part] * (part === 'middle' ? 1.35 : 1), aside = upright && part !== 'middle' ? 1 : 0;
+        // the name of the Moon keeps away from the planet
+        const up = part === 'moon' && M[1] >= P[1] - 0.05 ? 1 : -1, x = to[0] + aside * (part === 'moon' && M[0] < P[0] ? -1 : 1) * (r + label.w * 0.5), y = aside ? to[1] - (part === 'planet' ? 0.35 : 0) : to[1] + up * (r + 0.3);
+        const tag = eye.inside(x, y, to[2] + 0.4, label, cam), off = Math.hypot(tag.x - x, tag.y - y);
+        label.set({ x: tag.x, y: tag.y, z: to[2] + 0.4, k: tag.k * arrive(i) * clamp((1.2 - off) * 4) * (1 - clamp(open)), lit: lit[part].at(u) });
+      });
+      return cam;
+    },
+  };
+};

@@ -171,4 +171,42 @@ narrator: You sing.
 narrator: It comes back.
 * short
 * soak` },
+  scale: { kind: 'detective', papers: 'PAPER: feather = feathers | art=feather\nPAPER: iron = iron | art=weight', scene: `SCENE: inside | rig=balance | left=a kilo of feathers | right=a kilo of iron | lp=feather | rp=iron
+narrator: Which one is heavier?
+* add right 1
+* add left 6
+* add left 6
+*! level
+narrator: They weigh the same.
+* take left 4
+* tip right` },
+  money: { kind: 'soap', papers: 'PAPER: coin = coins | art=coin\nPAPER: bread = bread | art=bread', scene: `SCENE: inside | rig=count | r1=Your savings | p1=coin | n1=10 | r2=Loaves you can buy | p2=bread | n2=5
+narrator: Ten coins, five loaves.
+* mark r1
+* add r1 2
+* date "Ten years later"
+*! take r2 3
+narrator: The same coins buy less.
+* double r2
+* move r1 r2 3
+* set r1 4` },
+  people: { kind: 'detective', papers: 'PAPER: person = people | art=person', scene: `SCENE: inside | rig=count | r1=the whole city | p1=person | n1=5000
+narrator: Everybody lives here.
+*! double r1
+narrator: Now there are twice as many.` },
+  sun: { kind: 'detective', papers: 'PAPER: sun = Sun | art=sun\nPAPER: earth = Earth | art=earth\nPAPER: moon = Moon | art=moon', scene: `SCENE: inside | rig=orbit | middle=sun | planet=earth | moon=moon
+narrator: The Sun lights one half.
+* shine
+*! spin
+narrator: Day, night, day.
+* tilt
+* circle planet half
+* circle moon quarter
+* look moon` },
+  eclipse: { kind: 'soap', papers: 'PAPER: sun = Sun | art=sun\nPAPER: earth = Earth | art=earth\nPAPER: moon = Moon | art=moon', scene: `SCENE: inside | rig=orbit | middle=sun | planet=earth | moon=moon
+narrator: The Moon pulls.
+* pull
+*! line
+narrator: Now it stands in the way.
+* look middle` },
 };
