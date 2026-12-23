@@ -7,8 +7,8 @@ import { LOUD, SHOW } from '../fonts';
 import { mix } from '../math';
 import { cupboards, fridge, herbs, hood, panRail, shelves, stove } from './crockery';
 import { door } from './door';
-import { DESK, candles, desk, hangingLamp, telephone } from './furniture';
 import { type SetStuff, type StageSet, WALL_Z, at, boltPicture, flat, floor, gingham, glowPicture, heart, many, pattern, sky, wall, wood } from './kit';
+import { movables } from './movables';
 import { neon } from './office';
 
 /** Height and depth of the cupboards along the wall. */
@@ -76,14 +76,8 @@ export function kitchen({ table, dress, calm }: SetStuff, kind: FilmKind): Stage
   group.add(entry.group);
   const scene = soap ? null : crime(table);
   if (scene) group.add(scene);
-  const counter = desk(table), hanging = hangingLamp(), phone = telephone(), lamp = at(flat(oilLamp(), 0.95), 0, 1.72, 0.4), light = at(flat(glowPicture(), 3.4, { glow: true }), 0, 1.9, 0.45);
-  counter.add(lamp, light);
-  const lights = [-1, 1].map((side) => {
-    const c = candles();
-    group.add(at(c.group, side * 4.3, 0, 1.1));
-    return c;
-  });
-  group.add(counter, hanging.group, phone.group);
+  const things = movables(table, oilLamp());
+  group.add(things.group);
 
   return {
     group, half: 7,
@@ -103,18 +97,7 @@ export function kitchen({ table, dress, calm }: SetStuff, kind: FilmKind): Stage
       steam.draw(t);
       (fire.material as THREE.MeshBasicMaterial).opacity = 0.65 + 0.1 * Math.sin(t * 6.3) + 0.05 * Math.sin(t * 15);
       (shine.material as THREE.MeshBasicMaterial).opacity = 0.55;
-      lights.forEach((c, i) => {
-        c.group.visible = o.candles !== undefined;
-        c.group.position.x = i ? 5.2 : (o.candles ?? 0);
-        c.draw(t + i * 4);
-      });
-      counter.visible = o.desk ?? false;
-      lamp.visible = light.visible = o.reading !== undefined;
-      lamp.position.x = light.position.x = o.reading ?? 0;
-      phone.group.visible = o.phone !== undefined;
-      phone.group.position.set(o.phone?.x ?? 0, DESK, 1.5);
-      phone.ring(o.phone?.ring ?? 0, t);
-      hanging.draw(o.lamp?.x ?? 0, o.lamp?.y ?? 0, o.lamp?.swing ?? 0, o.lamp?.k ?? 0);
+      things.draw(t, o);
       bolt.visible = (o.storm ?? 0) > 0.25;
       (view.material as THREE.MeshBasicMaterial).color.setScalar(1 + (o.storm ?? 0) * 1.6);
     },

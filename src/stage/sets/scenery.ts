@@ -1,9 +1,10 @@
+import * as THREE from 'three';
 import type { TimeOfDay } from '@shared/words';
-import { type Ink, gold, halo, oval, painted, rimmed, shade, star } from '../canvas';
+import { type Ink, gold, halo, oval, painted, rimmed, shade, star, textureOf } from '../canvas';
 import { fitFont } from '../cards';
 import { LOUD, SHOW } from '../fonts';
-import { TAU, hash } from '../math';
-import { dot, gingham } from './kit';
+import { TAU, hash, mix } from '../math';
+import { dot, gingham, many } from './kit';
 
 /** What stands and floats out of doors, each cut from paper with a white edge. */
 
@@ -310,3 +311,25 @@ export const picnic = (soap: boolean): HTMLCanvasElement => painted(1300, 170, (
   g.fillRect(0, 0, 1300, 9);
   g.restore();
 });
+
+/** Rain in short paper strokes, or flakes that rock down slowly, between two depths of the stage. */
+export const fallen = (snow: boolean, [far, near]: [number, number]) => {
+  const picture = snow ? painted(48, 48, (g) => {
+    g.fillStyle = '#ffffff';
+    g.translate(24, 24);
+    star(g, 23, 6, 0.42);
+    g.fill();
+    dot(g, 0, 0, 11);
+  }) : painted(16, 96, (g) => {
+    g.fillStyle = shade(g, [0, 0, 0, 96], [[0, 'rgba(206,230,255,0)'], [1, 'rgba(226,242,255,.85)']]);
+    g.beginPath();
+    g.roundRect(4, 0, 8, 96, 4);
+    g.fill();
+  });
+  const speed = snow ? 1.1 : 15, high = 13;
+  return many(snow ? 0.22 : 0.07, snow ? 0.22 : 0.8, snow ? 90 : 110, new THREE.MeshBasicMaterial({ map: textureOf(picture), transparent: true, depthWrite: false }), (i, t, o) => {
+    const v = (hash(i + 40) * high + t * speed * (0.8 + 0.4 * hash(i))) % high;
+    o.position.set((hash(i + 5) - 0.5) * 24 + (snow ? 0.5 * Math.sin(t * 0.9 + i) : 0.16 * v), high - v, mix(far, near, hash(i + 90)));
+    o.rotation.z = snow ? t * 0.5 + i : -0.16;
+  });
+};

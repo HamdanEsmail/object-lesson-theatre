@@ -144,6 +144,7 @@ export const PLACES = {
   room: 'the villa in a soap opera, the office in a detective case. When no other place fits the question',
   kitchen: 'a kitchen at night: a stove with a steaming pot, hanging pans, shelves and a window. In a detective case police tape runs through it. For food, cooking, cleaning, everything in the house',
   sky: 'outside on a hill under a huge sky with the sun or the moon, clouds, the weather and a small town far away. For sky, weather, space, seasons, plants and animals',
+  cabin: 'inside something that moves: a plane in a soap opera, a night train in a detective case, with clouds or hills flying past the windows, seats and suitcases. For flying, travel, speed, machines, far countries',
 } as const;
 export type Place = keyof typeof PLACES;
 

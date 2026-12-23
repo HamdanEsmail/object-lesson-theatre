@@ -4,9 +4,9 @@ import { drop, halo, oval, painted, rimmed, shade, star, textureOf } from '../ca
 import { clamp, hash, mix } from '../math';
 import { plainPaper } from '../paper-material';
 import { door } from './door';
-import { DESK, candles, desk, hangingLamp, telephone } from './furniture';
 import { SKIES, type SetStuff, type StageSet, WALL_Z, at, boltPicture, dot, flat, floor, glowPicture, many, wood } from './kit';
-import { boxRoof, bush, cloud, crown, gateWing, grassEdge, lampPost, letters, meadow, picnic, ridge, sunMoon, town, trunk } from './scenery';
+import { movables } from './movables';
+import { boxRoof, bush, cloud, crown, fallen, gateWing, grassEdge, lampPost, letters, meadow, picnic, ridge, sunMoon, town, trunk } from './scenery';
 
 /** Light of the hour: the soft light from everywhere, the sun or the moon, and how much of both is laid over the scene. */
 const HOURS: Record<TimeOfDay, { ambient: Rgb; key: Rgb; much: number; dark: boolean }> = {
@@ -43,7 +43,7 @@ export function hill({ table, dress, gentle, calm }: SetStuff, kind: FilmKind): 
     return m;
   };
 
-  paper(heavens(time, wet || weather === 'fog'), 46, 0, 9, FAR);
+  paper(heavens(time, wet), 46, 0, 9, FAR);
   const stars = hour.dark && !wet && weather !== 'fog' ? twinkling() : null;
   if (stars) group.add(layered(stars.mesh));
   const light = at(layered(flat(glowPicture(hour.dark ? '255,224,150' : '255,236,170'), 11, { glow: true })), 3.6, 7.3, FAR + 0.3);
@@ -98,23 +98,16 @@ export function hill({ table, dress, gentle, calm }: SetStuff, kind: FilmKind): 
   if (shine) group.add(shine);
   const chain = soap ? bulbs() : null;
   if (chain) group.add(chain.mesh);
-  const falling = weather === 'clear' || weather === 'fog' ? null : fallen(snow);
+  const falling = weather === 'clear' || weather === 'fog' ? null : fallen(snow, [-7, 1.4]);
   if (falling) group.add(falling.mesh);
   const mist = weather === 'fog' ? [0, 1, 2].map((i) => at(flat(haze(), 30, { h: 3.4, lit: false, shadow: false }), 0, 1 + i * 0.7, -7 + i * 2.6)) : [];
   if (mist.length) group.add(...mist);
 
   const entry = door(kind, { dress }, soap ? { wing: gateWing, casing: '#fffdf6' } : { leaf: { wood: ['#8c0f28', '#d8243f', '#7a0c22'], words: ['Local', 'Calls'] }, casing: '#c41c38' });
   if (!soap) entry.group.add(at(flat(boxRoof(), 4.5), 0, 5.75, WALL_Z + 1.02));
-  const counter = desk(table, picnic(soap)), hanging = hangingLamp(), phone = telephone();
-  const lantern = at(flat(lanternPicture(), 0.95), 0, 1.72, 0.4), warm = at(flat(glowPicture(), 3.4, { glow: true }), 0, 1.75, 0.45);
-  counter.add(lantern, warm);
-  const fire = [-1, 1].map((side) => {
-    const c = candles();
-    group.add(at(c.group, side * 4.3, 0, 1.1));
-    return c;
-  });
+  const things = movables(table, lanternPicture(), picnic(soap));
   const posts = [-5.6, 6.2].map((x) => at(flat(pole(), 0.5, { h: 7.4 }), x, 3.7, -1.5));
-  group.add(entry.group, counter, hanging.group, phone.group, ...posts);
+  group.add(entry.group, things.group, ...posts);
 
   return {
     group, half: 7,
@@ -132,18 +125,7 @@ export function hill({ table, dress, gentle, calm }: SetStuff, kind: FilmKind): 
       entry.group.visible = o.door !== undefined;
       entry.draw(o.door ?? 0, storm);
       posts.forEach((p) => (p.visible = o.bare ?? false)); // the board has to stand on something
-      counter.visible = o.desk ?? false;
-      lantern.visible = warm.visible = o.reading !== undefined;
-      lantern.position.x = warm.position.x = o.reading ?? 0;
-      phone.group.visible = o.phone !== undefined;
-      phone.group.position.set(o.phone?.x ?? 0, DESK, 1.5);
-      phone.ring(o.phone?.ring ?? 0, t);
-      hanging.draw(o.lamp?.x ?? 0, o.lamp?.y ?? 0, o.lamp?.swing ?? 0, o.lamp?.k ?? 0);
-      fire.forEach((c, i) => {
-        c.group.visible = o.candles !== undefined;
-        c.group.position.x = i ? 5.2 : (o.candles ?? 0);
-        c.draw(t + i * 4);
-      });
+      things.draw(t, o);
       lightning = storm;
     },
     tone(world) {
@@ -181,7 +163,7 @@ const beam = () => painted(128, 512, (g) => {
   g.fill();
 });
 const haze = () => painted(512, 64, (g) => {
-  g.fillStyle = shade(g, [0, 0, 0, 64], [[0, 'rgba(226,232,246,0)'], [0.5, 'rgba(226,232,246,.62)'], [1, 'rgba(226,232,246,.1)']]);
+  g.fillStyle = shade(g, [0, 0, 0, 64], [[0, 'rgba(226,232,246,0)'], [0.5, 'rgba(236,236,250,.42)'], [1, 'rgba(236,236,250,.06)']]);
   g.fillRect(0, 0, 512, 64);
 });
 /** A round floor cut from the photo of the table, with a white edge. */
@@ -246,27 +228,6 @@ const twinkling = () => {
     o.position.set((hash(i) - 0.5) * 40, 3.4 + hash(i + 200) * 15, FAR + 0.2);
     o.rotation.z = hash(i + 7) * 0.8;
     o.scale.setScalar((0.35 + 0.8 * hash(i + 50) ** 2) * (1 + 0.22 * Math.sin(t * (0.8 + hash(i + 4)) + i)));
-  });
-};
-/** Rain in short paper strokes, or flakes that rock down slowly. */
-const fallen = (snow: boolean) => {
-  const picture = snow ? painted(48, 48, (g) => {
-    g.fillStyle = '#ffffff';
-    g.translate(24, 24);
-    star(g, 23, 6, 0.42);
-    g.fill();
-    dot(g, 0, 0, 11);
-  }) : painted(16, 96, (g) => {
-    g.fillStyle = shade(g, [0, 0, 0, 96], [[0, 'rgba(206,230,255,0)'], [1, 'rgba(226,242,255,.85)']]);
-    g.beginPath();
-    g.roundRect(4, 0, 8, 96, 4);
-    g.fill();
-  });
-  const speed = snow ? 1.1 : 15, high = 13;
-  return many(snow ? 0.22 : 0.07, snow ? 0.22 : 0.8, snow ? 90 : 110, new THREE.MeshBasicMaterial({ map: textureOf(picture), transparent: true, depthWrite: false }), (i, t, o) => {
-    const v = (hash(i + 40) * high + t * speed * (0.8 + 0.4 * hash(i))) % high;
-    o.position.set((hash(i + 5) - 0.5) * 24 + (snow ? 0.5 * Math.sin(t * 0.9 + i) : 0.16 * v), high - v, -7 + 8.4 * hash(i + 90));
-    o.rotation.z = snow ? t * 0.5 + i : -0.16;
   });
 };
 /** Coloured bulbs on a string from the tree into the wings, for the summer night of a soap opera. */
