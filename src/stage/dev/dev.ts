@@ -26,7 +26,7 @@ const sheets: Record<string, (o: Options) => HTMLCanvasElement | Promise<HTMLCan
   rig: (o) => rigSheet(o),
   arts: (o) => artSheet(o.words || undefined, Number(o.w ?? 150)),
   sprites: (o) => spriteSheet(o.words || undefined),
-  wears: (o) => wearSheet(o.words || undefined),
+  wears: (o) => wearSheet(o.words || undefined, o.table, o.cast),
 };
 
 declare global {

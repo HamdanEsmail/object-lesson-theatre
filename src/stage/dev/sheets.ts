@@ -134,15 +134,17 @@ export async function gestureSheet(words = 't6', name?: string): Promise<HTMLCan
   if (only) return contactSheet([0.15, 0.4, 0.7, 1.1, 1.4, 1.6, 1.8, 2.1, 2.3, 2.55, 2.9].map((q) => ({ name: `${only} ${q}`, draw: () => alone(world, puppet, () => act(puppet, 'calm', only as Gesture, q)) })), 11);
   return contactSheet(names(GESTURES).map((g) => ({ name: g, draw: () => alone(world, puppet, () => act(puppet, 'calm', g)) })), 8);
 }
-export async function wearSheet(id = 't1'): Promise<HTMLCanvasElement> {
-  const table = await loadTable();
-  const thing = table.things.find((t) => t.id === id)!;
+export async function wearSheet(words = 't1', name?: string, cast?: string): Promise<HTMLCanvasElement> {
+  const table = await loadTable(name), asked = words.split(/[ ,]+/), clothes = names(WEARS).filter((w) => asked.includes(w));
+  const things = table.things.filter((t) => (cast ? cast.split(',') : clothes.length ? [t.id] : asked).includes(t.id));
   const world = room(300, 330);
-  const cut = cutThing(table.photo, thing);
-  return contactSheet(names(WEARS).map((wear) => {
-    const puppet = new Puppet(cut, { cm: thing.cm, wears: [wear], seed: 3 });
-    puppet.group.visible = false;
-    world.scene.add(puppet.group);
-    return { name: wear, draw: () => alone(world, puppet, () => act(puppet, 'calm')) };
-  }), 8);
+  return contactSheet(things.flatMap((thing) => {
+    const cut = cutThing(table.photo, thing);
+    return (clothes.length ? clothes : names(WEARS)).map((wear) => {
+      const puppet = new Puppet(cut, { cm: thing.cm, wears: [wear], seed: 3 });
+      puppet.group.visible = false;
+      world.scene.add(puppet.group);
+      return { name: `${thing.name}, ${wear}`, draw: () => alone(world, puppet, () => act(puppet, 'happy')) };
+    });
+  }), clothes.length || 8);
 }

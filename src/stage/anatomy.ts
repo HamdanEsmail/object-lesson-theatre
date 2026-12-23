@@ -21,8 +21,10 @@ export interface Anatomy {
   legs: { y: number; x: number; apart: number };
   /** The edge on which a hat rests, and how wide the head is there. */
   crown: { x: number; y: number; w: number };
-  /** Under the face: where a bow tie or pearls hang. */
+  /** Right under the face: how wide a coat has to be there. */
   neck: { x: number; y: number; w: number };
+  /** Clearly under the open mouth, on round things at their lower edge: where a necklace, a scarf or a tie goes round. */
+  collar: { x: number; y: number; w: number };
   /** The widest place of the lower half: the size of a coat. */
   waist: { x: number; y: number; w: number };
 }
@@ -80,6 +82,8 @@ export function measure(outline: readonly Point[]): Anatomy {
   const footWidth = foot[1] - foot[0];
   const neckY = clamp(face.y - face.r * 1.05, 0.06, 0.9);
   const neck = at(neckY);
+  const collarY = clamp(face.y - face.r * 1.4, 0.1, 0.9);
+  const collar = at(collarY);
   const waistY = clamp((face.y - face.r) * 0.55, 0.1, 0.5);
   const waist = at(waistY);
 
@@ -98,6 +102,7 @@ export function measure(outline: readonly Point[]): Anatomy {
     legs: { y: 0, x: (foot[0] + foot[1]) / 2, apart: clamp(footWidth * 0.27, 0.055, 0.3) },
     crown: { x: face.x, y: top, w: Math.min(head[1] - head[0], face.r * 3.2) },
     neck: { x: (neck[0] + neck[1]) / 2, y: neckY, w: neck[1] - neck[0] },
+    collar: { x: (collar[0] + collar[1]) / 2, y: collarY, w: collar[1] - collar[0] },
     waist: { x: (waist[0] + waist[1]) / 2, y: waistY, w: waist[1] - waist[0] },
   };
 }
