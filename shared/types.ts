@@ -53,6 +53,8 @@ export interface Fact {
   id: string; // f1, f2, …
   kind: 'cause' | 'step' | 'evidence' | 'myth' | 'number' | 'doubt';
   say: string;
+  /** A step of the mechanism as a child would tell it. */
+  simply?: string;
   /** Word for word from the source; plain code has found it on the page. */
   quote: string;
   source: number; // index in sources

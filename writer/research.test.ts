@@ -10,8 +10,9 @@ const question = 'Why do my fingers go wrinkly in the bath?';
 describe('searchesFor', () => {
   it('asks the places we know and the whole web, and the second time in wider words', () => {
     const gate = { search: ['why fingers wrinkle in water', 'aquagenic wrinkling digital nerves'] as [string, string] };
-    const [known, web, ...more] = searchesFor(gate, false);
-    expect([known!.query, web!.query, more]).toEqual([gate.search[0], gate.search[0], []]);
+    const [known, expert, web] = searchesFor(gate, false);
+    expect([known!.query, expert!.query, web!.query]).toEqual([gate.search[0], gate.search[1], gate.search[0]]);
+    expect(expert!.includeDomains).toEqual(known!.includeDomains);
     expect(known!.includeDomains).toContain('exploratorium.edu');
     expect(known!.includeDomains!.every((site) => trust(`https://${site}/`) > 1)).toBe(true);
     expect(web!.includeDomains).toBeUndefined();
@@ -39,8 +40,8 @@ describe('whatToRead', () => {
   it('knows when there is enough to read', () => {
     const page = (url: string): Page => ({ url, title: '', site: '', text: '' }) as Page;
     const good = ['https://a.edu', 'https://b.edu'].map(page), plain = ['https://c.example.com', 'https://d.example.com'].map(page);
-    expect(plentyOfPages([...good, plain[0]!])).toBe(true);
-    expect(plentyOfPages([good[0]!, ...plain])).toBe(false);
+    expect(plentyOfPages([...good, page('https://c.edu')])).toBe(true);
+    expect(plentyOfPages([...good, plain[0]!])).toBe(false);
     expect(plentyOfPages([...good, ...plain])).toBe(true);
   });
 });

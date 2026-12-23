@@ -71,11 +71,11 @@ const KNOWN = [
   'livescience.com', 'theconversation.com', 'snexplores.org', 'howstuffworks.com', 'bbc.co.uk',
 ];
 
-/** The first time the places we know and the whole web, side by side. The second time the whole web in wider words. */
+/** The first time the places we know, in both ways of asking, and the whole web, side by side. The second time the whole web in wider words. */
 export function searchesFor({ search: [exact, wide] }: Pick<Gate, 'search'>, wider: boolean): Search[] {
   const wish = (query: string) => ({ query: query.slice(0, 300), limit: 10, safe: true, timeout: 11_000 });
   // Naming those we do not want would take Firecrawl six seconds longer. `whatToRead` leaves them out.
-  return wider ? [wish(wide)] : [{ ...wish(exact), includeDomains: KNOWN }, wish(exact)];
+  return wider ? [wish(wide)] : [{ ...wish(exact), includeDomains: KNOWN }, { ...wish(wide), includeDomains: KNOWN }, wish(exact)];
 }
 
 const isNoise = (site: string) => NOISE.some((n) => site === n || site.endsWith(`.${n}`));
@@ -130,7 +130,7 @@ export function pickPages(raw: RawPage[], question: string): Page[] {
 /** Below this the second, wider search is worth its credits. */
 export const enoughPages = (pages: Page[]): boolean => pages.length >= 2 && pages.some((p) => trust(p.url) >= 2);
 /** With this much in hand nobody waits for one more slow page. */
-export const plentyOfPages = (pages: Page[]): boolean => pages.length >= 4 || (pages.length >= 3 && pages.filter((p) => trust(p.url) >= 2).length >= 2);
+export const plentyOfPages = (pages: Page[]): boolean => pages.length >= 4 || (pages.length >= 3 && pages.every((p) => trust(p.url) >= 2));
 
 const LITTLE = new Set('the and for are was were with that this from what why how does do did when who which can could would should into have has had not but you your its about there their they them than then our out get gets make makes some any all always really just like'.split(' '));
 const stem = (w: string) => w.replace(/(ings?|ers?|ed|es|s|ly|y)$/, '');

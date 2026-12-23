@@ -74,7 +74,7 @@ describe('sheetAsk', () => {
   const answer = {
     enough: true,
     facts: bathSheet.facts.map((f) => ({ id: `x${f.id}`, kind: f.kind, quote: f.quote, say: f.say, page: f.source + 1 })),
-    chain: ['xf3', 'xf4', 'nowhere'],
+    chain: [{ fact: 'xf3', simply: 'The vessels get tight. ' }, { fact: 'xf4', simply: '' }, { fact: 'nowhere', simply: 'What?' }],
     answer: bathSheet.answer, picture: bathSheet.picture, ask: bathSheet.ask,
     choices: bathSheet.choices.map((c) => ({ ...c, text: `${c.text}.` })),
     secret: ['Nerve', 'vessel', 'nerve', 'finger', 'soap', 'inside', 'blood'],
@@ -86,7 +86,10 @@ describe('sheetAsk', () => {
 
   it('becomes the sheet of the model play', () => {
     // "finger" stands in the question and "soap" in a wrong choice: they cannot be secret.
-    expect(read({})).toEqual({ ...bathSheet, secret: ['nerve', 'vessel', 'inside', 'blood'] });
+    expect(read({})).toEqual({
+      ...bathSheet, secret: ['nerve', 'vessel', 'inside', 'blood'],
+      facts: bathSheet.facts.map((f) => (f.id === 'f3' ? { ...f, simply: 'The vessels get tight.' } : f)),
+    });
   });
 
   it('puts the name of a university in the place of its address, and leaves names that we know', () => {
@@ -111,6 +114,7 @@ describe('sheetAsk', () => {
     const sheet = read({ facts })!;
     expect(sheet.facts.map((f) => f.id)).toEqual(['f1', 'f2', 'f3', 'f4']);
     expect(sheet.chain).toEqual(['f2', 'f3']);
+    expect(sheet.facts.map((f) => f.simply)).toEqual([undefined, 'The vessels get tight.', undefined, undefined]);
     expect(sheet.doubt!.fact).toBe('f4');
   });
 

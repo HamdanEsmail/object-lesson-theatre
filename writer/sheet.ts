@@ -19,7 +19,8 @@ facts: 5 to ${MOST_FACTS} statements that explain WHY or HOW, each proven by a q
 - kind: cause and step for the mechanism; evidence for something researchers saw or tried, above all something that rules out what people believe; myth for what many people think; number for an amount that surprises; doubt for what experts still argue about.
 - page: the number of the page.
 Try hard to have two to four steps of the mechanism, one piece of evidence against the common belief, and one doubt.
-chain: the ids of the facts that ARE the mechanism, in the order of cause and effect, two to four of them.
+chain: the facts that ARE the mechanism, in the order of cause and effect, two to four of them.
+- simply: this step as a child tells it to somebody who missed the film. At most ten words, no expert's word, no more than the fact says. Read one after the other they explain it, each because of the one before: "The nerves feel the water." "They tell the vessels to get tight." "The skin above them sinks into folds."
 
 answer: one or two sentences that a ten-year-old understands and can repeat. The first one answers the question directly, with its own key word. If the question assumes something false, say kindly that it is not so, and what is true instead.
 picture: the one visible change that is the answer, something that can be shown with paper: "the vessels under the skin get tight, and the skin above them sinks into folds". Not a summary, one thing that moves.
@@ -48,7 +49,7 @@ const GENTLE = `This question is serious. The film will be quiet and has no vote
 const SCHEMA = obj({
   enough: yes('do the passages explain it?'),
   facts: list(obj({ id: str('f1, f2, …'), kind: one(KINDS), quote: str(), say: str(), page: int() })),
-  chain: list(str()),
+  chain: list(obj({ fact: str(), simply: str() })),
   answer: str(),
   picture: str(),
   ask: str(),
@@ -62,7 +63,7 @@ const SCHEMA = obj({
 interface Answer {
   enough: boolean;
   facts: { id: string; kind: Fact['kind']; quote: string; say: string; page: number }[];
-  chain: string[];
+  chain: { fact: string; simply: string }[];
   answer: string;
   picture: string;
   ask: string;
@@ -104,13 +105,14 @@ function readSheet(a: Answer, question: string, pages: Page[], gentle: boolean):
     if (choices.filter((c) => c.common).length !== 1) throw bad('exactly one wrong choice is what most people believe');
     if (!a.ask.trim()) throw bad('there is nothing to vote on');
   }
+  const simply = new Map(a.chain.map((c) => [c.fact, c.simply.trim()]));
   const doubtFact = a.doubt?.fact ? id.get(a.doubt.fact) : undefined;
   return {
     question,
     tone: gentle ? 'gentle' : 'playful',
     answer: a.answer.trim(),
-    facts: facts.map((f, i) => ({ id: `f${i + 1}`, kind: f.kind, say: f.say.trim(), quote: f.quote.trim(), source: f.page - 1 })),
-    chain: a.chain.flatMap((f) => id.get(f) ?? []),
+    facts: facts.map((f, i) => ({ id: `f${i + 1}`, kind: f.kind, say: f.say.trim(), ...(simply.get(f.id) && { simply: simply.get(f.id)! }), quote: f.quote.trim(), source: f.page - 1 })),
+    chain: a.chain.flatMap((c) => id.get(c.fact) ?? []),
     picture: a.picture.trim(),
     ask: gentle ? '' : a.ask.trim(),
     choices,

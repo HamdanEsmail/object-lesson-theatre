@@ -50,7 +50,7 @@ export function theSheet(sheet: Sheet, quotes = false): string {
   const parts = [
     `The question: ${sheet.question}`,
     `The answer: ${sheet.answer}`,
-    `The mechanism, in this order: ${sheet.chain.join(', then ')}`,
+    `The mechanism, in this order: ${sheet.chain.map((id) => [id, sheet.facts.find((f) => f.id === id)?.simply].filter(Boolean).join(' ')).join(', then ')}`,
     `The facts:\n${facts.join('\n')}`,
     `The picture that is the answer: ${sheet.picture}`,
   ];

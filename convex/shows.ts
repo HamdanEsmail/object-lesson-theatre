@@ -104,11 +104,11 @@ export const choicesOf = (show: Doc<'shows'>) => (show.sheet?.choices ?? []).map
 
 function programmeOf({ sheet }: Doc<'shows'>): Programme | null {
   if (!sheet) return null;
-  const step = (id: string) => sheet.facts.find((f) => f.id === id)?.say;
+  const step = (id: string) => sheet.facts.filter((f) => f.id === id).map((f) => f.simply ?? f.say);
   return {
     answer: sheet.answer, facts: sheet.facts, sources: sheet.sources, doubt: sheet.doubt?.text ?? null, tryIt: sheet.tryIt,
     right: sheet.choices.findIndex((c) => c.right), why: sheet.choices.map((c) => c.why),
-    steps: sheet.chain.flatMap((id) => step(id) ?? []).slice(0, 4),
+    steps: sheet.chain.flatMap(step).slice(0, 4),
   };
 }
 
