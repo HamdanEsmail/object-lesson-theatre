@@ -18,6 +18,8 @@ export interface Stage {
   readonly ctx: PieceContext;
   readonly show: Performance;
   readonly acts: Acts;
+  /** The shots are being measured before the scene begins: whoever only makes room for the camera stays in place. */
+  measuring: boolean;
 }
 export interface TalkOptions {
   set?: SetId;
@@ -59,7 +61,7 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
   const ids = o.cast ?? present(ctx);
   const show = new Performance(ctx, ids, o.places?.(ids) ?? lineUp(film, ids));
   const acts = new Acts(ctx, show);
-  const stage: Stage = { ctx, show, acts };
+  const stage: Stage = { ctx, show, acts, measuring: true };
   const set = o.set ?? (film.kind === 'soap' ? 'villa' : 'office');
   const base: LightName = film.gentle ? 'gentle' : (o.light ?? (film.kind === 'soap' ? 'warm' : 'office'));
   const { world } = film;
@@ -101,6 +103,8 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
     }
     return found.length ? found : [{ x: 0, z: 0, half: 2.4, feet: 0, top: 3, faceX: 0, faceY: 2, faceR: 0.7 }];
   });
+
+  stage.measuring = false;
 
   const look = (i: number, u: number): Cam => {
     const shot = shots[i]!;

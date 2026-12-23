@@ -31,7 +31,7 @@ export const entrance: Piece = {
     return talk(ctx, {
       cast: ids, light: soap(ctx) ? 'storm' : 'office', tune: tuneOf(ctx, true),
       cues: [{ t: 0.15, noise: 'thunder' }, { t: 0.7, noise: 'door' }, { t: JUMPS[0], noise: 'sting-shock' }],
-      dress(u, { show, acts }) {
+      dress(u, { show, acts, measuring }) {
         const part = show.part(who);
         if (!part) return;
         const { pose } = part.puppet, k = ramp(u, 0.7, 0.9, ease.out);
@@ -48,7 +48,7 @@ export const entrance: Piece = {
         acts.mood.storm = Math.max(acts.mood.storm, bolt);
         if (!ctx.film.calm) acts.mood.flash = Math.max(acts.mood.flash, 0.35 * bolt);
         acts.mood.shake += 0.08 * pulse(u, 1.45, 0.4);
-        if (u > JUMPS[0] && u < 2.95 && !ctx.film.calm) for (const p of show.parts) if (p !== part) p.puppet.pose.x += Math.sign(p.x - part.x) * 4;
+        if (u > JUMPS[0] && u < 2.95 && !measuring && !film.calm) for (const p of show.parts) if (p !== part) p.puppet.pose.x += Math.sign(p.x - part.x) * 4;
         show.attention = u < 2.8 ? { x: part.x, y: 2, k: ramp(u, 0.3, 0.3) } : null;
       },
       camera(u, cam, { show }) {
