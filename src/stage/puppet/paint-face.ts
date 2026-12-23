@@ -47,7 +47,7 @@ export function styleFor(colour: string, o: { lashes?: boolean; seed?: number; r
     mouthGlow: light(skin) < 0.42 ? 'rgba(255,214,180,.42)' : 'rgba(45,8,24,.22)',
     eyeGap: 76, eyeSize: 60, eyeStretch: o.lashes ? 1.2 : 1.1 + (seed % 4) * 0.03,
     room: o.room ?? 200,
-    ...(light(skin) < 0.3 || o.over ? { rim: '#f6e6d2' } : {}),
+    ...(light(skin) < 0.4 || o.over ? { rim: '#f6e6d2' } : {}),
     ...(o.lashes ? { lashes: true } : {}),
   };
 }

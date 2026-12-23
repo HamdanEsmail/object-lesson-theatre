@@ -186,7 +186,7 @@ function keepNew(raw: Shot[], beats: readonly TimedBeat[], shown: NonNullable<Co
     if (!paper) continue;
     const from = move.a - 0.1, talk = beats.find((b) => isLine(b.beat) && b.b > move.a + 0.3), until = Math.max(move.a + NEW, talk && talk.a < move.a + 1 ? talk.b : 0);
     for (const shot of raw) {
-      if (shot.a <= from || shot.a >= until || shot.who.includes(paper)) continue;
+      if (shot.a <= from || shot.a >= until || shot.who.includes(paper) || shot.who.some((id) => id.startsWith('pin:'))) continue;
       const alone = shot.who.length < cast.length || cast.length === 1;
       Object.assign(shot, { who: [...(alone ? shot.who.slice(0, 1) : shot.who), paper], size: alone ? 'medium' : 'full', via: 'cut' });
       delete shot.to;
