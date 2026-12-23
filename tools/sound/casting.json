@@ -1,6 +1,6 @@
 {
   "about": "Who could play which part. Three voices from AssemblyAI's library for each part of shared/words.ts, two lines each from our own plays: one calm, one with too much feeling.",
-  "round": 3,
+  "round": 4,
   "parts": {
     "velvet": { "try": ["aai-gregorio", "aai-irwin", "aai-antonioluis"],
       "calm": "Enzo and Sulfina live in the same onion cell. One thin wall apart.",
@@ -46,6 +46,15 @@
       "loud": "Why am I crying? I don't even KNOW these people!" },
     "hush": { "try": ["aai-hipolito", "aai-wallace", "aai-irwin"],
       "calm": "You yawn, and I open. I'm the little tube to your throat.",
-      "loud": "Wrong. Bo was trapped. Aria got thinner, so he bulged Madame OUT." }
+      "loud": "Wrong. Bo was trapped. Aria got thinner, so he bulged Madame OUT." },
+    "ranger-a": { "try": ["aai-irwin", "aai-charlotte", "aai-brayden"],
+      "calm": "Dawn, on the breakfast table. The great migration... is about to begin.",
+      "loud": "If we keep very still, we may see the cup of tea in the wild. There it is! Steaming. Magnificent." },
+    "ranger-b": { "try": ["aai-irwin", "aai-charlotte", "aai-brayden"],
+      "calm": "Then the herd stops. What is about to happen to the tea? You decide.",
+      "loud": "Now look through the heat camera. There it goes! Heat ALWAYS travels from hot to cold." },
+    "ranger-c": { "try": ["aai-irwin", "aai-charlotte", "aai-brayden"],
+      "calm": "By nightfall, the tea is as cool as the room. The migration is over... until somebody puts the kettle on.",
+      "loud": "Of course, heat isn't really a herd. It's tiny particles, bumping into each other and passing it on." }
   }
 }

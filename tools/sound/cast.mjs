@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const out = process.argv[2] ?? 'casting';
-const MOST = 100;
+const MOST = 110;
 const { parts } = JSON.parse(await readFile(new URL('./casting.json', import.meta.url), 'utf8'));
 
 /** The same call as in convex/partners/voices.ts, so that we hear what the app will play. */
