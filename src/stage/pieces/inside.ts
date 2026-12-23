@@ -81,7 +81,7 @@ export const inside: Piece = {
           });
           pose.hidden = k <= 0.001;
           if (pose.hidden) return;
-          const [w0, h0] = speakerRoom(world.aspect, small), tall = build.height + (world.aspect < 1 ? puppet.hat * 0.85 : 0), size = Math.min((high * h0) / tall, (wide * w0) / build.width);
+          const [w0, h0] = speakerRoom(world.aspect, small), tall = build.height + puppet.hat * (world.aspect < 1 ? 0.85 : small ? 0.6 : 0), size = Math.min((high * h0) / tall, (wide * w0) / build.width);
           const w = build.width * size, x = -left * (wide / 2 - w * 0.56), y = -high * (0.5 + (world.aspect < 1 ? 0 : 0.02)) - build.height * size * (1.1 - k);
           at.set(...cam.p).addScaledVector(ahead, far).addScaledVector(side, x).addScaledVector(up, y);
           pose.x = at.x;
@@ -101,7 +101,7 @@ export const inside: Piece = {
 };
 
 /** How much of the picture a speaker may fill, width and height. */
-const speakerRoom = (aspect: number, small: boolean): [number, number] => (aspect < 1 ? (small ? [0.5, 0.28] : [0.6, 0.36]) : small ? [0.3, 0.5] : [0.42, 0.56]);
+const speakerRoom = (aspect: number, small: boolean): [number, number] => (aspect < 1 ? (small ? [0.5, 0.28] : [0.6, 0.36]) : small ? [0.27, 0.48] : [0.42, 0.56]);
 
 interface Stand { side: 1 | -1; /** Something of the model would be hidden even on the better side. */ tight: boolean }
 
@@ -109,7 +109,7 @@ interface Stand { side: 1 | -1; /** Something of the model would be hidden even 
 function* placesOf(lines: readonly { who: string; a: number; b: number }[], rig: Rig, labels: readonly Label[], papers: readonly PaperSprite[], aspect: number): Steps<Stand[]> {
   const point = new THREE.Vector3(), usual = new Map<string, 1 | -1>(), places: Stand[] = [], [wide, high] = speakerRoom(aspect, false);
   for (const [i, l] of lines.entries()) {
-    const covered = { 1: 0, [-1]: 0 }, hidden = { 1: 0, [-1]: 0 };
+    const covered = { 1: 0, [-1]: 0 }, hidden = { 1: 0, [-1]: 0 }, lost = { 1: 0, [-1]: 0 };
     for (const share of [0.1, 0.4, 0.7, 0.97]) {
       yield;
       const cam = rig.draw(l.a + (l.b - l.a) * share);
@@ -125,13 +125,14 @@ function* placesOf(lines: readonly { who: string; a: number; b: number }[], rig:
           for (const at of [-0.5, 0, 0.5]) {
             const [x, y] = look(label, at, 0.5);
             if (y > 1.04 - high * (aspect < 1 ? 1.2 : 1.12) && x < 0.42) covered[side] += 1;
+            if (aspect >= 1 && y > 1.04 - high && y < 1 && x > 0 && x < wide * 0.85) lost[side] += 1;
             if (x < 0 || x > 1 || y < 0 || y > 1) covered[side] += 0.7;
           }
         }
         for (const paper of papers) {
           if (!shown(paper.group)) continue;
-          // upright the speaker stands under the model, so the lower edge of a picture is what gets lost first
-          const [x, y] = look(paper, 0, aspect < 1 ? 0.1 : 0.5);
+          // the speaker comes from below, so the lower edge of a picture is what gets lost first
+          const [x, y] = look(paper, 0, 0.1);
           if (x > 0 && x < wide * 0.9 && y > 1.02 - high && y < 1) hidden[side] += aspect < 1 ? 2 : 1;
         }
       }
@@ -140,7 +141,7 @@ function* placesOf(lines: readonly { who: string; a: number; b: number }[], rig:
     const before = lines[i - 1], habit = usual.get(l.who) ?? (before && before.who !== l.who ? (-places[i - 1]!.side as 1 | -1) : 1), other = -habit as 1 | -1;
     const side = covered[habit]! + hidden[habit]! > covered[other]! + hidden[other]! + 0.5 ? other : habit;
     usual.set(l.who, side);
-    places.push({ side, tight: hidden[side]! > 0 });
+    places.push({ side, tight: hidden[side]! + lost[side]! > 0 });
   }
   return places;
 }
@@ -150,8 +151,8 @@ const shown = (o: THREE.Object3D | null): boolean => !o || (o.visible && shown(o
 function aside(cam: Cam, lean: number, aspect: number, small: boolean): Cam {
   if (!lean) return cam;
   const much = Math.abs(lean), far = Math.hypot(cam.l[0] - cam.p[0], cam.l[1] - cam.p[1], cam.l[2] - cam.p[2]);
-  const high = 2 * Math.tan((cam.f / 720) * TAU) * far, back = 1 + (aspect < 1 ? 0.28 : small ? 0.36 : 0.2) * much;
-  const x = aspect < 1 ? 0 : -lean * high * aspect * (small ? 0.165 : 0.15), y = aspect < 1 ? -high * (small ? 0.2 : 0.17) * much : 0;
+  const high = 2 * Math.tan((cam.f / 720) * TAU) * far, back = 1 + (aspect < 1 ? 0.28 : small ? 0.38 : 0.2) * much;
+  const x = aspect < 1 ? 0 : -lean * high * aspect * (small ? 0.185 : 0.15), y = aspect < 1 ? -high * (small ? 0.2 : 0.17) * much : 0;
   const move = (i: 0 | 1 | 2, by: number) => cam.l[i] + (cam.p[i] - cam.l[i]) * back + by;
   return { ...cam, p: [move(0, x), move(1, y), move(2, 0)], l: [cam.l[0] + x, cam.l[1] + y, cam.l[2]] };
 }

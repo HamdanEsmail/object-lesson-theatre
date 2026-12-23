@@ -75,7 +75,7 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
   const stage: Stage = { ctx, show, acts, measuring: true };
   const set = o.set ?? (film.kind === 'soap' ? 'villa' : 'office');
   const base: LightName = film.gentle ? 'gentle' : (o.light ?? (film.kind === 'soap' ? 'warm' : 'office'));
-  const { world } = film;
+  const { world } = film, narrow = world.aspect < 1;
 
   let shots: Shot[] = [];
   const play = (u: number) => {
@@ -87,27 +87,43 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
     o.dress?.(u, stage);
   };
 
+  /** How far everybody steps aside in a shot, and where a loose paper stands. Nothing of it changes while the shot lasts. */
+  interface Room { steps: number[]; beside: Acts['beside'] }
+  const rooms = new WeakMap<Shot, Room>();
+  const roomFor = (shot: Shot): Room => {
+    let room = rooms.get(shot);
+    if (!room) rooms.set(shot, (room = clear(shot)));
+    return room;
+  };
   /** Nobody is half cut off at the edge of a picture that is not about them: they take a step aside, as actors do for the camera. */
-  const makeRoom = (u: number) => {
-    const i = shotAt(shots, u), shot = shots[i]!;
+  const clear = (shot: Shot): Room => {
     const meant = show.parts.filter((p) => shot.who.includes(p.id)), host = meant.length === 1 ? meant[0]! : null;
     const paper = host && shot.who.find((id) => acts.loose(id)), size = paper ? acts.loose(paper)! : null, room = size?.w ?? 0;
     // Beside the face of whoever talks about it, on the side to which they point; on an upright phone above them.
-    if (host && paper && size) acts.beside = world.aspect < 1 ? { id: paper, x: host.x } : { id: paper, x: host.x + host.puppet.build.width / 2 + 0.6 + room / 2, y: Math.max(0.35, host.puppet.tall - size.h * 0.95) };
-    if (!meant.length || meant.length === show.parts.length || shot.size === 'wide') return;
+    const beside = !host || !paper || !size ? null : narrow ? { id: paper, x: host.x } : { id: paper, x: host.x + host.puppet.build.width / 2 + 0.6 + room / 2, y: Math.max(0.35, host.puppet.tall - size.h * 0.95) };
+    if (!meant.length || meant.length === show.parts.length || shot.size === 'wide') return { steps: show.parts.map(() => 0), beside };
     const left = Math.min(...meant.map((p) => p.x)), right = Math.max(...meant.map((p) => p.x));
-    const k = shot.via === 'glide' ? ease.soft(clamp((u - shot.a) / 0.6)) : 1;
-    const wide = ASIDE * (world.aspect < 1 ? 0.6 : acts.pinned(shot.a + 0.2) ? 1.8 : 1);
-    for (const p of show.parts) {
-      const side = p.x < left ? -1 : p.x > right ? 1 : 0;
-      p.puppet.pose.x += side * (wide + p.puppet.build.width * 0.4 + (side > 0 ? room : 0)) * k;
-    }
+    const wide = ASIDE * (narrow ? 0.6 : acts.pinned(shot.a + 0.2) ? 1.8 : 1), wall = !narrow && shot.who.some((id) => id.startsWith('pin:'));
+    return {
+      beside,
+      steps: show.parts.map(({ x, puppet: { build } }) => {
+        const far = wide + build.width * 0.4;
+        if (x < left) return -far;
+        if (x <= right) return 0;
+        return wall ? left - x - far : far + room; // on the right hangs the card that everybody wants to read
+      }),
+    };
+  };
+  const makeRoom = (u: number) => {
+    const i = shotAt(shots, u), shot = shots[i]!, { steps, beside } = roomFor(shot);
+    acts.beside = beside;
+    const k = shot.via === 'glide' && i ? ease.soft(clamp((u - shot.a) / 0.6)) : 1, before = k < 1 ? roomFor(shots[i - 1]!).steps : steps;
+    show.parts.forEach((p, j) => (p.puppet.pose.x += before[j]! + (steps[j]! - before[j]!) * k));
   };
 
   // Whoever is named is seen: in the picture and pointed at when they are on stage, in a bubble when they are not.
   const named = mentionsOf(beats, film.header), about = named.filter((m) => ids.includes(m.id));
   for (const m of about) if (ids.includes(m.who) && !show.about.has(m.index)) show.about.set(m.index, m.id);
-  const narrow = world.aspect < 1;
   shots = cover(beats, length, {
     seed: ctx.seed, cast: ids, tighten: o.tighten ?? false, narrow, subjects: (t) => acts.subjects(t),
     about: (t) => show.about.get(t.index) ?? null,
