@@ -11,7 +11,7 @@ import { gesticulate } from './puppet/gestures';
 import { type FaceState, blink, mixFace, moodFace } from './puppet/moods';
 import { both, hold, rest } from './puppet/pose';
 import { strike } from './puppet/posture';
-import type { TimedBeat } from './timing';
+import { type TimedBeat, YAWN_SECONDS } from './timing';
 
 /** How somebody takes what they hear, while they have nothing to say themselves. */
 const REACTIONS: Partial<Record<Mood, Mood>> = {
@@ -127,7 +127,7 @@ export class Performance {
     pose.bend += 0.016 * Math.sin(u * 1.1 + p.seed);
 
     if (mark.mood === 'calm') this.wait(p, u, k);
-    const own = p.lines.findLast(({ timed }) => u >= timed.a - 0.15 && u <= timed.b + 0.6);
+    const own = p.lines.findLast(({ timed, line }) => u >= timed.a - 0.15 && u <= Math.max(timed.b, line.gesture === 'yawn' ? timed.a + YAWN_SECONDS : 0) + 0.6);
     const goal = own ? own.line.to ?? this.listener(p, own.timed) : speaker?.line.who;
     const target = goal && goal !== p.id && goal !== AUDIENCE ? this.byId.get(goal) : undefined;
     const to = target ? Math.sign(target.x - p.x) : 0;

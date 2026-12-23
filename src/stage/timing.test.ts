@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Beat, ReadyScene } from '../../shared/types';
 import { lineSeconds } from '../../shared/script';
-import { BIG_SECONDS, timeBeats } from './timing';
+import { BIG_SECONDS, YAWN_SECONDS, timeBeats } from './timing';
 
 const line = (who: string, text = 'One two three four five.'): Beat => ({ k: 'line', who, mood: 'calm', text, facts: [] });
 const move = (verb: string, big = false): Beat => ({ k: 'move', verb, args: [], big });
@@ -31,6 +31,13 @@ describe('timeBeats', () => {
     expect(m!.a - a!.b).toBeGreaterThanOrEqual(0.6);
     expect(m!.b - m!.a).toBe(BIG_SECONDS);
     expect(c!.a - m!.b).toBeGreaterThanOrEqual(0.3);
+  });
+  it('waits for the end of a yawn, however short the word is, and lets an apple fall open slowly', () => {
+    const yawn = { ...line('a', 'Yaaawn!'), gesture: 'yawn' } as Beat;
+    const [y, next] = timeBeats(scene([yawn, line('b')]), gaps).beats;
+    expect(next!.a - y!.a).toBeGreaterThanOrEqual(YAWN_SECONDS);
+    const [open, shrink] = [['apple', 'open', 'cream'], ['apple', 'shrink']].map((args) => timeBeats(scene([{ k: 'move', verb: 'fx', args, big: false }]), gaps).beats[0]!);
+    expect(open!.b - open!.a).toBeGreaterThan(shrink!.b - shrink!.a);
   });
   it('plays a scene without a word', () => {
     expect(timeBeats(scene([]), gaps).length).toBeCloseTo(1.5);

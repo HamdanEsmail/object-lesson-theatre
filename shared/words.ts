@@ -49,6 +49,7 @@ export const GESTURES = {
   show: 'presents with an open palm',
   fists: 'shakes both fists',
   stop: 'flat hand: stop',
+  yawn: 'an enormous yawn with stretched arms, no word needed',
 } as const;
 export type Gesture = keyof typeof GESTURES;
 

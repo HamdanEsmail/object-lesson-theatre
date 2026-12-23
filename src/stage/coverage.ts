@@ -1,7 +1,7 @@
 import { isLine } from '../../shared/script';
 import type { ShotSize } from './camera';
 import { clamp, hash } from './math';
-import type { TimedBeat } from './timing';
+import { type TimedBeat, YAWN_SECONDS } from './timing';
 
 /** Which shot when: the part of a director that can be written down as rules. */
 export interface Shot {
@@ -135,7 +135,7 @@ export function cover(beats: readonly TimedBeat[], length: number, o: Coverage):
 export const musts = (beats: readonly TimedBeat[], o: Pick<Coverage, 'cast' | 'subjects'>): Must[] =>
   beats.flatMap((timed, i): Must[] => {
     const { beat, a, b } = timed;
-    if (isLine(beat)) return o.cast.includes(beat.who) ? [{ who: beat.who, a, b }] : [];
+    if (isLine(beat)) return o.cast.includes(beat.who) ? [{ who: beat.who, a, b: beat.gesture === 'yawn' ? Math.max(b, a + YAWN_SECONDS) : b }] : [];
     if (beat.verb === 'link') return [];
     // Whoever goes is let go, and what happens next has a picture of its own.
     const next = beats[i + 1], until = beat.verb === 'leave' || beat.verb === 'hide' ? a + (b - a) / 2 : next && !isLine(next.beat) ? Math.min(b + AFTER, next.a - 0.12) : b + AFTER;

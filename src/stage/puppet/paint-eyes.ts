@@ -16,6 +16,11 @@ export function paintEye(g: Ink, c: FaceStyle, f: FaceState, t: number, side: -1
     paintBrow(g, c, f, side, b);
     return g.restore();
   }
+  if (f.yawn > 0.3) {
+    paintSqueezed(g, c, a, side);
+    paintBrow(g, c, f, side, b * 0.5);
+    return g.restore();
+  }
   g.fillStyle = 'rgba(45,8,24,.26)';
   oval(g, 5, 12, a * 1.05, b * 1.03);
   g.fill();
@@ -40,6 +45,22 @@ export function paintEye(g: Ink, c: FaceStyle, f: FaceState, t: number, side: -1
   if (c.monocle && side > 0) paintMonocle(g, a, b);
   paintBrow(g, c, f, side, b);
   g.restore();
+}
+
+/** Shut as tight as one can: > < */
+function paintSqueezed(g: Ink, c: FaceStyle, a: number, side: number) {
+  g.fillStyle = c.lid;
+  oval(g, 0, 0, a * 0.94, a * 0.72);
+  g.fill();
+  for (const [colour, width] of [['#fff4e4', 24], [c.mouthLine, 13]] as const) {
+    g.strokeStyle = colour;
+    g.lineWidth = width;
+    g.beginPath();
+    g.moveTo(side * a * 0.72, -a * 0.46);
+    g.lineTo(-side * a * 0.5, 0);
+    g.lineTo(side * a * 0.72, a * 0.46);
+    g.stroke();
+  }
 }
 
 function paintVeins(g: Ink, red: number, a: number, b: number, side: number) {

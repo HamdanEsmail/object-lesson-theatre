@@ -6,6 +6,7 @@ import type { FaceStyle } from './paint-face';
 const MOUTH_Y = 78;
 
 export function paintMouth(g: Ink, c: FaceStyle, f: FaceState, t: number) {
+  if (f.yawn > 0.12) return paintYawn(g, c, f.yawn);
   const open = clamp(f.mouth, 0, 1.15);
   const s = clamp(f.smile, -1, 1);
   const w = 72 * f.width * (1 - 0.44 * f.round) * (1 + 0.1 * Math.abs(s));
@@ -54,6 +55,45 @@ export function paintMouth(g: Ink, c: FaceStyle, f: FaceState, t: number) {
     paintClosedMouth(g, c, w, corner, s, shakeA);
   }
   if (c.moustache) paintMoustache(g, c.moustache, open);
+  g.restore();
+}
+
+/** A mouth like the door of a barn, down to the little thing at the back of the throat. */
+function paintYawn(g: Ink, c: FaceStyle, k: number) {
+  const w = 40 + 66 * k, h = 24 + 104 * k, y = 40 + 74 * k;
+  g.save();
+  g.translate(0, y);
+  if (c.lips || c.rim) {
+    g.fillStyle = c.lips ?? c.rim!;
+    oval(g, 0, 0, w + 13, h + 13);
+    g.fill();
+  }
+  g.fillStyle = c.mouthLine;
+  oval(g, 0, 0, w + 5, h + 5);
+  g.fill();
+  oval(g, 0, 0, w, h);
+  g.clip();
+  g.fillStyle = '#4b0a1a';
+  g.fillRect(-w, -h, 2 * w, 2 * h);
+  g.fillStyle = '#26040d';
+  oval(g, 0, -h * 0.08, w * 0.6, h * 0.55);
+  g.fill();
+  g.fillStyle = '#c93a55';
+  oval(g, 0, -h * 0.42, w * 0.11, h * 0.24);
+  g.fill();
+  g.fillStyle = '#ef6079';
+  oval(g, 0, h * 0.88, w * 0.72, h * 0.52);
+  g.fill();
+  g.strokeStyle = 'rgba(120,20,45,.5)';
+  g.lineWidth = 5;
+  g.beginPath();
+  g.moveTo(0, h * 0.46);
+  g.lineTo(0, h);
+  g.stroke();
+  g.fillStyle = '#fffdf7';
+  g.beginPath();
+  g.roundRect(-w * 0.62, -h - 12, w * 1.24, 12 + h * 0.24, 10);
+  g.fill();
   g.restore();
 }
 

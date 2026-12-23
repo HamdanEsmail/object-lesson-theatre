@@ -1,5 +1,6 @@
 import type { Gesture } from '@shared/words';
-import { clamp, pulse, ramp } from '../math';
+import { clamp, mix, pulse, ramp } from '../math';
+import { YAWN_SECONDS } from '../timing';
 import { type Build, type Pose, type Side, both, hold } from './pose';
 
 /**
@@ -99,10 +100,34 @@ const MOVES: Record<Gesture, Move> = {
     p.bend -= 0.12 * to * k;
     hold(p, b, near(to || 1), to ? 'out' : 'front', 'open', k * snap, to ? 1.35 * to : 0, 0.15, to * -0.15 * b.reach, 0.25 * b.reach);
   },
+  yawn: (p, b, q, _, _to, k) => {
+    // breathe in, and in, and in; then everything falls down, and nobody is at home for a moment
+    const wide = ramp(q, 0.05, 0.6) * (1 - ramp(q, 1.45, 0.3)), gone = ramp(q, 1.45, 0.3) * (1 - ramp(q, 2.7, 0.5));
+    const quiver = 0.02 * Math.sin(q * 46) * ramp(q, 0.6, 0.2) * wide, { mask } = p;
+    p.squash += (-0.2 * wide + 0.13 * pulse(q, 1.5, 0.5) + 0.05 * gone) * k;
+    p.curl += (-0.62 * wide + 0.22 * gone) * k;
+    p.puff += 0.9 * wide * k;
+    p.rz += (0.05 * Math.sin(q * 3.2) * wide + quiver) * k;
+    p.bend += 0.1 * Math.sin(q * 2.2) * gone * k;
+    mask.yawn = Math.max(mask.yawn, wide * k);
+    mask.nod -= 0.7 * wide * k;
+    mask.browY += 1 * wide * k;
+    mask.brow -= 0.5 * wide * k;
+    mask.tear = Math.max(mask.tear, 0.28 * gone * k);
+    // two slow blinks into nowhere
+    mask.open = mix(mask.open, 0.62 * (1 - pulse(q, 1.95, 0.3)) * (1 - pulse(q, 2.4, 0.26)), gone * k);
+    mask.lookX = mix(mask.lookX, 0, gone * k);
+    mask.lookY = mix(mask.lookY, 0.1, gone * k);
+    mask.mouth *= 1 - gone * k;
+    both(p, b, 'high', 'fist', wide * k, 0.25, 0.42, 0.34 * b.reach, (0.2 + quiver * 3) * b.reach);
+    both(p, b, 'side', 'hang', gone * k, 0, 0.05, -0.05 * b.reach, -0.12 * b.reach);
+  },
 };
+/** Some movements take their time, however short the line is. */
+const LASTS: Partial<Record<Gesture, number>> = { yawn: YAWN_SECONDS };
 
 /** Lays a gesture over the pose. It comes quickly and goes when the line is over. */
 export function gesticulate(g: Gesture, p: Pose, b: Build, q: number, long: number, to: number): void {
-  const k = clamp(ramp(q, -0.12, 0.26) * (1 - ramp(q, Math.max(0.9, long + 0.1), 0.35)));
+  const k = clamp(ramp(q, -0.12, 0.26) * (1 - ramp(q, Math.max(LASTS[g] ?? 0.9, long + 0.1), 0.35)));
   if (k > 0.001) MOVES[g](p, b, q, long, to, k);
 }
