@@ -1,0 +1,40 @@
+name: Check the keys
+
+# Runs by hand, or when the check itself changes. Writes its verdicts to the branch notes/key-check.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - tools/check-keys.mjs
+      - .github/workflows/keys.yml
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node tools/check-keys.mjs
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+          DAYTONA_API_KEY: ${{ secrets.DAYTONA_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
+          ASSEMBLYAI_API_KEY: ${{ secrets.ASSEMBLYAI_API_KEY }}
+      - name: Leave the verdicts on their own branch
+        run: |
+          mv key-check.txt /tmp/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan notes/key-check
+          git rm -rfq --cached . && git clean -fdxq
+          mv /tmp/key-check.txt .
+          git add key-check.txt
+          git commit -qm "Verdicts on the keys"
+          git push -f origin notes/key-check
