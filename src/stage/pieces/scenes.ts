@@ -142,13 +142,14 @@ export const run: Piece = {
         const k = ramp(u, 0, meetAt, love ? ease.line : ease.soft), before = u < meetAt;
         show.parts.forEach(({ puppet: { pose, build } }, i) => {
           const s = i ? 1 : -1;
-          pose.x += love ? s * (film.world.aspect < 1 ? 2.4 : 5.2) * (1 - k) : -2.4 * (1 - k) + (i ? 1.8 * (1 - k) : 0) + 1.2 * Math.sin(u * 2) * (1 - k);
-          pose.ry = -s * (love ? 0.5 : -0.35 * s);
+          // lovers come from both sides; in a chase `a` flees to the left, and `b` catches up
+          pose.x += love ? s * (film.world.aspect < 1 ? 2.4 : 5.2) * (1 - k) : (i ? 4.2 : 2.6 + 0.4 * Math.sin(u * 2)) * (1 - k);
+          pose.ry = love ? -s * 0.5 : -0.4;
           if (before) {
             pose.step = u * 5.5;
             pose.stride = 1.7;
             pose.y += 0.32 * Math.abs(Math.sin(u * 2.75 + i));
-            pose.bend += (love ? -s : 1) * 0.16;
+            pose.bend += (love ? -s : -1) * 0.16;
             pose.swing += 0.4 * Math.sin(u * 2.75);
             both(pose, build, love ? 'out' : 'high', 'open', 0.9, 0.25 * Math.sin(u * 2.75 + i), 0.3);
           } else {
@@ -169,7 +170,7 @@ export const run: Piece = {
         // both have to be seen running: the picture follows the gap between them
         if (u > meetAt + 0.2) return cam;
         const subjects = show.parts.map((p) => subjectOf(p.puppet)), cap = film.world.aspect < 1 ? 2.6 : 5;
-        for (const s of subjects) s.x = clamp(s.x, -cap, cap);
+        if (love) for (const s of subjects) s.x = clamp(s.x, -cap, cap);
         return frame(subjects, { size: 'full', aspect: film.world.aspect, yaw: 0.12 * Math.sin(u * 0.6) });
       },
     });
