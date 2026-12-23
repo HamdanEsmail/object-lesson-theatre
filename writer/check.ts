@@ -30,8 +30,9 @@ You get the answer sheet with the quotes it stands on, the cast, the scenes befo
 3. Who is who. A figure stands for one real thing in all scenes and does only what that thing can do.
 4. The vote. Until it is over nothing may give the right answer away. Somebody may be wrong before the vote, boast or lie: that is the false trail, leave it alone. After the vote nobody may be wrong without being corrected at once.
 5. The first line of truth answers the question directly and names the cause.
-6. Nothing that is dangerous to copy, no brand, no real person.
-7. What the program found. That has to be repaired in any case.
+6. Clear the first time it is heard, also for a child and for somebody whose first language is not English: no joke that needs a fact the film has not shown, no rare word. Repair only what they could not follow, and keep the joke.
+7. Nothing that is dangerous to copy, no brand, no real person.
+8. What the program found. That has to be repaired in any case.
 
 If all of it is right, answer with the one word FINE.
 

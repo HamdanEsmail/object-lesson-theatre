@@ -18,7 +18,7 @@ export interface ScriptWish {
 }
 
 /** The play. Its answer is read while it is still being written, so `read` only hands the text through. */
-export function scriptAsk({ sheet, things, kind, place, seed, effort = 'medium', again }: ScriptWish): Ask<string> {
+export function scriptAsk({ sheet, things, kind, place, seed, effort = 'low', again }: ScriptWish): Ask<string> {
   const user = [text(theSheet(sheet)), text(theTable(things, place)), text(theTask(sheet, kind, seed))];
   if (again) {
     user.push(
@@ -79,5 +79,5 @@ Two ideas from the script department. Take one if it fits the mechanism as if ma
 - ${one}
 - ${two}
 
-Find the story first. Then write the whole play, from TITLE on.`;
+Decide the story in a few words, then write the whole play at once, from TITLE on.`;
 }

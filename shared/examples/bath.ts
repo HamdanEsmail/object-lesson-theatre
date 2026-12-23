@@ -58,7 +58,7 @@ CAST: sugar = t8 | Sugar | a silent witness | really=the nerve | voice=hush | in
 PAPER: duck = rubber duck | art=duck
 
 SCENE: wake
-pott (grumpy): Who turned on the light? I'm still steeping.
+pott (grumpy): Who turned on the light? My tea isn't READY!
 nella (shocked, beg, to pott): Inspector! ONE bath, and look at my face!
 
 SCENE: meet

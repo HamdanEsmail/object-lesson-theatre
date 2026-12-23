@@ -1,0 +1,36 @@
+name: Try the writer
+
+# Costs money: 10 to 25 cents a play. Starts by hand, or when .github/try-writer.json changes. Leaves plays, times and
+# cents on the branch notes/writer.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/try-writer.json
+
+permissions:
+  contents: write
+
+concurrency:
+  group: try-writer
+
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Fetch the shows that exist
+        run: git fetch -q origin +notes/shows:refs/remotes/origin/notes/shows && mkdir -p /tmp/shows && git archive refs/remotes/origin/notes/shows | tar x -C /tmp/shows
+      - name: Write
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: node tools/try-writer.mjs .github/try-writer.json /tmp/shows /tmp/plays
+      - name: Leave it on its own branch
+        if: always()
+        run: if [ -d /tmp/plays ]; then tools/leave.sh notes/writer /tmp/plays "Plays to read" keep; fi
