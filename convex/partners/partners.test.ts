@@ -97,38 +97,50 @@ describe('Claude', () => {
 });
 
 describe('Firecrawl', () => {
-  const wish = { query: 'why', limit: 10, excludeDomains: [], safe: true, timeout: 1 };
-  const all = { choose: (found: { url: string }[]) => found.map((f) => f.url), enough: () => false };
-  const list = (...urls: string[]) => () => Response.json({ success: true, data: { web: [...urls.map((url) => ({ url, title: 'T', description: 'about it' })), null] } });
-  const page = (markdown: string, statusCode = 200) => () => Response.json({ success: true, data: { markdown, metadata: { title: 'A', statusCode } } });
-  const said = (call: { init: RequestInit }) => JSON.parse(String(call.init.body));
-
-  test('finds, then reads at most five pages, and leaves out what is not there', async () => {
-    const calls = answers(list('https://a.edu', 'https://b.edu', 'https://c.edu', 'https://d.edu', 'https://e.edu', 'https://f.edu'), page('text'), page('gone', 404), page('more'));
-    expect(await search(wish, all)).toEqual(['a', 'c', 'd', 'e'].map((h, i) => ({ url: `https://${h}.edu`, title: 'A', markdown: i ? 'more' : 'text' })));
-    expect(calls.map((c) => c.url.split('/').at(-1))).toEqual(['search', 'scrape', 'scrape', 'scrape', 'scrape', 'scrape']);
-    expect(said(calls[0]!)).toEqual(wish);
-    expect(said(calls[1]!)).toMatchObject({ url: 'https://a.edu', onlyMainContent: true });
-  });
-  test('does not wait for a slow page when it has read enough', async () => {
-    const calls: string[] = [];
-    vi.stubGlobal('fetch', async (_: string, { body }: RequestInit) => {
-      const { url } = JSON.parse(String(body)) as { url?: string };
-      calls.push(url ?? 'list');
-      return !url ? list('https://a.edu', 'https://slow.edu')() : url.includes('slow') ? new Promise(() => {}) : page('text')();
+  const wish = (query: string) => ({ query, limit: 10, safe: true, timeout: 1 });
+  const both = [wish('known'), wish('web')];
+  const isGood = (url: string) => url.includes('.edu');
+  const all = { choose: (found: { url: string }[], early: boolean) => found.map((f) => f.url).filter((url) => !early || isGood(url)), enough: () => false };
+  const list = (...urls: string[]) => Response.json({ success: true, data: { web: [...urls.map((url) => ({ url, title: 'T', description: 'about it' })), null] } });
+  const page = (markdown = 'text', statusCode = 200) => Response.json({ success: true, data: { markdown, metadata: { title: 'A', statusCode } } });
+  const never = () => new Promise<Response>(() => {});
+  /** Answers by the words of a search or the address of a page. */
+  function firecrawl(answer: (what: string) => Response | Promise<Response>) {
+    const calls: { url: string; body: Record<string, unknown> }[] = [];
+    vi.stubGlobal('fetch', async (url: string, { body }: RequestInit) => {
+      const said = JSON.parse(String(body)) as { query?: string; url?: string };
+      calls.push({ url: url.split('/').at(-1)!, body: said });
+      return answer(said.query ?? said.url!);
     });
-    expect(await search(wish, { ...all, enough: (pages) => pages.length === 1 })).toHaveLength(1);
-    expect(calls).toHaveLength(3);
+    return calls;
+  }
+  const read = (calls: { url: string; body: Record<string, unknown> }[]) => calls.filter((c) => c.url === 'scrape').map((c) => c.body.url);
+
+  test('takes both lists in turn, reads at most five pages, and another one for each that is not there', async () => {
+    const lists: Record<string, Response> = { known: list('https://a.edu', 'https://b.edu', 'https://c.edu'), web: list('https://a.edu', 'https://d.com', 'https://e.com', 'https://f.com', 'https://g.com') };
+    const calls = firecrawl((what) => lists[what] ?? (what === 'https://c.edu' ? page('gone', 404) : page()));
+    const pages = await search(both, all);
+    expect(pages[0]).toEqual({ url: 'https://a.edu', title: 'A', markdown: 'text' });
+    expect(pages.map((p) => p.url)).not.toContain('https://c.edu');
+    expect(pages).toHaveLength(5);
+    expect(read(calls)).toHaveLength(6);
+    expect(calls[2]!.body).toMatchObject({ url: 'https://a.edu', onlyMainContent: true });
+  });
+  test('reads whom it can trust while the other search is still under way, and stops when it is enough', async () => {
+    const calls = firecrawl((what) => (what === 'known' ? list('https://slow.edu', 'https://a.edu', 'https://shop.com') : what === 'web' || what.includes('slow') ? never() : page()));
+    expect(await search(both, { ...all, enough: (pages) => pages.length === 1 })).toHaveLength(1);
+    expect(read(calls)).toEqual(['https://slow.edu', 'https://a.edu']);
+  });
+  test('lives with one search that fails, but not with two', async () => {
+    firecrawl((what) => (what === 'known' ? new Response('', { status: 500 }) : what === 'web' ? list('https://a.com') : page()));
+    expect(await search(both, all)).toHaveLength(1);
+    firecrawl(() => new Response('', { status: 500 }));
+    await expect(search(both, all)).rejects.toThrow('Firecrawl says 500');
   });
   test('when too many pages were read in a minute, one search brings the texts along', async () => {
-    const calls = answers(list('https://a.edu'), () => new Response('', { status: 429 }), () => Response.json({ data: { web: [{ url: 'https://a.edu', title: 'T', markdown: 'text' }, { url: 'https://b.edu' }] } }));
-    expect(await search(wish, all)).toEqual([{ url: 'https://a.edu', title: 'T', markdown: 'text' }]);
-    expect(said(calls[2]!)).toMatchObject({ limit: 5, scrapeOptions: { onlyMainContent: true } });
-  });
-  test('is asked twice, then the step has failed', async () => {
-    const calls = answers(() => new Response('', { status: 500 }));
-    await expect(search(wish, all)).rejects.toThrow('Firecrawl says 500');
-    expect(calls).toHaveLength(2);
+    const calls = firecrawl((what) => (what.startsWith('https') ? new Response('', { status: 429 }) : what === 'known' || calls.length < 3 ? list('https://a.edu') : Response.json({ data: { web: [{ url: 'https://a.edu', title: 'T', markdown: 'text' }, { url: 'https://b.edu' }] } })));
+    expect(await search(both, all)).toEqual([{ url: 'https://a.edu', title: 'T', markdown: 'text' }]);
+    expect(calls.at(-1)!.body).toMatchObject({ query: 'web', limit: 5, scrapeOptions: { onlyMainContent: true } });
   });
 });
 

@@ -1,17 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { bathSheet } from '../shared/examples/bath';
 import { checkQuotes, isOnPage, isSolid, bare } from './quotes';
-import { type Page, type RawPage, enoughPages, isShop, pickPages, plentyOfPages, searchFor, tidy, trust, whatToRead } from './research';
+import { type Page, type RawPage, enoughPages, isShop, pickPages, plentyOfPages, searchesFor, tidy, trust, whatToRead } from './research';
 
 const filler = (about: string, n: number) => Array.from({ length: n }, (_, i) => `Paragraph ${i} tells more about ${about} because researchers have looked at it for a long time.`).join('\n\n');
 const raw = (url: string, markdown: string, title = 'A page'): RawPage => ({ url, title, markdown });
 const question = 'Why do my fingers go wrinkly in the bath?';
 
-describe('searchFor', () => {
-  it('searches exactly first and wider the second time', () => {
+describe('searchesFor', () => {
+  it('asks the places we know and the whole web, and the second time in wider words', () => {
     const gate = { search: ['why fingers wrinkle in water', 'aquagenic wrinkling digital nerves'] as [string, string] };
-    expect(searchFor(gate, false)).toMatchObject({ query: gate.search[0], limit: 10 });
-    expect(searchFor(gate, true)).toMatchObject({ query: gate.search[1], limit: 10 });
+    const [known, web, ...more] = searchesFor(gate, false);
+    expect([known!.query, web!.query, more]).toEqual([gate.search[0], gate.search[0], []]);
+    expect(known!.includeDomains).toContain('exploratorium.edu');
+    expect(known!.includeDomains!.every((site) => trust(`https://${site}/`) > 1)).toBe(true);
+    expect(web!.includeDomains).toBeUndefined();
+    expect(searchesFor(gate, true)).toMatchObject([{ query: gate.search[1] }]);
   });
 });
 
@@ -25,10 +29,12 @@ describe('whatToRead', () => {
       found('https://www.binghamton.edu/b', 'Fingers', 'why they wrinkle in water'),
       found('https://www.utmb.edu/paper.pdf', 'Fingers'),
       found('https://soap-store.example.com/why', 'Fingers'),
-      found('https://en.wikipedia.org/wiki/Finger', 'Finger'),
+      found('https://en.wikipedia.org/wiki/Finger', 'Finger', 'Fingers wrinkle in a bath'),
+      found('https://earthquake.usgs.gov/earthquakes/eventpage/us7000u7lg', 'M 4.8'),
       found('nowhere'),
     ];
     expect(whatToRead(list, question)).toEqual(['https://www.binghamton.edu/a', 'https://wrinkles.example.com/a', 'https://en.wikipedia.org/wiki/Finger']);
+    expect(whatToRead(list, question, true)).toEqual(['https://www.binghamton.edu/a', 'https://en.wikipedia.org/wiki/Finger']);
   });
   it('knows when there is enough to read', () => {
     const page = (url: string): Page => ({ url, title: '', site: '', text: '' }) as Page;

@@ -36,7 +36,7 @@ const NOISE = [
 
 /** Museums, universities, journals and offices first, then good science desks, then everybody else. */
 const TRUST: [number, RegExp][] = [
-  [3, /(\.edu|\.gov|\.mil|\.ac\.[a-z]{2}|\.edu\.[a-z]{2}|\.gov\.[a-z]{2}|\.nhs\.uk|\.int)$/],
+  [3, /(\.edu|\.gov|\.mil|\.ac\.[a-z]{2}|\.edu\.[a-z]{2}|\.gov\.[a-z]{2}|(^|\.)nhs\.uk|\.int)$/],
   [3, /(^|\.)(nature\.com|science\.org|plos\.org|pnas\.org|cell\.com|royalsociety\.org|acs\.org|aps\.org|rsc\.org|aip\.org|si\.edu|exploratorium\.edu|nasa\.gov|esa\.int|britannica\.com|sciencemuseum\.org\.uk|nhm\.ac\.uk|amnh\.org|mayoclinic\.org|hopkinsmedicine\.org|kidshealth\.org|alz\.org|alzheimers\.org\.uk|clevelandclinic\.org|kew\.org|cern\.ch|ecb\.europa\.eu|bankofengland\.co\.uk)$/],
   [2, /(^|\.)(scientificamerican\.com|smithsonianmag\.com|nationalgeographic\.(com|org)|newscientist\.com|physicsworld\.com|the-scientist\.com|sciencenews\.org|theconversation\.com|bbc\.(com|co\.uk)|livescience\.com|space\.com|quantamagazine\.org|sciencealert\.com|medlineplus\.gov|khanacademy\.org|wikipedia\.org|sciencefocus\.com|popsci\.com|eff\.org|mozilla\.org|ietf\.org|w3\.org|cloudflare\.com|snexplores\.org|howstuffworks\.com|childrensmuseum\.org|wonderopolis\.org|physicsclassroom\.com|snopes\.com|investopedia\.com|imf\.org|worldbank\.org)$/],
 ];
