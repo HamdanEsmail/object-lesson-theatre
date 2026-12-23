@@ -59,7 +59,8 @@ for (const scene of scenes) {
   }
 }
 for (const [name, address] of Object.entries({ photo: view.photo.photoUrl, empty: view.photo.emptyUrl })) {
-  if (address?.startsWith('http')) writeFileSync(`${here}/${name}.jpg`, Buffer.from(await (await fetch(address)).arrayBuffer()));
+  // `private`: a table at home or in a restaurant is nobody's business but the family's.
+  if (address?.startsWith('http') && !wish.private) writeFileSync(`${here}/${name}.jpg`, Buffer.from(await (await fetch(address)).arrayBuffer()));
 }
 writeFileSync(`${here}/show.json`, JSON.stringify({ view, scenes }, null, 1));
 const dossier = JSON.parse(convex('run', 'shows:dossier', JSON.stringify({ code: asked.code })));

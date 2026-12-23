@@ -141,7 +141,8 @@ export function lintScene(s: Scene, before: Scene[], header: Header, sheet: Shee
     if (n > most) clumsy(here, `${n} words, at most ${most}`);
 
     if (s.piece === 'inside') {
-      if (moves.length < 2) clumsy(here, 'inside needs at least two moves of its rig');
+      if (!moves.some((m) => m.verb !== 'wait')) broken(here, 'nothing moves inside: show with at least two moves of the rig what the lines say');
+      else if (moves.length < 2) clumsy(here, 'inside needs at least two moves of its rig');
       if (!lines.some((l) => l.facts.length)) broken(here, 'the lines inside must name their facts');
     }
     if (s.piece === 'truth') {

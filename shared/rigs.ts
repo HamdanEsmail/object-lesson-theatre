@@ -83,7 +83,7 @@ export const RIGS = {
     },
   },
   signal: {
-    shows: 'Two to five stations in a row, joined by a line. Something runs along it.',
+    shows: 'Two to five stations in a row, joined by a line. Something runs along it. Three are the clearest: with five nobody can read the name tags on a phone.',
     goodFor: 'nerves, orders in the body, the internet, phones, chains of cause and effect',
     parts: { s1: 'paper', s2: 'paper', s3: 'paper?', s4: 'paper?', s5: 'paper?', line: 'text', pulse: 'paper?' },
     verbs: {

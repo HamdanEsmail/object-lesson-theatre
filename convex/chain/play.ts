@@ -166,8 +166,8 @@ class Production {
     let now: Scene = scene;
     let found = [...problems, ...lintScene(scene, before, this.header!, this.sheet)];
     if (scene.n <= OPENING && !found.length) for (const line of this.linesIn(scene)) void this.say(scene.n, line);
-    // A scene gets one repair. Those without which there is no play get two.
-    const chances = isVital(scene, this.header!, this.sheet) ? 2 : 1;
+    // A scene gets one repair. Those without which there is no play, or no explanation, get two.
+    const chances = scene.piece === 'inside' || isVital(scene, this.header!, this.sheet) ? 2 : 1;
     const step = await this.log.begin({ key: `check-${scene.n}`, label: `${name}: trying to prove it wrong`, partner: 'Claude', reserve: expected('check') * chances });
     let micros: number | null = 0;
     for (let i = 1; i <= chances && !this.stop.signal.aborted; i++) {
