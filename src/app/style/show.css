@@ -82,7 +82,7 @@
   .caption b { font-size: 17px }
   .audience { display: block; position: absolute; left: 0; bottom: 0; width: 100% }
   .audience path { fill: #1f0511; transform-origin: 0 90px; animation: sway 2.7s ease-in-out infinite alternate }
-  .turn { display: block; position: absolute; left: 0; right: 0; bottom: 112px; text-align: center; color: #d9a9b8; font-weight: 700; animation: turn 7s 1s both }
+  .turn { display: block; position: absolute; left: 0; right: 0; bottom: calc(12px + env(safe-area-inset-bottom)); text-align: center; color: #d9a9b8; font-weight: 700; animation: turn 7s 1s both }
 }
 @keyframes turn { from, to { opacity: 0 } 12%, 85% { opacity: 1 } }
 

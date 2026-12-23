@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Cam, Cue, PaperSprite } from '../api';
 import { type Subject, frame } from '../camera';
-import { choiceCard, numberPlate } from '../cards';
+import { numberPlate } from '../cards';
 import { textureOf } from '../canvas';
 import { LIGHTS, mixLight } from '../light';
 import { ease, pulse, ramp } from '../math';
@@ -10,8 +10,8 @@ import { crate } from '../sets/kit';
 import type { Piece } from './api';
 
 /**
- * The film stops. Three suspects step into the light with a number each; the family votes. The scene has no end of its
- * own: the theatre keeps drawing it, with `u` running on, until the answer comes.
+ * The film stops. Three suspects step into the light with a number each; the family votes on the ballot, which says what
+ * each of them stands for. The scene has no end of its own: the theatre keeps drawing it, with `u` running on, until the answer comes.
  */
 export const guess: Piece = {
   gaps: { head: 2.6, tail: 0.6 },
@@ -33,7 +33,7 @@ export const guess: Piece = {
     const stands = choices.map((c, i) => {
       const part = show.part(c.who), paper: PaperSprite | null = part ? null : film.paper(c.who, 2.3);
       if (paper) film.hang(paper.group);
-      return { part, paper, x: places[i]!.x, y: places[i]!.y, z: places[i]!.z, wide: narrow ? 2.75 : step, t: 0.35 + i * 0.5, plate: board(numberPlate(i + 1, soap)), sign: narrow ? null : board(choiceCard(c.text)) };
+      return { part, paper, x: places[i]!.x, y: places[i]!.y, z: places[i]!.z, wide: narrow ? 2.75 : step, t: 0.35 + i * 0.5, plate: board(numberPlate(i + 1, soap)) };
     });
     const cues: Cue[] = [{ t: 0, tune: null }, ...stands.flatMap(({ t }): Cue[] => [{ t, noise: 'lamp' }, { t: t + 0.3, noise: 'thud' }]), { t: 2, noise: 'drumroll' }];
     return {
@@ -44,7 +44,7 @@ export const guess: Piece = {
         show.pose(u);
         const subjects: Subject[] = [];
         if (box) box.visible = true;
-        for (const { part, paper, x, y, z, wide, t, plate, sign } of stands) {
+        for (const { part, paper, x, y, z, wide, t, plate } of stands) {
           const k = ramp(u, t, 0.42, ease.bounce), drop = 6.5 * (1 - k);
           let top = 2.4, belly = 0.75;
           if (part) {
@@ -68,14 +68,6 @@ export const guess: Piece = {
           plate.scale.setScalar(0.95 * show1);
           plate.position.set(x, y + Math.max(0.5, belly), z + 0.5);
           plate.rotation.z = 0.05 * Math.sin(u * 1.3 + x);
-          if (sign) {
-            const s = ramp(u, t + 0.7, 0.3, ease.back), ratio = sign.geometry.parameters.height;
-            sign.visible = s > 0.01;
-            sign.scale.setScalar(step * 0.95 * s);
-            sign.position.set(x, 3.7, 0.3);
-            sign.rotation.z = 0.02 * Math.sin(u * 1.1 + x);
-            subjects.at(-1)!.top = 3.7 + (ratio * step) / 2;
-          }
         }
         show.draw(u);
         mixLight(LIGHTS.day, soap ? LIGHTS.gold : LIGHTS.office, soap ? 0.6 : 0.3, world.light);

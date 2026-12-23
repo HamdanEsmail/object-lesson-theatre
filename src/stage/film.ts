@@ -12,6 +12,7 @@ import { seedOf } from './math';
 import type { Film, SetId } from './pieces/api';
 import { makeLabel, makeSprite, paperPicture, sheetFrom } from './paper';
 import { RIG_MAKERS } from './rigs';
+import { samples } from './rigs/samples';
 import { Puppet } from './puppet/body';
 import { Petals } from './sets/burst';
 import type { StageSet } from './sets/kit';
@@ -149,6 +150,7 @@ export function* producing(world: World, table: TablePhoto, o: FilmOptions): Ste
     },
     *sending() {
       yield* world.warming([world.scene]);
+      for (const sample of samples()) yield* world.trying(sample);
       for (const s of sets.values()) {
         s.group.traverse((o) => {
           const picture = ((o as Mesh).material as MeshBasicMaterial | undefined)?.map?.image as HTMLCanvasElement | undefined;

@@ -3,7 +3,7 @@ import { isLine } from '../../shared/script';
 import type { Caption } from './api';
 import { collecting } from './afterwards';
 import { hash, seedOf } from './math';
-import { type Steps, atOnce } from './chores';
+import { type Steps, atOnce, tidying } from './chores';
 import type { Production, Props } from './film';
 import type { Staging } from './pieces/api';
 import { STAGINGS } from './pieces';
@@ -27,8 +27,13 @@ export interface Reel {
 
 export const stage = (film: Production, scene: ReadyScene, voices?: ReadonlyMap<number, Voice>): Reel => atOnce(staging(film, scene, voices));
 
-/** Everything that a scene needs, in steps. */
-export function* staging(film: Production, scene: ReadyScene, voices: ReadonlyMap<number, Voice> = new Map()): Steps<Reel> {
+/**
+ * Everything that a scene needs, in steps. Between them the table or another scene is on the screen: nothing of this one may
+ * be seen there, and a picture that is shown before it is painted would stay black on the graphics card.
+ */
+export const staging = (film: Production, scene: ReadyScene, voices: ReadonlyMap<number, Voice> = new Map()): Steps<Reel> => tidying(making(film, scene, voices), () => film.veil());
+
+function* making(film: Production, scene: ReadyScene, voices: ReadonlyMap<number, Voice>): Steps<Reel> {
   film.learn(scene.drawn);
   // The papers first, one by one: cutting them out takes the longest.
   for (const word of new Set([...Object.values(scene.opts), ...scene.beats.flatMap((b) => (isLine(b) ? [] : b.args))])) {
@@ -53,7 +58,6 @@ export function* staging(film: Production, scene: ReadyScene, voices: ReadonlyMa
     yield;
   }
   if (made.settle) yield* made.settle();
-  film.veil(); // what was tried out while preparing must not be seen
   return { scene, staging: made, beats, length, voices, props };
 }
 
@@ -86,6 +90,7 @@ export function project(film: Production, reel: Reel, u: number, shut = 0): void
 }
 
 export function captionAt(film: Production, reel: Reel, u: number): Caption | null {
+  if (reel.scene.piece === 'title' && film.world.aspect >= 1) return null; // the stage itself shows title and tagline
   const now = reel.beats.findLast(({ beat, a, b }) => isLine(beat) && u >= a - 0.05 && u < b + 0.35);
   if (!now || !isLine(now.beat)) return null;
   const { who, text } = now.beat;

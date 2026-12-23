@@ -9,6 +9,16 @@ export function atOnce<T>(steps: Steps<T>): T {
   }
 }
 
+/** The same work, but somebody tidies up after every step, before a picture can be drawn. */
+export function* tidying<T>(steps: Steps<T>, tidy: () => void): Steps<T> {
+  for (;;) {
+    const step = steps.next();
+    tidy();
+    if (step.done) return step.value;
+    yield;
+  }
+}
+
 interface Chore { rank: number; steps: Steps<unknown>; done(value: unknown): void; failed(why: unknown): void }
 
 /** What has to be ready later is prepared here while the play goes on: a few milliseconds before each picture. */

@@ -76,23 +76,17 @@ export function bigWords(text: string, kind: Mood, i = 0): HTMLCanvasElement {
   return cropped(c);
 }
 
-export function ribbon(text: string, kind: FilmKind, narrow = false): HTMLCanvasElement {
+export function ribbon(text: string, kind: FilmKind): HTMLCanvasElement {
   return cropped(painted(1500, 260, (g) => {
-    const probe = g.measureText.bind(g);
-    g.font = `66px ${TEXT}`;
-    // on an upright phone a long sentence takes two lines
-    const rows = narrow && probe(text).width > 800 ? lines(g, text, probe(text).width * 0.58, 2) : [text];
-    if (rows.length > 1) g.font = `${Math.min(66, ...rows.map((r) => fitFont(g, r, TEXT, 66, 1360)))}px ${TEXT}`;
-    else fitFont(g, text, TEXT, 66, 1360);
+    fitFont(g, text, TEXT, 66, 1360);
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.lineJoin = 'round';
     g.lineWidth = 24;
     g.strokeStyle = kind === 'soap' ? '#4d0a24' : '#0c1330';
-    const y = (i: number) => 130 + (i - (rows.length - 1) / 2) * 76;
-    rows.forEach((r, i) => g.strokeText(r, 750, y(i)));
+    g.strokeText(text, 750, 130);
     g.fillStyle = '#ffe9c4';
-    rows.forEach((r, i) => g.fillText(r, 750, y(i)));
+    g.fillText(text, 750, 130);
   }));
 }
 
@@ -207,28 +201,6 @@ export function signCard(text: string): HTMLCanvasElement {
     g.fillText(text, w / 2, 84);
   }, 9);
 }
-
-/** One of the three answers, large enough to be read from the sofa. */
-export const choiceCard = (text: string): HTMLCanvasElement => rimmed(640, 250, (g) => {
-  g.fillStyle = '#ffe14d';
-  g.beginPath();
-  g.moveTo(14, 26);
-  g.lineTo(626, 14);
-  g.lineTo(618, 232);
-  g.lineTo(20, 238);
-  g.closePath();
-  g.fill();
-  g.fillStyle = '#4a0f2c';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  let size = 92, rows: string[] = [];
-  do {
-    size -= 6;
-    g.font = `${size}px ${LOUD}`;
-    rows = lines(g, text, 560, 9);
-  } while (size > 40 && (rows.length > 2 || rows.some((r) => g.measureText(r).width > 560)));
-  rows.forEach((row, i) => g.fillText(row, 320, 128 + (i - (rows.length - 1) / 2) * size * 1.06));
-}, 8);
 
 /** The rubber stamp: TRUTH, NOT GUILTY. */
 export function stampArt(text: string, colour = '#d3122e'): HTMLCanvasElement {

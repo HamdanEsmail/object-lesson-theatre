@@ -113,6 +113,7 @@ function* placesOf(lines: readonly { who: string; a: number; b: number }[], rig:
     const covered = { 1: 0, [-1]: 0 }, hidden = { 1: 0, [-1]: 0 }, lost = { 1: 0, [-1]: 0 };
     for (const share of [0.1, 0.4, 0.7, 0.97]) {
       yield;
+      rig.group.visible = true; // hidden after every step, and what is hidden covers nothing
       const cam = rig.draw(l.a + (l.b - l.a) * share);
       rig.group.updateMatrixWorld(true);
       for (const side of [1, -1] as const) {

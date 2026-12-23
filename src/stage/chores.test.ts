@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { Chores, type Steps, atOnce } from './chores';
+import { Chores, type Steps, atOnce, tidying } from './chores';
 
 function* counting(name: string, n: number, log: string[]): Steps<string> {
   for (let i = 1; i <= n; i++) {
@@ -45,4 +45,9 @@ test('all at once', () => {
   const log: string[] = [];
   expect(atOnce(counting('c', 3, log))).toBe('c');
   expect(log).toHaveLength(3);
+});
+test('somebody tidies up after every step, also after the last one', () => {
+  const log: string[] = [];
+  expect(atOnce(tidying(counting('d', 2, log), () => log.push('tidy')))).toBe('d');
+  expect(log).toEqual(['d1', 'tidy', 'd2', 'tidy', 'tidy']);
 });

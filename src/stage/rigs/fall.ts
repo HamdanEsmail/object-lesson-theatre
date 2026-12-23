@@ -30,9 +30,11 @@ interface Body {
 /** Something on an edge above the ground or above water: slides, tips, falls, turns, bounces, floats, sinks. */
 export const fall: MakeRig = (ctx) => {
   const { opts, moves } = ctx, upright = ctx.aspect < 1, group = new THREE.Group(), cues: Cue[] = [], soap = ctx.kind === 'soap';
-  const two = !!opts.other, ground = opts.ground ?? 'the ground', pool = /water|sea|ocean|lake|river|pool|bath|tub|liquid|juice|soup|milk|oil/i.test(ground), ledge = !!opts.from, higher = moves.some((m) => m.verb === 'higher');
+  const two = !!opts.other, ground = opts.ground ?? 'the ground', pool = /water|sea|ocean|lake|river|pool|bath|tub|liquid|juice|soup|milk|oil/i.test(ground), ledge = !!opts.from, raises = moves.filter((m) => m.verb === 'higher');
   const S = upright ? (two ? 1.45 : 1.9) : two ? 1.7 : 2.1, wide = upright ? 5.5 : 10.4, G = 0.62, edge = ledge ? (upright ? -0.62 : -1.35) : -wide / 2, surface = pool ? (upright ? 2.95 : 2.6) : G;
-  const high = upright ? 5.3 : 3.95, L = new Track(ledge ? (higher ? G + (high - G) * 0.6 : high) : G), top = (ledge ? high : pool ? surface + 1.1 : upright ? 4.6 : 3.4) + S * (upright ? 1.05 : 0.95) + 0.5;
+  // The last `higher` takes the edge to the top of the picture, however many there are.
+  const high = upright ? 5.3 : 3.95, level = (n: number) => G + (high - G) * (raises.length > 1 ? 0.5 + (0.5 * n) / raises.length : raises.length ? 0.6 + 0.4 * n : 1);
+  const L = new Track(ledge ? level(0) : G), top = (ledge ? high : pool ? surface + 1.1 : upright ? 4.6 : 3.4) + S * (upright ? 1.05 : 0.95) + 0.5;
   const whole = { x: 0, y: (top + 0.05) / 2, w: wide - (upright ? 0.1 : 0.9), h: top + 0.25 }, eye = new Eye(ctx, whole);
   group.add(backdrop(ctx.kind, 0, top / 2 + 0.1, wide + (upright ? 1.1 : 1.6), top + 1.9, -1.6));
 
@@ -186,7 +188,7 @@ export const fall: MakeRig = (ctx) => {
         frame(x, x, y, to);
       }
       if (m.verb === 'again' || m.verb === 'higher') {
-        const up = m.verb === 'higher' && ledge && !j ? high : L.end, begin = a + (m.verb === 'higher' ? long * 0.35 : 0), home = ledge ? edge - 0.35 - b.hw - j * (S + 0.15) : b.x.at(0);
+        const up = m.verb === 'higher' && ledge && !j ? level(raises.indexOf(m) + 1) : L.end, begin = a + (m.verb === 'higher' ? long * 0.35 : 0), home = ledge ? edge - 0.35 - b.hw - j * (S + 0.15) : b.x.at(0);
         if (up > L.end + 0.01) L.to(a, a + long * 0.4, up, ease.back), noise('slide-up', a), noise('click', a + long * 0.4, 0.6);
         b.dry.to(begin, begin + 0.22, 1, ease.in).to(begin + 0.24, begin + 0.5, 0, ease.pop);
         b.x.to(begin + 0.22, begin + 0.23, home);

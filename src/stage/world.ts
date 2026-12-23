@@ -154,6 +154,15 @@ export class World {
     }
   }
 
+  /** Draws something once for nobody, so that its shaders are ready, those of its shadow too. Then it is gone again. */
+  *trying(thing: THREE.Object3D): Steps<void> {
+    this.scene.add(thing);
+    yield* this.warming([thing]);
+    this.unseen(() => this.shoot(), true);
+    this.strike([thing]);
+    yield;
+  }
+
   /** Takes things out of the world and frees their memory, except pictures that something else in the world still shows. */
   strike(things: Iterable<THREE.Object3D>): void {
     const gone = [...things];

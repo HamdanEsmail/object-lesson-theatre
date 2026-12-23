@@ -18,7 +18,8 @@ export const title: Piece = {
     const ids = header.cast.map((r) => r.id).slice(0, narrow ? 3 : 5);
     const show = new Performance(ctx, ids, film.gentle ? seated(ctx, ids) : lineUp(film, ids, 0.3), (id) => poseOf(film, id));
     const words = titleLines(header.title, film.gentle ? 'gentle' : kind).map((c, i) => new HudCard(world, c, 720 + i));
-    const line = new HudCard(world, ribbon(header.tagline, kind, narrow), 730);
+    // On an upright phone the subtitle under the stage says the same in larger letters; on a wide screen there is none here.
+    const line = narrow ? null : new HudCard(world, ribbon(header.tagline, kind), 730);
     const lit = LIGHTS[film.gentle ? 'gentle' : kind === 'soap' ? 'warm' : 'office'];
     const land = words.map((_, i) => 0.95 + i * 0.42);
     const cues: Cue[] = [
@@ -42,7 +43,7 @@ export const title: Piece = {
         const all = show.parts.map((p) => ({ ...subjectOf(p.puppet), feet: 0, x: p.x, top: p.puppet.tall + p.puppet.hat }));
         // the actors get the lower half, the words the upper one
         const top = Math.max(3, ...all.map((s) => s.top));
-        for (const s of all) s.top = top * (narrow ? 2.1 : 1.36);
+        for (const s of all) s.top = top * (narrow ? 1.8 : 1.36);
         const near = frame(all, { size: 'full', aspect: world.aspect * (narrow ? 0.88 : 0.84), push: ramp(u, 0, length), yaw: 0.06 * Math.sin(u * 0.4) });
         // nobody needs so much floor under a title
         const lift = narrow ? 0 : 0.095 * (near.p[2] - near.l[2]);
@@ -56,7 +57,7 @@ export const title: Piece = {
           });
         });
         const under = land.at(-1)! + 0.45;
-        line.set({ x: 0.5, y: (narrow ? 0.2 : 0.175) + words.length * (narrow ? 0.103 : 0.143), w: narrow ? 0.74 : 0.56, tall: narrow ? 0.11 : 0.07, alpha: ramp(u, under, 0.3), k: ramp(u, under, 0.4, ease.back) });
+        line?.set({ x: 0.5, y: 0.175 + words.length * 0.143, w: 0.56, tall: 0.07, alpha: ramp(u, under, 0.3), k: ramp(u, under, 0.4, ease.back) });
         mixLight(lit, LIGHTS.day, kind === 'detective' && !film.gentle ? 0.28 : 0, world.light); // the first picture of all has to be bright enough for a phone in the sun
         // the neon tube flickers on, two short winks only
         if (!film.calm && kind === 'detective' && u < 1.4) world.light.ambient[3] *= hash(Math.floor(u * 5)) > 0.4 ? 1 : 0.8;
