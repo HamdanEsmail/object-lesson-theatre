@@ -151,12 +151,12 @@ describe('Firecrawl', () => {
 
 describe('TinyFish', () => {
   const steps = 'Blowing on a candle cools the wax gas, because the air takes its heat away.\n\n'.repeat(12);
-  /** Everybody answers: Firecrawl has no time, TinyFish has two pages, the encyclopedia is not asked. */
-  function town(results = [{ url: 'https://a.edu/candle', title: 'Candle', snippet: 'Blowing out a candle' }, { url: 'https://b.edu/candle', title: 'Candle', snippet: 'Blowing out a candle' }]) {
+  /** Firecrawl has no time, TinyFish has two pages, the encyclopedia is not asked. */
+  function town(results = [{ url: 'https://a.edu/candle', title: 'Candle', snippet: 'Blowing out a candle' }, { url: 'https://b.edu/candle', title: 'Candle', snippet: 'Blowing out a candle' }], firecrawl = async () => new Response('', { status: 429 })) {
     const asked: { url: string; init: RequestInit }[] = [];
     vi.stubGlobal('fetch', async (to: string, init: RequestInit = {}) => {
       asked.push({ url: to, init });
-      if (to.includes('firecrawl')) return new Response('', { status: 429 });
+      if (to.includes('firecrawl')) return firecrawl();
       if (to.includes('api.search.tinyfish')) return Response.json({ results });
       if (to.includes('api.fetch.tinyfish')) return Response.json({ results: [{ url: 'x', title: 'Candle', text: steps }], errors: [] });
       return Response.json({ query: { search: [] } });
@@ -175,6 +175,21 @@ describe('TinyFish', () => {
     const first = asked.find((a) => a.url.includes('tinyfish'))!;
     expect(new URL(first.url).searchParams.get('include_domains')).toBe('a.edu,b.edu');
     expect(new Headers(first.init.headers).get('X-API-Key')).toBe(KEY);
+  });
+  test('starts beside a Firecrawl that is slow, and whoever has enough first ends the search', async () => {
+    vi.stubEnv('TINYFISH_API_KEY', KEY);
+    vi.useFakeTimers();
+    try {
+      const asked = town(undefined, () => new Promise(() => {}));
+      const pages = crewFor({} as never).search([wish], about, []);
+      await vi.advanceTimersByTimeAsync(7000);
+      expect(asked.some((a) => a.url.includes('tinyfish'))).toBe(false);
+      await vi.advanceTimersByTimeAsync(1500);
+      expect((await pages).map((p) => p.url)).toEqual(['https://a.edu/candle', 'https://b.edu/candle']);
+      expect(asked.some((a) => a.url.includes('wikipedia'))).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
   test('is not asked without a key', async () => {
     vi.stubEnv('TINYFISH_API_KEY', undefined);
