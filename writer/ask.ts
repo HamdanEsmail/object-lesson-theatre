@@ -5,7 +5,9 @@
 
 export type Model = 'claude-opus-5-6' | 'claude-sonnet-5-6' | 'claude-haiku-5-5';
 export type Effort = 'low' | 'medium' | 'high';
-export type Part = { type: 'text'; text: string } | { type: 'image'; jpeg: string };
+export type Part =
+  | { type: 'text'; text: string; /** The same in several requests of one show: worth keeping in the cache up to here. */ again?: true }
+  | { type: 'image'; jpeg: string };
 
 export interface Ask<T> {
   /** For the list of steps and the bill: "look", "sheet", "script" … */
@@ -45,7 +47,7 @@ export function requestOf(ask: Ask<unknown>) {
         role: 'user' as const,
         content: ask.user.map((part) =>
           part.type === 'text'
-            ? { type: 'text' as const, text: part.text }
+            ? { type: 'text' as const, text: part.text, ...(part.again && { cache_control: { type: 'ephemeral' as const } }) }
             : { type: 'image' as const, source: { type: 'base64' as const, media_type: 'image/jpeg' as const, data: part.jpeg } },
         ),
       },
@@ -57,7 +59,7 @@ export function requestOf(ask: Ask<unknown>) {
   };
 }
 
-export const text = (words: string): Part => ({ type: 'text', text: words });
+export const text = (words: string): Extract<Part, { type: 'text' }> => ({ type: 'text', text: words });
 
 /** JSON from an answer, also when it arrives inside a fence. */
 export function readJson<T>(ask: string, answer: string): T {

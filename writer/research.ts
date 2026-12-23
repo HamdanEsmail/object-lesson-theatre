@@ -1,15 +1,20 @@
 import type { Gate } from './gate';
 
-/** One search with the texts of its pages, in the words of Firecrawl's `POST /v2/search`. */
+/** One search, in the words of Firecrawl's `POST /v2/search`. */
 export interface Search {
   query: string;
   limit: number;
   excludeDomains: string[];
   safe: boolean;
   timeout: number;
-  scrapeOptions: { formats: ['markdown']; onlyMainContent: true };
 }
-/** What comes back for each result. */
+/** One line of the list that a search brings. */
+export interface Found {
+  url: string;
+  title?: string | null;
+  about?: string | null;
+}
+/** A page that was read. */
 export interface RawPage {
   url: string;
   title?: string | null;
@@ -61,12 +66,27 @@ const hostOf = (url: string) => {
 
 export const searchFor = (gate: Pick<Gate, 'search'>, wider: boolean): Search => ({
   query: gate.search[wider ? 1 : 0].slice(0, 300),
-  limit: wider ? 10 : 6,
+  limit: 10,
   excludeDomains: NOISE,
   safe: true,
-  timeout: 15_000,
-  scrapeOptions: { formats: ['markdown'], onlyMainContent: true },
+  timeout: 8_000,
 });
+
+const isNoise = (site: string) => NOISE.some((n) => site === n || site.endsWith(`.${n}`));
+
+/** Which addresses are worth reading, the best first. Long papers in PDF are slow and cost a credit for every page. */
+export function whatToRead(found: Found[], question: string): string[] {
+  const wanted = stems(question), sites = new Set<string>();
+  return found
+    .flatMap(({ url, title, about }, rank) => {
+      const site = hostOf(url), low = `${title ?? ''} ${about ?? ''}`.toLowerCase();
+      if (!site || isNoise(site) || isShop({ url }) || /\.pdf($|[?#])/i.test(url)) return [];
+      return [{ url, site, worth: trust(url) * 2 - rank * 0.4 + wanted.filter((w) => low.includes(w)).length * 0.5 }];
+    })
+    .sort((a, b) => b.worth - a.worth)
+    .filter(({ site }) => !sites.has(site) && sites.add(site))
+    .map(({ url }) => url);
+}
 
 const LETTERS_A_PAGE = 7_000;
 const LETTERS_IN_ALL = 28_000;
@@ -78,7 +98,7 @@ export function pickPages(raw: RawPage[], question: string): Page[] {
   const wanted = stems(question);
   const pages = raw.flatMap((r, rank) => {
     const site = hostOf(r.url);
-    if (!site || !r.markdown || NOISE.some((n) => site === n || site.endsWith(`.${n}`)) || isShop(r)) return [];
+    if (!site || !r.markdown || isNoise(site) || isShop(r)) return [];
     const { text, hits } = passages(r.markdown, wanted, LETTERS_A_PAGE);
     if (text.length < FEWEST_LETTERS || hits < 2) return [];
     const title = tidy(r.title ?? site).slice(0, 160);
@@ -99,6 +119,8 @@ export function pickPages(raw: RawPage[], question: string): Page[] {
 }
 /** Below this the second, wider search is worth its credits. */
 export const enoughPages = (pages: Page[]): boolean => pages.length >= 2 && pages.some((p) => trust(p.url) >= 2);
+/** With this much in hand nobody waits for one more slow page. */
+export const plentyOfPages = (pages: Page[]): boolean => pages.length >= 4 || (pages.length >= 3 && pages.filter((p) => trust(p.url) >= 2).length >= 2);
 
 const LITTLE = new Set('the and for are was were with that this from what why how does do did when who which can could would should into have has had not but you your its about there their they them than then our out get gets make makes some any all always really just like'.split(' '));
 const stem = (w: string) => w.replace(/(ings?|ers?|ed|es|s|ly|y)$/, '');

@@ -3,7 +3,7 @@ import { internal } from './_generated/api';
 import type { Doc } from './_generated/dataModel';
 import { type MutationCtx, internalMutation } from './_generated/server';
 import { OLD_DAYS } from './lib/limits';
-import { DAY, HOUR, dayOf } from './lib/time';
+import { DAY, HOUR, MINUTE, dayOf } from './lib/time';
 
 /** A show has up to a hundred files and rows, so only a few go at a time. */
 const AT_ONCE = 8;
@@ -42,18 +42,22 @@ async function removePhoto(ctx: MutationCtx, photo: Doc<'photos'>) {
 }
 
 /**
- * Pictures that were uploaded and never used, for example because the page was closed. Looks once at every file, a day
- * after it came, so that kept files are not read again and again.
+ * Pictures that were uploaded and never used, for example because the page was closed, and voices of scenes that never
+ * went on stage. Looks once at every file, a day after it came, so that kept files are not read again and again.
  */
 export const strays = internalMutation({
   args: { from: v.optional(v.number()) },
   handler: async (ctx, { from }): Promise<void> => {
     const until = Date.now() - DAY - HOUR;
     const files = await ctx.db.system.query('_storage').withIndex('by_creation_time', (q) => q.gt('_creationTime', from ?? until - 2 * HOUR).lt('_creationTime', until)).take(100);
+    if (!files.length) return;
+    // A scene is written down a moment after its last voice was stored.
+    const scenes = await ctx.db.query('scenes').withIndex('by_creation_time', (q) => q.gt('_creationTime', files[0]!._creationTime).lt('_creationTime', files.at(-1)!._creationTime + 5 * MINUTE)).collect();
+    const heard = new Set(scenes.flatMap((s) => s.clips.map((c) => c.file)));
     for (const file of files) {
-      if (file.contentType === 'audio/mpeg') continue; // a voice belongs to a scene and goes with its show
       const used =
-        (await ctx.db.query('photos').withIndex('by_file', (q) => q.eq('file', file._id)).first()) ??
+        heard.has(file._id) ||
+        (await ctx.db.query('photos').withIndex('by_file', (q) => q.eq('file', file._id)).first()) ||
         (await ctx.db.query('photos').withIndex('by_empty', (q) => q.eq('empty', file._id)).first());
       if (!used) await ctx.storage.delete(file._id);
     }

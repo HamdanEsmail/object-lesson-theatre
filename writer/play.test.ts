@@ -91,9 +91,12 @@ describe('checkAsk', () => {
     expect(ask('meet').user[0]).toEqual(ask('truth').user[0]);
   });
 
-  it('thinks longer about scenes that explain', () => {
-    expect(ask('inside').effort).toBe('medium');
-    expect(ask('button').effort).toBe('low');
+  it('thinks longer about scenes that explain, and gives a scene without a fact to the small model', () => {
+    expect(ask('inside')).toMatchObject({ model: 'claude-sonnet-5-6', effort: 'medium' });
+    expect(ask('guess')).toMatchObject({ model: 'claude-sonnet-5-6', effort: 'low' });
+    expect(ask('entrance').model).toBe('claude-haiku-5-5');
+    expect(ask('entrance', 'too long').model).toBe('claude-sonnet-5-6');
+    expect(ask('meet').model).toBe('claude-sonnet-5-6');
   });
 
   it('reads FINE, or exactly one scene', () => {

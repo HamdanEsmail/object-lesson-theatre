@@ -19,6 +19,15 @@ describe('a show', () => {
     expect(scenes.find((s) => s.piece === 'evidence')!.pins).toEqual([{ fact: 'f2', quote: bathSheet.facts[1]!.quote, site: 'The Scientist' }]);
   });
 
+  test('tells other phones what the silent witness really is only after the vote', async () => {
+    const t = backend();
+    const { code } = await wholeShow(t);
+    const secrets = async (device: string) => (await t.query(api.shows.view, { code, device }))!.header!.cast.filter((r) => r.really).length;
+    expect([await secrets(DEVICE), await secrets(OTHER)]).toEqual([1, 0]);
+    await t.mutation(api.shows.mark, { device: DEVICE, code, mark: 'revealed' });
+    expect(await secrets(OTHER)).toBe(1);
+  });
+
   test('can be a soap opera, and can be played with a visitor’s own photo', async () => {
     const t = backend();
     const { photoId, view } = await photograph(t);

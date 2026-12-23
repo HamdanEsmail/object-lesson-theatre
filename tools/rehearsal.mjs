@@ -77,9 +77,15 @@ const boxes = new Map();
 async function answer(req, res, path, body) {
   if (path.startsWith('/api.anthropic.com')) return answerClaude(res, JSON.parse(body));
   if (path.startsWith('/api.firecrawl.dev')) {
-    const { query } = JSON.parse(body);
-    await wait(4);
-    return json(res, { success: true, data: { web: pagesOf(/onion/i.test(query) ? onionSheet : bathSheet, query) }, creditsUsed: 7 });
+    const { query, url } = JSON.parse(body);
+    if (url) {
+      await wait(2);
+      const page = [bathSheet, onionSheet].flatMap((sheet) => pagesOf(sheet, '')).find((p) => p.url === url);
+      return json(res, { success: true, data: { markdown: page?.markdown, metadata: { title: page?.title, statusCode: 200 } } });
+    }
+    await wait(2);
+    const web = pagesOf(/onion/i.test(query) ? onionSheet : bathSheet, query).map(({ url, title }) => ({ url, title, description: query }));
+    return json(res, { success: true, data: { web }, creditsUsed: 2 });
   }
   if (path.startsWith('/tts.us.assemblyai.com')) {
     const { text } = JSON.parse(body);

@@ -15,7 +15,7 @@ await build({
   stdin: { contents: "export * from './writer'; export * from './shared/script'; export * from './shared/lint'; export { costOf } from './convex/lib/money'; export { search } from './convex/partners/firecrawl';", resolveDir: '.', loader: 'ts' },
   bundle: true, format: 'esm', outfile: '/tmp/writer.mjs', logLevel: 'error',
 });
-const { scriptAsk, sheetAsk, requestOf, ScriptReader, readScript, lint, costOf, search, searchFor, pickPages, isShop, trust, checkQuotes, isSolid } = await import('/tmp/writer.mjs');
+const { scriptAsk, sheetAsk, requestOf, ScriptReader, readScript, lint, costOf, search, searchFor, pickPages, plentyOfPages, whatToRead, isShop, trust, checkQuotes, isSolid } = await import('/tmp/writer.mjs');
 const folders = execFileSync('ls', [shows], { encoding: 'utf8' }).split('\n');
 const read = (code, file) => JSON.parse(readFileSync(`${shows}/${folders.findLast((f) => f.endsWith(code))}/${file}`, 'utf8'));
 const claude = new Anthropic({ maxRetries: 0, timeout: 170_000, logLevel: 'off' });
@@ -52,7 +52,7 @@ async function write({ code, effort, model, seed }) {
 /** The pages come once, so that every effort reads the same ones. */
 async function answer({ question, query = question, efforts }) {
   const start = Date.now();
-  const raw = await search(searchFor({ search: [query, query] }, false));
+  const raw = await search(searchFor({ search: [query, query] }, false), { choose: (found) => whatToRead(found, question), enough: (pages) => plentyOfPages(pickPages(pages, question)) });
   const seconds = ((Date.now() - start) / 1000).toFixed(1);
   const pages = pickPages(raw, question);
   const found = raw.map((r) => `- ${pages.some((p) => p.url === r.url) ? 'read' : isShop(r) ? 'shop' : 'left out'}, trust ${trust(r.url)}: ${r.url}`).join('\n');

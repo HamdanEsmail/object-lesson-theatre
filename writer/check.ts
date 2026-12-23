@@ -68,6 +68,9 @@ Organs: ${ORGAN_WORDS}`;
 
 /** Here most of the claims about the world are made. */
 const HEAVY: readonly PieceId[] = ['evidence', 'inside', 'proof', 'truth'];
+/** A quarrel, an entrance, a joke: nothing in it leans on a fact, and code has already looked for the secret words. */
+const isLight = (s: Scene, found: Problem[]): boolean =>
+  !found.length && ![...HEAVY, 'guess', 'end'].includes(s.piece) && !s.beats.some((b) => (isLine(b) ? b.facts.length > 0 : b.verb === 'pin'));
 
 export type Verdict = { fine: true } | { fine: false; text: string };
 
@@ -78,14 +81,12 @@ export function checkAsk(scene: Scene, before: Scene[], header: Header, sheet: S
   const written = before.filter((s) => !AUTOMATIC.includes(s.piece));
   return {
     name: 'check',
-    model: 'claude-sonnet-5-6',
-    effort: HEAVY.includes(scene.piece) ? 'medium' : 'low',
+    ...(isLight(scene, found) ? ({ model: 'claude-haiku-5-5', effort: 'medium' } as const) : ({ model: 'claude-sonnet-5-6', effort: HEAVY.includes(scene.piece) ? 'medium' : 'low' } as const)),
     maxTokens: 8000,
     system: SYSTEM,
     often: true,
     user: [
-      // The same for all scenes of a show.
-      text(`${theSheet(sheet, true)}\n\n# The play\n\n${theHeader(header)}`),
+      { ...text(`${theSheet(sheet, true)}\n\n# The play\n\n${theHeader(header)}`), again: true },
       text(`${written.length ? `# The scenes before\n\n${written.map(writeScene).join('\n\n')}\n\n` : ''}# The scene to test\n\n${vote}\n\n${writeScene(scene)}\n\n${found.length ? `The program found:\n${problemList(found)}` : 'The program found nothing.'}`),
     ],
     read: (answer) => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bathSheet } from '../shared/examples/bath';
 import { checkQuotes, isOnPage, isSolid, bare } from './quotes';
-import { type Page, type RawPage, enoughPages, isShop, pickPages, searchFor, tidy, trust } from './research';
+import { type Page, type RawPage, enoughPages, isShop, pickPages, plentyOfPages, searchFor, tidy, trust, whatToRead } from './research';
 
 const filler = (about: string, n: number) => Array.from({ length: n }, (_, i) => `Paragraph ${i} tells more about ${about} because researchers have looked at it for a long time.`).join('\n\n');
 const raw = (url: string, markdown: string, title = 'A page'): RawPage => ({ url, title, markdown });
@@ -10,8 +10,32 @@ const question = 'Why do my fingers go wrinkly in the bath?';
 describe('searchFor', () => {
   it('searches exactly first and wider the second time', () => {
     const gate = { search: ['why fingers wrinkle in water', 'aquagenic wrinkling digital nerves'] as [string, string] };
-    expect(searchFor(gate, false)).toMatchObject({ query: gate.search[0], limit: 6 });
+    expect(searchFor(gate, false)).toMatchObject({ query: gate.search[0], limit: 10 });
     expect(searchFor(gate, true)).toMatchObject({ query: gate.search[1], limit: 10 });
+  });
+});
+
+describe('whatToRead', () => {
+  const found = (url: string, title = 'A page', about = '') => ({ url, title, about });
+  it('puts whom one can trust first, then the order of the search, and takes one page of each site', () => {
+    const list = [
+      found('https://wrinkles.example.com/a', 'Why fingers go wrinkly in the bath'),
+      found('https://www.pinterest.com/pin/1', 'Wrinkly fingers'),
+      found('https://www.binghamton.edu/a', 'Fingers', 'why they wrinkle in water'),
+      found('https://www.binghamton.edu/b', 'Fingers', 'why they wrinkle in water'),
+      found('https://www.utmb.edu/paper.pdf', 'Fingers'),
+      found('https://soap-store.example.com/why', 'Fingers'),
+      found('https://en.wikipedia.org/wiki/Finger', 'Finger'),
+      found('nowhere'),
+    ];
+    expect(whatToRead(list, question)).toEqual(['https://www.binghamton.edu/a', 'https://wrinkles.example.com/a', 'https://en.wikipedia.org/wiki/Finger']);
+  });
+  it('knows when there is enough to read', () => {
+    const page = (url: string): Page => ({ url, title: '', site: '', text: '' }) as Page;
+    const good = ['https://a.edu', 'https://b.edu'].map(page), plain = ['https://c.example.com', 'https://d.example.com'].map(page);
+    expect(plentyOfPages([...good, plain[0]!])).toBe(true);
+    expect(plentyOfPages([good[0]!, ...plain])).toBe(false);
+    expect(plentyOfPages([...good, ...plain])).toBe(true);
   });
 });
 

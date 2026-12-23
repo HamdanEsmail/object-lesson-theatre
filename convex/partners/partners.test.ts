@@ -97,15 +97,37 @@ describe('Claude', () => {
 });
 
 describe('Firecrawl', () => {
-  const wish = { query: 'why', limit: 10, excludeDomains: [], safe: true, timeout: 1, scrapeOptions: { formats: ['markdown' as const] as ['markdown'], onlyMainContent: true as const } };
-  test('reads at most five pages and leaves out those without a text', async () => {
-    const calls = answers(() => Response.json({ success: true, data: { web: [{ url: 'https://a.edu', title: 'A', markdown: 'text' }, { url: 'https://b.edu' }, null] } }));
-    expect(await search(wish)).toEqual([{ url: 'https://a.edu', title: 'A', markdown: 'text' }]);
-    expect(JSON.parse(String(calls[0]!.init.body)).limit).toBe(5);
+  const wish = { query: 'why', limit: 10, excludeDomains: [], safe: true, timeout: 1 };
+  const all = { choose: (found: { url: string }[]) => found.map((f) => f.url), enough: () => false };
+  const list = (...urls: string[]) => () => Response.json({ success: true, data: { web: [...urls.map((url) => ({ url, title: 'T', description: 'about it' })), null] } });
+  const page = (markdown: string, statusCode = 200) => () => Response.json({ success: true, data: { markdown, metadata: { title: 'A', statusCode } } });
+  const said = (call: { init: RequestInit }) => JSON.parse(String(call.init.body));
+
+  test('finds, then reads at most five pages, and leaves out what is not there', async () => {
+    const calls = answers(list('https://a.edu', 'https://b.edu', 'https://c.edu', 'https://d.edu', 'https://e.edu', 'https://f.edu'), page('text'), page('gone', 404), page('more'));
+    expect(await search(wish, all)).toEqual(['a', 'c', 'd', 'e'].map((h, i) => ({ url: `https://${h}.edu`, title: 'A', markdown: i ? 'more' : 'text' })));
+    expect(calls.map((c) => c.url.split('/').at(-1))).toEqual(['search', 'scrape', 'scrape', 'scrape', 'scrape', 'scrape']);
+    expect(said(calls[0]!)).toEqual(wish);
+    expect(said(calls[1]!)).toMatchObject({ url: 'https://a.edu', onlyMainContent: true });
+  });
+  test('does not wait for a slow page when it has read enough', async () => {
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', async (_: string, { body }: RequestInit) => {
+      const { url } = JSON.parse(String(body)) as { url?: string };
+      calls.push(url ?? 'list');
+      return !url ? list('https://a.edu', 'https://slow.edu')() : url.includes('slow') ? new Promise(() => {}) : page('text')();
+    });
+    expect(await search(wish, { ...all, enough: (pages) => pages.length === 1 })).toHaveLength(1);
+    expect(calls).toHaveLength(3);
+  });
+  test('when too many pages were read in a minute, one search brings the texts along', async () => {
+    const calls = answers(list('https://a.edu'), () => new Response('', { status: 429 }), () => Response.json({ data: { web: [{ url: 'https://a.edu', title: 'T', markdown: 'text' }, { url: 'https://b.edu' }] } }));
+    expect(await search(wish, all)).toEqual([{ url: 'https://a.edu', title: 'T', markdown: 'text' }]);
+    expect(said(calls[2]!)).toMatchObject({ limit: 5, scrapeOptions: { onlyMainContent: true } });
   });
   test('is asked twice, then the step has failed', async () => {
     const calls = answers(() => new Response('', { status: 500 }));
-    await expect(search(wish)).rejects.toThrow('Firecrawl says 500');
+    await expect(search(wish, all)).rejects.toThrow('Firecrawl says 500');
     expect(calls).toHaveLength(2);
   });
 });
@@ -115,6 +137,14 @@ describe('AssemblyAI', () => {
     const calls = answers(() => new Response(new ArrayBuffer(8000), { headers: { 'X-TTS-Audio-Duration-Ms': '1234' } }));
     expect(await speak('Always close to boiling.', 'noir')).toMatchObject({ seconds: 1.23 });
     expect(JSON.parse(String(calls[0]!.init.body))).toMatchObject({ text: 'Always close to boiling.', voice_id: VOICE_IDS.noir, encoding: 'mp3', language: 'english' });
+  });
+  const tooMany = () => new Response('', { status: 429, headers: { 'Retry-After': '1' } });
+  test('waits as long as it is told to when there was too much to say, but not longer than the audience can', async () => {
+    const calls = answers(tooMany, () => new Response(new ArrayBuffer(8000), { headers: { 'X-TTS-Audio-Duration-Ms': '1000' } }));
+    expect(await speak('Hm.', 'noir')).toMatchObject({ seconds: 1 });
+    expect(calls).toHaveLength(2);
+    answers(tooMany);
+    await expect(speak('Hm.', 'noir', Date.now() + 500)).rejects.toThrow('too much for one minute');
   });
   test('hears a question', async () => {
     const calls = answers(() => Response.json({ text: ' Why is the sky blue? ' }));

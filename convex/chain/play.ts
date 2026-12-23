@@ -21,6 +21,8 @@ const LOST = 'Something went wrong behind the curtain. Please ask again.';
 const VOICES_AT_ONCE = 4;
 /** That long the audience may look at the interval curtain before the plain answer closes the play. */
 const INTERVAL = 20 * SECOND;
+/** That long we wait for a voice when there was too much to say in one minute: at first, and once the film is running. */
+const VOICE_LATE = { opening: 15 * SECOND, story: 30 * SECOND, running: 6 * SECOND };
 
 interface Made {
   scene: Scene;
@@ -61,6 +63,8 @@ class Production {
   /** The writer's scenes as they were written. */
   private written: Scene[] = [];
   private notes: { what: string; text: string }[] = [];
+  /** When the audience will have seen everything that is out. Nobody waits before the curtain is up. */
+  private playedUntil = Infinity;
 
   constructor(private ctx: ActionCtx, private show: Id<'shows'>, private job: Omit<ScriptWish, 'again'> & { kind: FilmKind }) {
     this.log = new Log(ctx, { show });
@@ -197,7 +201,7 @@ class Production {
       lines.map(({ beat, text, voice }) =>
         this.voices(async () => {
           try {
-            const clip = await this.crew.speak(text, voice);
+            const clip = await this.crew.speak(text, voice, this.neededBy(scene.n));
             if (!clip) return null;
             const file = await this.ctx.storage.store(new Blob([clip.mp3], { type: 'audio/mpeg' }));
             return { beat, file, seconds: clip.seconds, bytes: clip.mp3.byteLength };
@@ -214,6 +218,11 @@ class Production {
       scene, clips, skip: false, bytes: spoken.reduce((sum, c) => sum + (c?.bytes ?? 0), 0),
       ended: [{ step, micros: 0, ...(lost > 0 && { note: `${lost} of ${lines.length} lines without a voice` }) }],
     };
+  }
+
+  private neededBy(n: number): number {
+    if (this.playedUntil === Infinity) return Date.now() + (n <= 2 ? VOICE_LATE.opening : VOICE_LATE.story);
+    return Math.max(Date.now(), this.playedUntil) + VOICE_LATE.running;
   }
 
   private async draw(paper: Paper): Promise<string> {
@@ -233,9 +242,8 @@ class Production {
   private async letOut(failure: () => unknown) {
     const out: Scene[] = [];
     const drawn = new Set<string>();
-    let playedUntil = Infinity; // nobody waits before the curtain is up
     for (let n = 0; ; n++) {
-      const work = await this.orInterval(this.made.take(n).then((made) => made), playedUntil);
+      const work = await this.orInterval(this.made.take(n).then((made) => made));
       if (!work) {
         if (!out.length) throw failure() ?? new Error('the writer sent no scene');
         return this.close(out, n);
@@ -253,15 +261,15 @@ class Production {
       papers.forEach((id) => drawn.add(id));
       out.push(work.scene);
       const length = work.skip ? 0 : secondsOf(work.scene, work.clips) * SECOND;
-      playedUntil = Math.max(playedUntil === Infinity ? 0 : playedUntil, Date.now()) + length;
+      this.playedUntil = Math.max(this.playedUntil === Infinity ? 0 : this.playedUntil, Date.now()) + length;
     }
   }
 
   /** null as well when the audience has been waiting too long. */
-  private async orInterval(work: Promise<Made | null>, playedUntil: number): Promise<Made | null> {
-    if (playedUntil === Infinity) return work;
+  private async orInterval(work: Promise<Made | null>): Promise<Made | null> {
+    if (this.playedUntil === Infinity) return work;
     let clock: ReturnType<typeof setTimeout> | undefined;
-    const late = new Promise<null>((done) => (clock = setTimeout(() => done(null), playedUntil - Date.now() + INTERVAL)));
+    const late = new Promise<null>((done) => (clock = setTimeout(() => done(null), this.playedUntil - Date.now() + INTERVAL)));
     try {
       return await Promise.race([work, late]);
     } finally {

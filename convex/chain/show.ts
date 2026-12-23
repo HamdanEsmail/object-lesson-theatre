@@ -49,7 +49,7 @@ async function answer(log: Log, crew: Crew, gate: Gate, gentle: boolean): Promis
     const label = wider ? 'Looking further afield' : 'Reading what museums and universities say';
     const found = await log.run(
       { key: wider ? 'search-2' : 'search', label, partner: 'Firecrawl' },
-      async () => ({ value: await crew.search(searchFor(gate, wider)), micros: 0 }),
+      async () => ({ value: await crew.search(searchFor(gate, wider), gate.question), micros: 0 }),
       (pages) => placesOf(pickPages(pages, gate.question)),
     );
     raw.push(...found);

@@ -89,6 +89,20 @@ describe('cleaning', () => {
     expect(await files()).toBe(all / 2);
     expect(await t.run(async (ctx) => (await ctx.db.query('photos').collect()).length)).toBe(1);
   });
+
+  test('uploads that nobody used and voices of scenes that never came go, everything else stays', async () => {
+    instead.speak = () => ({ mp3: new ArrayBuffer(1000), seconds: 1 });
+    const t = backend();
+    const { photoId } = await photograph(t);
+    await theEnd(t, ((await t.mutation(api.shows.ask, { device: DEVICE, photoId, question: again(1), kind: 'detective' })) as { code: string }).code);
+    const files = () => t.run(async (ctx) => (await ctx.db.system.query('_storage').collect()).map((f) => f._id));
+    const used = await files();
+    await t.run((ctx) => ctx.storage.store(new Blob(['a voice'], { type: 'audio/mpeg' })));
+    await t.run((ctx) => ctx.storage.store(new Blob(['a photo'], { type: 'image/jpeg' })));
+    vi.spyOn(Date, 'now').mockReturnValue(new Date().getTime() + 26 * 3600_000);
+    await t.mutation(internal.cleaning.strays, {});
+    expect(await files()).toEqual(used);
+  });
 });
 
 describe('workshops', () => {
