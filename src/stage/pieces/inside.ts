@@ -21,7 +21,8 @@ export const inside: Piece = {
     if (!scene.opts.rig) return talk(ctx);
     const labels: Label[] = [], papers: PaperSprite[] = [];
     const rig = film.rig(scene.opts.rig)({
-      kind: film.kind, opts: scene.opts, moves, length, seed: ctx.seed, aspect: world.aspect, 
+      // of the two kinds of films the detective's has the quiet colours
+      kind: film.gentle ? 'detective' : film.kind, opts: scene.opts, moves, length, seed: ctx.seed, aspect: world.aspect, 
       paper(id) {
         const sprite = film.paper(id);
         papers.push(sprite);
@@ -52,7 +53,7 @@ export const inside: Piece = {
         film.set('tunnel').draw(u);
         rig.group.visible = true;
         let cam = rig.draw(u);
-        mixLight(LIGHTS.day, LIGHTS.gold, 0.35, world.light);
+        mixLight(LIGHTS.day, film.gentle ? LIGHTS.gentle : LIGHTS.gold, film.gentle ? 0.6 : 0.35, world.light);
         world.lens.vignette = 0.3;
 
         show.attention = null;

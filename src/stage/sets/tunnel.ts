@@ -6,10 +6,10 @@ import { plainPaper } from '../paper-material';
 import { type SetStuff, type StageSet, floor, wood } from './kit';
 
 /** Cut paper arches, one behind the other: the little theatre in which the paper models show how it really works. */
-export function tunnel({ table }: SetStuff, kind: FilmKind): StageSet {
+export function tunnel({ table, gentle }: SetStuff, kind: FilmKind): StageSet {
   const group = new THREE.Group();
-  const tones = kind === 'soap' ? ['#7a1747', '#a5265a', '#cf4a6d', '#ec7f86', '#f9b8a2'] : ['#152650', '#1f4478', '#2f6b9c', '#57a0bd', '#a4d4d2'];
-  const deep = kind === 'soap' ? ['#ffd9b8', '#fff3dc'] : ['#c9ecdf', '#fbfbe4'];
+  const tones = gentle ? ['#2c3b56', '#425a78', '#5f7f99', '#8aa8b7', '#bccfce'] : kind === 'soap' ? ['#7a1747', '#a5265a', '#cf4a6d', '#ec7f86', '#f9b8a2'] : ['#152650', '#1f4478', '#2f6b9c', '#57a0bd', '#a4d4d2'];
+  const deep = gentle ? ['#efe0c4', '#fff8e6'] : kind === 'soap' ? ['#ffd9b8', '#fff3dc'] : ['#c9ecdf', '#fbfbe4'];
   const back = painted(1024, 640, (g) => {
     g.fillStyle = halo(g, 512, 330, 20, 620, [[0, deep[1]!], [0.5, deep[0]!], [1, tones[4]!]]);
     g.fillRect(0, 0, 1024, 640);
