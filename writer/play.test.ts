@@ -70,7 +70,7 @@ describe('checkAsk', () => {
   const scenes = script.scenes.filter((s) => s.n === 0 || s.n > 2);
   const at = (piece: string) => scenes.findIndex((s) => s.piece === piece);
   const ask = (piece: string, say?: string) =>
-    checkAsk(scenes[at(piece)]!, scenes.slice(0, at(piece)), script.header, onionSheet, say ? [{ level: 'broken', where: 'scene', say }, { level: 'dropped', where: 'scene', say: 'a small thing' }] : []);
+    checkAsk(scenes[at(piece)]!, scenes.slice(0, at(piece)), script.header, onionSheet, say ? [{ level: 'broken', where: 'scene', say }, { level: 'dropped', where: 'scene', say: 'a small thing' }, { level: 'broken', where: 'scene', say: 'the plan says button here' }] : []);
 
   it('gets the scene, what came before, the quotes and what the program found', () => {
     const user = all(ask('proof', 'too long'));
@@ -79,7 +79,7 @@ describe('checkAsk', () => {
     expect(user).not.toContain('SCENE: button');
     expect(user).toContain(onionSheet.facts[3]!.quote);
     expect(user).toContain('too long');
-    expect(user).not.toContain('a small thing');
+    expect(user).not.toMatch(/a small thing|the plan says/);
     expect(user).toContain('The vote is over.');
     expect(all(ask('meet'))).toContain('The vote comes later.');
   });

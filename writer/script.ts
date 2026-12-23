@@ -8,6 +8,8 @@ export interface ScriptWish {
   sheet: Sheet;
   things: Pick<Thing, 'id' | 'name' | 'look' | 'material' | 'cm' | 'quality'>[];
   kind: FilmKind;
+  /** Where the photo was taken, as the look at it says: "a messy desk at night". */
+  place?: string;
   /** Any number that belongs to this show; it picks the two sparks. */
   seed: number;
   effort?: Effort;
@@ -16,8 +18,8 @@ export interface ScriptWish {
 }
 
 /** The play. Its answer is read while it is still being written, so `read` only hands the text through. */
-export function scriptAsk({ sheet, things, kind, seed, effort = 'medium', again }: ScriptWish): Ask<string> {
-  const user = [text(theSheet(sheet)), text(theTable(things)), text(theTask(sheet, kind, seed))];
+export function scriptAsk({ sheet, things, kind, place, seed, effort = 'medium', again }: ScriptWish): Ask<string> {
+  const user = [text(theSheet(sheet)), text(theTable(things, place)), text(theTask(sheet, kind, seed))];
   if (again) {
     user.push(
       text(`${quoteIn('first-version', again.text)}\n\nThis first version cannot be played as it is:\n${problemList(again.problems)}\n\nKeep what is good in it, repair this, and write the whole play again from TITLE on.`),
@@ -63,9 +65,9 @@ export function theSheet(sheet: Sheet, quotes = false): string {
   return `# The answer sheet\n\n${parts.join('\n\n')}`;
 }
 
-function theTable(things: ScriptWish['things']): string {
+function theTable(things: ScriptWish['things'], place = ''): string {
   const lines = [...things].sort((a, b) => b.quality - a.quality).map((t) => `${t.id} = ${t.name}: ${t.look} (${t.material}, about ${Math.round(t.cm)} cm)`);
-  return `# On the table, the best cut-outs first\n\n${quoteIn('things', lines.join('\n'))}`;
+  return `# On the table, the best cut-outs first\n\n${quoteIn('things', [...lines, ...(place ? [`Where: ${place}`] : [])].join('\n'))}`;
 }
 
 function theTask(sheet: Sheet, kind: FilmKind, seed: number): string {

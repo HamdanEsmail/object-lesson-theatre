@@ -1,7 +1,7 @@
 import type { Problem } from '../shared/script';
 import { isLine } from '../shared/script';
 import type { Beat, Choice, Header, Scene, Sheet } from '../shared/types';
-import type { PieceId } from '../shared/words';
+import { type PieceId, AUTOMATIC } from '../shared/words';
 import { type Ask, WriterError, text } from './ask';
 import { problemList, theSheet } from './script';
 import { ORGAN_WORDS, acts, arts, colours, effects, gestures, moods, rigs } from './tables';
@@ -73,7 +73,9 @@ export type Verdict = { fine: true } | { fine: false; text: string };
 export function checkAsk(scene: Scene, before: Scene[], header: Header, sheet: Sheet, problems: Problem[]): Ask<Verdict> {
   const voted = before.some((s) => s.piece === 'guess');
   const vote = !sheet.choices.length ? 'This film has no vote. It is about something serious: quiet, warm, no jokes.' : voted ? 'The vote is over.' : scene.piece === 'guess' ? 'This is the vote.' : 'The vote comes later.';
-  const found = problems.filter((p) => p.level === 'broken');
+  // That the plan names another scene here cannot be repaired inside of one scene, and trying would ruin it.
+  const found = problems.filter((p) => p.level === 'broken' && !p.say.startsWith('the plan says'));
+  const written = before.filter((s) => !AUTOMATIC.includes(s.piece));
   return {
     name: 'check',
     model: 'claude-sonnet-5-6',
@@ -84,7 +86,7 @@ export function checkAsk(scene: Scene, before: Scene[], header: Header, sheet: S
     user: [
       // The same for all scenes of a show.
       text(`${theSheet(sheet, true)}\n\n# The play\n\n${theHeader(header)}`),
-      text(`${before.length ? `# The scenes before\n\n${before.map(writeScene).join('\n\n')}\n\n` : ''}# The scene to test\n\n${vote}\n\n${writeScene(scene)}\n\n${found.length ? `The program found:\n${problemList(found)}` : 'The program found nothing.'}`),
+      text(`${written.length ? `# The scenes before\n\n${written.map(writeScene).join('\n\n')}\n\n` : ''}# The scene to test\n\n${vote}\n\n${writeScene(scene)}\n\n${found.length ? `The program found:\n${problemList(found)}` : 'The program found nothing.'}`),
     ],
     read: (answer) => {
       const start = answer.search(/^[\s*`#]*SCENE\s*:/m);

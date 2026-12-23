@@ -1,3 +1,4 @@
+import { leaksIn } from '../shared/lint';
 import { countWords } from '../shared/script';
 import type { Fact, Sheet, SheetChoice } from '../shared/types';
 import { type Ask, WriterError, int, list, obj, one, orNull, quoteIn, readJson, str, text, yes } from './ask';
@@ -117,8 +118,8 @@ function readSheet(a: Answer, question: string, pages: Page[], gentle: boolean):
 
 /** A word that everybody has to say anyway cannot be kept secret: words of the question and of the wrong choices are let go. */
 function secrets(words: string[], open: string, choices: SheetChoice[]): string[] {
-  const said = `${open} ${choices.filter((c) => !c.right).map((c) => c.text).join(' ')}`.toLowerCase();
-  const all = words.map((w) => w.trim().toLowerCase()).filter((w) => w.length > 2 && countWords(w) <= 2 && !said.includes(w));
+  const said = [open, ...choices.filter((c) => !c.right).map((c) => c.text)];
+  const all = words.map((w) => w.trim().toLowerCase()).filter((w) => w.length > 2 && countWords(w) <= 2 && !leaksIn(said, [w]).length);
   return [...new Set(all)].slice(0, 7);
 }
 

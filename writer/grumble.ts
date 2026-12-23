@@ -28,7 +28,8 @@ export function grumbleAsk(question: string, things: Pick<SeenThing, 'id' | 'nam
       text(quoteIn('things', things.map((t) => `${t.id} = ${t.name}: ${t.look}`).join('\n'))),
       text(`The film: ${kind === 'soap' ? 'a soap opera, all feeling' : 'a detective case, all rain and suspicion'}.`),
     ],
-    schema: obj({ remarks: list(obj({ thing: one(ids), mood: one(Object.keys(MOODS)), text: str() })) }),
+    // The ids are checked below. A schema that is the same for every table is prepared only once.
+    schema: obj({ remarks: list(obj({ thing: str('its id'), mood: one(Object.keys(MOODS)), text: str() })) }),
     read: (answer) => {
       const { remarks } = readJson<{ remarks: { thing: string; mood: Mood; text: string }[] }>('grumble', answer);
       const good = remarks
