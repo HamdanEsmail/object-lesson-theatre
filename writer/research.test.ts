@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest';
+import { bathSheet } from '../shared/examples/bath';
+import { checkQuotes, isOnPage, isSolid, bare } from './quotes';
+import { type Page, type RawPage, enoughPages, pickPages, searchFor, tidy, trust } from './research';
+
+const filler = (about: string, n: number) => Array.from({ length: n }, (_, i) => `Paragraph ${i} tells more about ${about} because researchers have looked at it for a long time.`).join('\n\n');
+const raw = (url: string, markdown: string, title = 'A page'): RawPage => ({ url, title, markdown });
+const question = 'Why do my fingers go wrinkly in the bath?';
+
+describe('searchFor', () => {
+  it('searches exactly first and wider the second time', () => {
+    const gate = { search: ['why fingers wrinkle in water', 'aquagenic wrinkling digital nerves'] as [string, string] };
+    expect(searchFor(gate, false)).toMatchObject({ query: gate.search[0], limit: 6 });
+    expect(searchFor(gate, true)).toMatchObject({ query: gate.search[1], limit: 10 });
+  });
+});
+
+describe('trust', () => {
+  it('knows whom to ask first', () => {
+    expect(trust('https://www.binghamton.edu/news/1')).toBe(3);
+    expect(trust('https://pubmed.ncbi.nlm.nih.gov/24416318/')).toBe(3);
+    expect(trust('https://en.wikipedia.org/wiki/Finger')).toBe(2);
+    expect(trust('https://finger-facts.example.com/')).toBe(1);
+    expect(trust('https://fakebbc.com/')).toBe(1);
+    expect(trust('no address')).toBe(1);
+  });
+});
+
+describe('pickPages', () => {
+  it('puts trusted pages first and leaves out forums, empty pages and pages about something else', () => {
+    const pages = pickPages(
+      [
+        raw('https://wellness.example.com/a', filler('wrinkled fingers in the bath', 9)),
+        raw('https://www.reddit.com/r/a', filler('wrinkled fingers in the bath', 9)),
+        raw('https://old.reddit.com/r/a', filler('wrinkled fingers in the bath', 9)),
+        raw('https://www.binghamton.edu/a', filler('wrinkled fingers in the bath', 9)),
+        raw('https://www.binghamton.edu/b', filler('wrinkled fingers in the bath', 9)),
+        raw('https://www.nature.com/a', filler('the history of steam engines', 9)),
+        raw('https://www.nasa.gov/a', 'Please enable cookies.'),
+        { url: 'https://www.bbc.com/a' },
+      ],
+      question,
+    );
+    expect(pages.map((p) => p.url)).toEqual(['https://www.binghamton.edu/a', 'https://wellness.example.com/a']);
+    expect(enoughPages(pages)).toBe(true);
+    expect(enoughPages(pages.slice(1))).toBe(false);
+  });
+
+  it('keeps the passages that speak about the question, in their order, within the budget', () => {
+    const page = [
+      '# Fingers', '[Home](/) [Shop](/shop)', filler('steam engines and their history', 80),
+      'Wrinkled fingers come from the nerves. This happens because the blood vessels tighten in the bath.',
+      filler('trains and railways', 80),
+      'Scientists found that fingers with a damaged nerve do not go wrinkly in water at all, which surprised them.',
+    ].join('\n\n');
+    const [only] = pickPages([raw('https://www.binghamton.edu/a', page)], question);
+    expect(only!.text.length).toBeLessThanOrEqual(7000);
+    const [first, second] = [only!.text.indexOf('blood vessels tighten'), only!.text.indexOf('damaged nerve')];
+    expect(first).toBeGreaterThan(0);
+    expect(second).toBeGreaterThan(first);
+    expect(only!.text).not.toContain('Shop');
+  });
+
+  it('never sends more than the budget', () => {
+    const many = Array.from({ length: 9 }, (_, i) => raw(`https://uni${i}.edu/`, filler('wrinkled fingers in the bath', 300)));
+    const pages = pickPages(many, question);
+    expect(pages.length).toBeLessThanOrEqual(5);
+    expect(pages.reduce((n, p) => n + p.text.length, 0)).toBeLessThanOrEqual(28_000);
+  });
+});
+
+describe('tidy', () => {
+  it('makes sentences out of markdown', () => {
+    expect(tidy('## Why\n\nThe **skin** folds.[\\[3\\]](#cite_3) See [this page](https://a.b/c_(d)) ![x](y.png)')).toBe('Why\n\nThe skin folds. See this page');
+  });
+});
+
+describe('quotes', () => {
+  const page = bare('The “outer layer” of skin — called the epi\u00ADdermis — is\npulled   down.[4] It’s a reflex, and 5% of people never notice it. Nothing else happens there.');
+
+  it('finds a quote whatever its marks, dashes, spaces and soft hyphens look like', () => {
+    expect(isOnPage('The "outer layer" of skin - called the epidermis - is pulled down.', page)).toBe(true);
+    expect(isOnPage("It's a reflex, and 5% of people never notice it", page)).toBe(true);
+    expect(isOnPage('The “outer layer” of skin … 5% of people never notice', page)).toBe(true);
+  });
+
+  it('does not find one that was changed, put together or cut inside a word', () => {
+    expect(isOnPage('The outer layer of skin is pulled down', page)).toBe(false);
+    expect(isOnPage('and 50% of people never notice it', page)).toBe(false);
+    expect(isOnPage('5% of people never notice … The outer layer of skin', page)).toBe(false);
+    expect(isOnPage('ayer of skin called the', page)).toBe(false);
+    expect(isOnPage('pulled down', page)).toBe(false);
+    expect(isOnPage('', page)).toBe(false);
+  });
+
+  const pages: Page[] = bathSheet.sources.map((s, i) => ({ ...s, text: bathSheet.facts.filter((f) => f.source === i).map((f) => `Before it. ${f.quote} After it.`).join(' ') }));
+
+  it('lets a clean sheet through as it is', () => {
+    expect(checkQuotes(bathSheet, pages)).toEqual({ sheet: bathSheet, lost: [] });
+  });
+
+  it('throws out what is not on the page, with its place in the mechanism, its source and its doubt', () => {
+    const facts = bathSheet.facts.map((f) => (f.id === 'f3' || f.id === 'f5' ? { ...f, quote: 'this sentence is nowhere to be found' } : f));
+    const { sheet, lost } = checkQuotes({ ...bathSheet, facts }, pages);
+    expect(lost).toEqual(['f3', 'f5']);
+    expect(sheet.chain).toEqual(['f4']);
+    expect(isSolid(sheet)).toBe(false);
+    expect(sheet.doubt).toBeNull();
+    expect(sheet.sources).toHaveLength(2);
+    for (const f of sheet.facts) expect(sheet.sources[f.source]!.site).toBe(bathSheet.sources[bathSheet.facts.find((x) => x.id === f.id)!.source]!.site);
+  });
+
+  it('puts a quote right that was given to the wrong page', () => {
+    const facts = bathSheet.facts.map((f) => (f.id === 'f1' ? { ...f, source: 2 } : f));
+    const { sheet, lost } = checkQuotes({ ...bathSheet, facts }, pages);
+    expect(lost).toEqual([]);
+    expect(sheet.facts[0]!.source).toBe(0);
+  });
+});

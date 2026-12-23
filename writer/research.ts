@@ -116,6 +116,7 @@ function passages(markdown: string, wanted: string[], budget: number): { text: s
 /** Markdown to plain sentences: links keep their words, pictures, footnote marks and markup go. */
 export function tidy(markdown: string): string {
   return markdown
+    .replace(/\[\\?\[[^\]]{1,12}\]\]\([^)]*\)/g, '')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
     .replace(/\[([^\]]*)\]\((?:[^()]|\([^)]*\))*\)/g, '$1')
     .replace(/\\?\[\d+\\?\]|\^\d+\^/g, '')

@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import { bathScript, bathSheet } from '../shared/examples/bath';
+import { onionScript, onionSheet } from '../shared/examples/onion';
+import { readScene, readScript } from '../shared/script';
+import type { Thing } from '../shared/types';
+import { requestOf } from './ask';
+import { checkAsk, writeScene } from './check';
+import { gentleScript } from './gentle';
+import { scriptAsk } from './script';
+
+const thing = (id: string, name: string, quality: number): Thing => ({
+  id, name, look: `an old ${name}`, material: 'ceramic', box: { x: 0, y: 0, w: 0.1, h: 0.1 }, outline: [], up: 0, cm: 12.4, colour: '#ffffff', quality,
+});
+const things = [thing('t1', 'teapot', 0.6), thing('t2', 'napkin', 0.9)];
+const all = (ask: { user: { type: string; text?: string }[] }) => ask.user.map((p) => p.text ?? '').join('\n');
+
+describe('writeScene', () => {
+  it.each([['bath', bathScript], ['onion', onionScript], ['gentle', gentleScript]])('and readScene agree on every scene of %s', (_, text) => {
+    const { script } = readScript(text);
+    const written = script.scenes.filter((s) => s.n === 0 || s.n > 2);
+    expect(written).toHaveLength(script.header.plan.length);
+    for (const scene of written) {
+      const back = readScene(script.header, scene.n, writeScene(scene));
+      expect(back.problems).toEqual([]);
+      expect(back.scene).toEqual(scene);
+    }
+  });
+});
+
+describe('scriptAsk', () => {
+  const wish = { sheet: bathSheet, things, kind: 'detective' as const, seed: 12 };
+
+  it('carries the things, the facts, the vote, the secret words and the rules', () => {
+    const ask = scriptAsk(wish);
+    const user = all(ask);
+    for (const t of things) expect(user).toContain(`${t.id} = ${t.name}: ${t.look}`);
+    expect(user.indexOf('t2 = napkin')).toBeLessThan(user.indexOf('t1 = teapot'));
+    for (const f of bathSheet.facts) expect(user).toContain(`${f.id} (${f.kind}): ${f.say}`);
+    for (const c of bathSheet.choices) expect(user).toContain(c.text);
+    expect(user.indexOf(bathSheet.choices[0]!.text)).toBeLessThan(user.indexOf(bathSheet.choices[2]!.text));
+    expect(user).toContain(bathSheet.secret.join(', '));
+    expect(user).toContain(bathSheet.tryIt);
+    expect(ask.system).toContain('The mechanism is the plot');
+    expect(requestOf(ask).system[0]).toHaveProperty('cache_control');
+    // Nothing of this visitor may stand in the part that is kept for all.
+    expect(ask.system).not.toContain('an old napkin');
+  });
+
+  it('asks for the whole play again with everything that was wrong', () => {
+    const user = all(scriptAsk({ ...wish, again: { text: bathScript, problems: [{ level: 'broken', where: 'cast', say: 'two roles have the voice noir' }] } }));
+    expect(user).toContain('- cast: two roles have the voice noir');
+    expect(user).toContain('TITLE: The Big Soak');
+  });
+
+  it('has no vote, no thunder and no ideas for a serious question', () => {
+    const ask = scriptAsk({ ...wish, sheet: { ...bathSheet, tone: 'gentle', choices: [], secret: [], ask: '' } });
+    expect(all(ask)).not.toMatch(/The vote|Secret until|script department/);
+    expect(ask.system).toContain('quiet conversation');
+  });
+
+  it('reads the play from its title on, and refuses an answer without one', () => {
+    const { read } = scriptAsk(wish);
+    expect(read(`Here it is:\n\n${bathScript}`)).toBe(bathScript);
+    expect(() => read('I would rather not.')).toThrow('script');
+  });
+});
+
+describe('checkAsk', () => {
+  const { script } = readScript(onionScript);
+  const scenes = script.scenes.filter((s) => s.n === 0 || s.n > 2);
+  const at = (piece: string) => scenes.findIndex((s) => s.piece === piece);
+  const ask = (piece: string, say?: string) =>
+    checkAsk(scenes[at(piece)]!, scenes.slice(0, at(piece)), script.header, onionSheet, say ? [{ level: 'broken', where: 'scene', say }, { level: 'dropped', where: 'scene', say: 'a small thing' }] : []);
+
+  it('gets the scene, what came before, the quotes and what the program found', () => {
+    const user = all(ask('proof', 'too long'));
+    expect(user).toContain(writeScene(scenes[at('proof')]!));
+    expect(user).toContain(writeScene(scenes[at('meet')]!));
+    expect(user).not.toContain('SCENE: button');
+    expect(user).toContain(onionSheet.facts[3]!.quote);
+    expect(user).toContain('too long');
+    expect(user).not.toContain('a small thing');
+    expect(user).toContain('The vote is over.');
+    expect(all(ask('meet'))).toContain('The vote comes later.');
+  });
+
+  it('has the same beginning for every scene of a show, so that it is cached', () => {
+    expect(ask('meet').system).toBe(ask('truth').system);
+    expect(ask('meet').user[0]).toEqual(ask('truth').user[0]);
+  });
+
+  it('thinks longer about scenes that explain', () => {
+    expect(ask('inside').effort).toBe('medium');
+    expect(ask('button').effort).toBe('low');
+  });
+
+  it('reads FINE, or exactly one scene', () => {
+    const { read } = ask('meet');
+    expect(read('FINE')).toEqual({ fine: true });
+    expect(read(' **FINE.** ')).toEqual({ fine: true });
+    const scene = writeScene(scenes[at('meet')]!);
+    expect(read(scene)).toEqual({ fine: false, text: scene });
+    expect(read(`The order is wrong.\n\n\`\`\`\n${scene}\n\`\`\`\nI changed line two.`)).toEqual({ fine: false, text: scene });
+    expect(read(`${scene}\n\nSCENE: button\nmama (angry): No!`)).toEqual({ fine: false, text: scene });
+    expect(() => read('Hm.')).toThrow('check');
+  });
+});

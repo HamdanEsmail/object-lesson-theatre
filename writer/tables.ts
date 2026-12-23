@@ -21,9 +21,9 @@ export const colours = () => COLOURS.join(', ');
 /** Most pictures explain themselves; the others get their label. */
 export const arts = () => Object.entries(ARTS).map(([id, label]) => (label.toLowerCase().includes(id) ? (label.length > id.length + 8 ? `${id} (${label})` : id) : `${id} (${label})`)).join(', ');
 
-export function pieces(kind: FilmKind): string {
+export function pieces(kind: FilmKind, only?: readonly PieceId[]): string {
   return (Object.entries(PIECES) as [PieceId, Piece][])
-    .filter(([id, p]) => !AUTOMATIC.includes(id) && p[kind])
+    .filter(([id, p]) => !AUTOMATIC.includes(id) && p[kind] && (!only || only.includes(id)))
     .map(([id, p]) => `${id}${p.opts ? ` | ${p.opts.replace(':', '=')}` : ''}\n  ${p[kind]} ${p.use}`)
     .join('\n');
 }

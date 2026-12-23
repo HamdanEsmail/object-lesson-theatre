@@ -1,2 +1,11 @@
 export * from './ask';
+export * from './check';
+export * from './draw';
+export * from './gate';
+export * from './grumble';
+export { handbook } from './handbook';
 export * from './look';
+export * from './quotes';
+export { type Page, type RawPage, type Search, enoughPages, pickPages, searchFor, trust } from './research';
+export { type ScriptWish, scriptAsk } from './script';
+export { sheetAsk, shuffleChoices } from './sheet';

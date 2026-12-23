@@ -1,0 +1,81 @@
+import type { Problem } from '../shared/script';
+import type { Sheet, SheetChoice, Thing } from '../shared/types';
+import type { FilmKind } from '../shared/words';
+import { type Ask, type Effort, WriterError, quoteIn, text } from './ask';
+import { handbook, sparks } from './handbook';
+
+export interface ScriptWish {
+  sheet: Sheet;
+  things: Pick<Thing, 'id' | 'name' | 'look' | 'material' | 'cm' | 'quality'>[];
+  kind: FilmKind;
+  /** Any number that belongs to this show; it picks the two sparks. */
+  seed: number;
+  effort?: Effort;
+  /** The first try and what was wrong with it. */
+  again?: { text: string; problems: Problem[] };
+}
+
+/** The play. Its answer is read while it is still being written, so `read` only hands the text through. */
+export function scriptAsk({ sheet, things, kind, seed, effort = 'medium', again }: ScriptWish): Ask<string> {
+  const user = [text(theSheet(sheet)), text(theTable(things)), text(theTask(sheet, kind, seed))];
+  if (again) {
+    user.push(
+      text(`${quoteIn('first-version', again.text)}\n\nThis first version cannot be played as it is:\n${problemList(again.problems)}\n\nKeep what is good in it, repair this, and write the whole play again from TITLE on.`),
+    );
+  }
+  return {
+    name: 'script',
+    model: 'claude-opus-5-6',
+    effort,
+    maxTokens: 16_000,
+    system: handbook(kind, sheet.tone),
+    often: true,
+    user,
+    read: (answer) => {
+      const start = answer.search(/^[ *#`]*TITLE\s*:/m);
+      if (start < 0) throw new WriterError('script', 'there is no play in the answer');
+      return answer.slice(start);
+    },
+  };
+}
+
+export const problemList = (problems: Problem[]): string => problems.map((p) => `- ${p.where}: ${p.say}`).join('\n');
+
+export const choiceLine = (c: SheetChoice): string => `${c.right ? '+' : '-'} ${c.text}${c.common ? ' (common)' : ''} [${c.why}]`;
+
+export function theSheet(sheet: Sheet, quotes = false): string {
+  const facts = sheet.facts.map((f) => `${f.id} (${f.kind}): ${f.say}${quotes ? `\n   the source, word for word: "${f.quote}"` : ''}`);
+  const parts = [
+    `The question: ${sheet.question}`,
+    `The answer: ${sheet.answer}`,
+    `The mechanism, in this order: ${sheet.chain.join(', then ')}`,
+    `The facts:\n${facts.join('\n')}`,
+    `The picture that is the answer: ${sheet.picture}`,
+  ];
+  if (sheet.choices.length) {
+    parts.push(
+      `The vote: ${sheet.ask}\n${sheet.choices.map(choiceLine).join('\n')}`,
+      `Secret until the vote is over: ${sheet.secret.join(', ')}`,
+    );
+  }
+  if (sheet.doubt) parts.push(`Still argued about, or made simpler: ${sheet.doubt.text}${sheet.doubt.fact ? ` {${sheet.doubt.fact}}` : ''}`);
+  parts.push(sheet.tryIt ? `The experiment for TRY: ${sheet.tryIt}` : 'There is no experiment, so leave TRY out.');
+  return `# The answer sheet\n\n${parts.join('\n\n')}`;
+}
+
+function theTable(things: ScriptWish['things']): string {
+  const lines = [...things].sort((a, b) => b.quality - a.quality).map((t) => `${t.id} = ${t.name}: ${t.look} (${t.material}, about ${Math.round(t.cm)} cm)`);
+  return `# On the table, the best cut-outs first\n\n${quoteIn('things', lines.join('\n'))}`;
+}
+
+function theTask(sheet: Sheet, kind: FilmKind, seed: number): string {
+  if (sheet.tone === 'gentle') return 'Write the quiet play now, from TITLE on.';
+  const [one, two] = sparks(seed);
+  return `# The film\n\nA ${kind === 'soap' ? 'soap opera: too much love, too much thunder, dead serious about it' : 'detective case: rain, suspicion and very dry remarks'}.
+
+Two ideas from the script department. Take one if it fits the mechanism as if made for it, otherwise forget them:
+- ${one}
+- ${two}
+
+Find the story first. Then write the whole play, from TITLE on.`;
+}
