@@ -175,6 +175,15 @@ describe('repairs', () => {
     expect(lintScene(scene!, scenes.filter((s) => s.n === 0 || s.n === 3), header, bathSheet)).toEqual([]);
   });
 
+  it('goes on when a scene had to be left out, but takes no scene that was never planned', () => {
+    const { header, scenes } = readScript(bathScript).script;
+    const written = scenes.filter((s) => s.n === 0 || s.n > 2);
+    const withoutGrill = written.filter((s) => s.piece !== 'grill');
+    for (const s of withoutGrill) expect(lintScene(s, withoutGrill.filter((b) => b.n < s.n), header, bathSheet)).toEqual([]);
+    const { scene } = readScene(header, 4, 'SCENE: run | a=pott | b=nella\n* go pott nella');
+    expect(lintScene(scene!, written.slice(0, 2), header, bathSheet).map((p) => p.say)).toEqual(['the plan has no run here']);
+  });
+
   it('ends a play with the plain answer when the rest cannot be made', () => {
     const { header } = readScript(bathScript).script;
     const [truth, end] = plainEnding(bathSheet, 8);

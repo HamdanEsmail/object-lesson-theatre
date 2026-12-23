@@ -105,6 +105,17 @@ export function placeOfBigMoment(plan: PieceId[]): PieceId | null {
   return between.includes('proof') ? 'proof' : between.includes('inside') ? 'inside' : null;
 }
 
+/** A scene may be left out, but what comes has to be in the plan behind everything that came before. */
+function stillPlanned(piece: PieceId, before: Scene[], plan: PieceId[]): boolean {
+  if (!plan.length) return true;
+  let next = 0;
+  for (const b of before) {
+    const found = plan.indexOf(b.piece, next);
+    if (found >= 0) next = found + 1;
+  }
+  return plan.indexOf(piece, next) >= 0;
+}
+
 /** Before a scene is let out. `before` are the written scenes that are already out. */
 export function lintScene(s: Scene, before: Scene[], header: Header, sheet: Sheet): Problem[] {
   return collect((broken) => {
@@ -113,8 +124,7 @@ export function lintScene(s: Scene, before: Scene[], header: Header, sheet: Shee
     const facts = new Set(sheet.facts.map((f) => f.id));
     const lines = s.beats.filter(isLine);
     const moves = s.beats.filter(isMove);
-    const planned = header.plan[before.length];
-    if (planned && planned !== s.piece) broken(here, `the plan says ${planned} here`);
+    if (!stillPlanned(s.piece, before, header.plan)) broken(here, `the plan has no ${s.piece} here`);
     if (!s.beats.length && s.piece !== 'guess') broken(here, 'nothing happens in it');
 
     for (const line of lines) {

@@ -27,7 +27,7 @@ export interface Thing {
   look: string; // "a small steel salt shaker with a dent"
   material: Material;
   box: Box;
-  /** The scissors line: x, y, x, y, … in fractions of the photo, clockwise, 24 to 240 points, closed by itself. */
+  /** The scissors line: x, y, x, y, … in fractions of the photo, clockwise, 12 to 240 points, closed by itself. */
   outline: number[];
   /** Degrees to turn it clockwise so that it stands upright on a stage. 0 for things that already stand. */
   up: number;
@@ -35,9 +35,10 @@ export interface Thing {
   cm: number;
   /** Average colour, #rrggbb. */
   colour: string;
-  /** 0 to 1: how clean the cut is. */
+  /** 0 to 1: how clean the cut is. From CAN_ACT on it may play a part; 0 is a second copy of another thing. */
   quality: number;
 }
+export const CAN_ACT = 0.5;
 
 // ---------------------------------------------------------------- the answer
 
@@ -231,6 +232,11 @@ export interface Grumble {
   mood: Mood;
 }
 
+/** The first six are the gate's reasons (writer/gate.ts). */
+export type ShowProblem =
+  | 'care' | 'unsafe' | 'private' | 'advice' | 'opinion' | 'nonsense'
+  | 'no-sources' | 'closed' | 'limit' | 'error';
+
 /** How far the film has come on the device that plays it. That device reports it; the others follow. */
 export type Mark = 'before' | 'guess' | 'revealed' | 'finished';
 
@@ -244,7 +250,7 @@ export interface ShowView {
   mark: Mark;
   /** The device that asked plays the film and moves the mark. */
   yours: boolean;
-  problem?: { kind: 'unsafe' | 'private' | 'no-sources' | 'nonsense' | 'closed' | 'limit' | 'error'; say: string };
+  problem?: { kind: ShowProblem; say: string };
   photo: PhotoView;
   grumbles: Grumble[];
   /** Out as soon as the answer sheet is there. Same order as in the film; votes are indexes in this list. */

@@ -74,7 +74,7 @@ export function checkAsk(scene: Scene, before: Scene[], header: Header, sheet: S
   const voted = before.some((s) => s.piece === 'guess');
   const vote = !sheet.choices.length ? 'This film has no vote. It is about something serious: quiet, warm, no jokes.' : voted ? 'The vote is over.' : scene.piece === 'guess' ? 'This is the vote.' : 'The vote comes later.';
   // That the plan names another scene here cannot be repaired inside of one scene, and trying would ruin it.
-  const found = problems.filter((p) => p.level === 'broken' && !p.say.startsWith('the plan says'));
+  const found = problems.filter((p) => p.level === 'broken' && !p.say.startsWith('the plan has no'));
   const written = before.filter((s) => !AUTOMATIC.includes(s.piece));
   return {
     name: 'check',

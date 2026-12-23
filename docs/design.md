@@ -144,10 +144,10 @@ original**. That saves four fifths of the traffic and keeps the pictures sharp.
 
 `workshop`: `POST /cut` takes `{photo: <base64 jpeg>, things: [{id, box: [x0, y0, x1, y1]}]}`, boxes in fractions, and
 returns `{things: [{id, outline, box, colour, quality}], empty: <base64 jpeg>, ms: {…}}`. `GET /health` answers when the
-models are loaded. Outlines are cut like scissors cut: holes filled, edges smoothed, clockwise, 24 to 240 points.
+models are loaded. Outlines are cut like scissors cut: holes filled, edges smoothed, clockwise, 12 to 240 points.
 
 A sandbox is woken when a visitor opens the camera page, at most two at a time, and stops by itself after ten idle
-minutes. Four cores and 8 GB each. A cut must take 10 seconds or less on them.
+minutes. Four cores and 5 GB each. A cut must take 10 seconds or less on them.
 
 ## Data and functions (Convex)
 

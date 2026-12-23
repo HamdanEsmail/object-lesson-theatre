@@ -151,7 +151,7 @@ export interface Theatre {
   /** Where the head of a thing is on the canvas (0..1), to place a bubble. */
   where(thing: string): [number, number] | null;
 
-  /** Prepares the film: puppets with costumes, sets, title. */
+  /** Prepares the film: puppets with costumes, sets, title. `showTable` comes first: the film begins on the table. */
   open(film: { kind: FilmKind; header: Header; seed: number; gentle: boolean }): Promise<void>;
   /** Scenes may come late and in any order; they are played by number, `skip` ones are passed over. */
   add(scene: ReadyScene): void;
