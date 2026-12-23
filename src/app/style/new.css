@@ -85,3 +85,4 @@
   .new-form { padding: 0 !important; max-width: none; margin: 0 }
   .table-photo + .new-form { clear: none }
 }
+@media (min-width: 900px) and (max-width: 1379px) { .new-both > .choose { margin-left: 0; max-width: min(700px, 100% - 290px) } }

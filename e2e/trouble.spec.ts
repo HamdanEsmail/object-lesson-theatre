@@ -30,3 +30,12 @@ test('an empty question is asked for, not sent', async ({ page }) => {
   await expect(page.getByText('Ask the table something first.')).toBeVisible();
   await expect(page).toHaveURL(/\/new/);
 });
+
+test('a lost connection is said, and forgotten when it is back', async ({ page, context }) => {
+  await page.goto('/new');
+  await page.getByText('Use our breakfast').click();
+  await context.setOffline(true);
+  await expect(page.getByText('No connection. I keep trying.')).toBeVisible({ timeout: 8000 });
+  await context.setOffline(false);
+  await expect(page.getByText('No connection. I keep trying.')).toHaveCount(0);
+});

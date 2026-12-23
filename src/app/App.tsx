@@ -1,5 +1,5 @@
 import { ConvexProvider, useConvexConnectionState } from 'convex/react';
-import { Component, type ReactNode, Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Component, type ReactNode, Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { backend } from './backend';
 import { report } from './errors';
 import { Peeping } from './figure/Peeping';
@@ -59,14 +59,25 @@ export function Lost({ say }: { say: string }) {
 }
 
 /** Says so when the line is gone for longer than a moment. What is already here goes on playing. */
+const watchLine = (changed: () => void) => {
+  addEventListener('online', changed);
+  addEventListener('offline', changed);
+  return () => {
+    removeEventListener('online', changed);
+    removeEventListener('offline', changed);
+  };
+};
+
 function Offline() {
+  // A socket can look open for a while after the phone has lost its connection, so the browser is asked too.
+  const onLine = useSyncExternalStore(watchLine, () => navigator.onLine);
   const { isWebSocketConnected, hasEverConnected } = useConvexConnectionState();
   const [long, setLong] = useState(false);
   useEffect(() => {
-    if (isWebSocketConnected) return setLong(false);
+    if (isWebSocketConnected && onLine) return setLong(false);
     const timer = setTimeout(() => setLong(true), hasEverConnected ? 4000 : 9000);
     return () => clearTimeout(timer);
-  }, [isWebSocketConnected, hasEverConnected]);
+  }, [isWebSocketConnected, hasEverConnected, onLine]);
   return <div role="status">{long && <div className="offline">No connection. I keep trying.</div>}</div>;
 }
 

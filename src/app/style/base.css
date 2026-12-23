@@ -87,8 +87,9 @@ button.pick:active { transform: scale(.98) }
 
 /* Three things that look over the lower edge of a quiet page. */
 .page:has(.peeping) { display: flex; flex-direction: column; padding-bottom: 0 }
-.peeping { display: flex; justify-content: center; align-items: start; flex: none; width: 100%; max-width: 700px; height: 210px; margin: auto auto 0; padding: 34px 26px 0; overflow: hidden }
+.peeping { display: flex; justify-content: center; align-items: start; flex: none; width: 100%; max-width: 700px; height: 210px; margin: auto auto 0; padding: 34px max(26px, 11%) 0; overflow: hidden }
 .peeping .figure { flex: 1 1 0; min-width: 0; height: 230px; margin: 0 -6% }
+@media (min-width: 900px) { .peeping { max-width: 1120px; height: clamp(210px, 100svh - 560px, 340px); padding-top: 40px } .peeping .figure { height: clamp(230px, 100svh - 520px, 380px) } }
 
 /* A sentence when something did not work, always with a next step. */
 .oops { display: grid; gap: 12px; padding: 16px 18px; background: var(--cream); color: var(--plum); border-radius: 16px; box-shadow: 0 0 0 4px #f0566f, var(--lift); font-weight: 700 }
