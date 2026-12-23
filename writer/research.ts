@@ -1,0 +1,141 @@
+import type { Gate } from './gate';
+
+/** One search with the texts of its pages, in the words of Firecrawl's `POST /v2/search`. */
+export interface Search {
+  query: string;
+  limit: number;
+  excludeDomains: string[];
+  safe: boolean;
+  timeout: number;
+  scrapeOptions: { formats: ['markdown']; onlyMainContent: true };
+}
+/** What comes back for each result. */
+export interface RawPage {
+  url: string;
+  title?: string | null;
+  markdown?: string | null;
+}
+/** What the writer of the answer sheet gets to read, and what every quote is checked against. */
+export interface Page {
+  url: string;
+  title: string;
+  site: string;
+  text: string;
+}
+
+/** Places where anybody writes anything, shops, and places that show no text without signing in. */
+const NOISE = [
+  'reddit.com', 'quora.com', 'pinterest.com', 'youtube.com', 'tiktok.com', 'facebook.com', 'instagram.com', 'x.com',
+  'answers.com', 'brainly.com', 'chegg.com', 'coursehero.com', 'amazon.com', 'ebay.com', 'etsy.com', 'linkedin.com',
+];
+
+/** Museums, universities, journals and offices first, then good science desks, then everybody else. */
+const TRUST: [number, RegExp][] = [
+  [3, /(\.edu|\.gov|\.mil|\.ac\.[a-z]{2}|\.edu\.[a-z]{2}|\.gov\.[a-z]{2}|\.nhs\.uk|\.int)$/],
+  [3, /(^|\.)(nature\.com|science\.org|plos\.org|pnas\.org|cell\.com|royalsociety\.org|acs\.org|aps\.org|rsc\.org|aip\.org|si\.edu|exploratorium\.edu|nasa\.gov|esa\.int|britannica\.com|sciencemuseum\.org\.uk|nhm\.ac\.uk|amnh\.org|mayoclinic\.org|clevelandclinic\.org|kew\.org|cern\.ch|ecb\.europa\.eu|bankofengland\.co\.uk)$/],
+  [2, /(^|\.)(scientificamerican\.com|smithsonianmag\.com|nationalgeographic\.(com|org)|newscientist\.com|physicsworld\.com|the-scientist\.com|sciencenews\.org|theconversation\.com|bbc\.(com|co\.uk)|livescience\.com|space\.com|quantamagazine\.org|sciencealert\.com|medlineplus\.gov|khanacademy\.org|wikipedia\.org|sciencefocus\.com|popsci\.com|eff\.org|mozilla\.org|ietf\.org|w3\.org|cloudflare\.com|investopedia\.com|imf\.org|worldbank\.org)$/],
+];
+export function trust(url: string): number {
+  const host = hostOf(url);
+  return TRUST.find(([, pattern]) => pattern.test(host))?.[0] ?? 1;
+}
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+};
+
+export const searchFor = (gate: Pick<Gate, 'search'>, wider: boolean): Search => ({
+  query: gate.search[wider ? 1 : 0].slice(0, 300),
+  limit: wider ? 10 : 6,
+  excludeDomains: NOISE,
+  safe: true,
+  timeout: 15_000,
+  scrapeOptions: { formats: ['markdown'], onlyMainContent: true },
+});
+
+const LETTERS_A_PAGE = 7_000;
+const LETTERS_IN_ALL = 28_000;
+const FEWEST_LETTERS = 500;
+export const MOST_PAGES = 5;
+
+/** The best pages, each cut down to the passages that speak about the question. */
+export function pickPages(raw: RawPage[], question: string): Page[] {
+  const wanted = stems(question);
+  const pages = raw.flatMap((r, rank) => {
+    const site = hostOf(r.url);
+    if (!site || !r.markdown || NOISE.some((n) => site === n || site.endsWith(`.${n}`))) return [];
+    const { text, hits } = passages(r.markdown, wanted, LETTERS_A_PAGE);
+    if (text.length < FEWEST_LETTERS || hits < 2) return [];
+    const title = tidy(r.title ?? site).slice(0, 160);
+    return [{ page: { url: r.url, title, site: siteName(site), text }, worth: trust(r.url) * 2 - rank * 0.4 + Math.min(hits, 10) * 0.15 }];
+  });
+  const seen = new Set<string>();
+  let left = LETTERS_IN_ALL;
+  return pages
+    .sort((a, b) => b.worth - a.worth)
+    .filter(({ page }) => !seen.has(page.site) && seen.add(page.site))
+    .slice(0, MOST_PAGES)
+    .flatMap(({ page }) => {
+      if (left < FEWEST_LETTERS) return [];
+      const text = page.text.slice(0, left);
+      left -= text.length;
+      return [{ ...page, text }];
+    });
+}
+/** Below this the second, wider search is worth its credits. */
+export const enoughPages = (pages: Page[]): boolean => pages.length >= 2 && pages.some((p) => trust(p.url) >= 2);
+
+const LITTLE = new Set('the and for are was were with that this from what why how does do did when who which can could would should into have has had not but you your its about there their they them than then our out get gets make makes some any all always really just like'.split(' '));
+const stem = (w: string) => w.replace(/(ings?|ers?|ed|es|s|ly|y)$/, '');
+function stems(words: string): string[] {
+  const all = words.toLowerCase().match(/[a-z0-9]{3,}/g) ?? [];
+  return [...new Set(all.filter((w) => !LITTLE.has(w)).map(stem).filter((w) => w.length > 2))];
+}
+const REASONS = /\b(because|cause[sd]?|due to|result(s|ing)?|therefore|that is why|researchers|scientists|study|studies|found that|leads? to|triggers?|myth|contrary)\b/i;
+
+/** Keeps the order of the page and drops menus, link lists, captions and everything beside the point. */
+function passages(markdown: string, wanted: string[], budget: number): { text: string; hits: number } {
+  const all = tidy(markdown).split(/\n{2,}/).map((p) => p.replace(/\n/g, ' ').trim()).filter((p) => p.length > 60 && /[.!?]["”’)]?(\s|$)/.test(p));
+  const scored = all.map((p, i) => {
+    const low = p.toLowerCase();
+    const found = wanted.filter((w) => low.includes(w)).length;
+    return { p, i, found, score: found * 2 + (REASONS.test(p) ? 1.5 : 0) + (i < 4 ? 0.5 : 0) };
+  });
+  let left = budget;
+  const kept = [...scored].sort((a, b) => b.score - a.score || a.i - b.i).filter((s) => {
+    if (s.score < 1 || s.p.length > left) return false;
+    left -= s.p.length + 2;
+    return true;
+  });
+  return { text: kept.sort((a, b) => a.i - b.i).map((s) => s.p).join('\n\n'), hits: scored.filter((s) => s.found > 0).length };
+}
+
+/** Markdown to plain sentences: links keep their words, pictures, footnote marks and markup go. */
+export function tidy(markdown: string): string {
+  return markdown
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/\[([^\]]*)\]\((?:[^()]|\([^)]*\))*\)/g, '$1')
+    .replace(/\\?\[\d+\\?\]|\^\d+\^/g, '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+\.)\s+/gm, '')
+    .replace(/[*_`]{1,3}/g, '')
+    .replace(/\\([^\w\s])/g, '$1')
+    .replace(/[\u00AD\u200B-\u200D\uFEFF]/g, '')
+    .replace(/[ \t\u00A0]+/g, ' ')
+    .trim();
+}
+
+const NAMES: Record<string, string> = {
+  'the-scientist.com': 'The Scientist', 'physicsworld.com': 'Physics World', 'nasa.gov': 'NASA', 'loc.gov': 'Library of Congress',
+  'britannica.com': 'Britannica', 'wikipedia.org': 'Wikipedia', 'en.wikipedia.org': 'Wikipedia', 'simple.wikipedia.org': 'Wikipedia',
+  'nature.com': 'Nature', 'science.org': 'Science', 'scientificamerican.com': 'Scientific American', 'smithsonianmag.com': 'Smithsonian Magazine',
+  'bbc.com': 'BBC', 'bbc.co.uk': 'BBC', 'livescience.com': 'Live Science', 'theconversation.com': 'The Conversation',
+  'nhs.uk': 'NHS', 'exploratorium.edu': 'Exploratorium', 'nationalgeographic.com': 'National Geographic', 'newscientist.com': 'New Scientist',
+  'acs.org': 'American Chemical Society', 'mayoclinic.org': 'Mayo Clinic', 'pubmed.ncbi.nlm.nih.gov': 'PubMed', 'ncbi.nlm.nih.gov': 'National Library of Medicine',
+  'khanacademy.org': 'Khan Academy', 'sciencefocus.com': 'BBC Science Focus', 'clevelandclinic.org': 'Cleveland Clinic', 'investopedia.com': 'Investopedia',
+};
+/** "The Scientist" where we know it, the address otherwise. */
+export const siteName = (host: string): string => NAMES[host] ?? Object.entries(NAMES).find(([h]) => host.endsWith(`.${h}`))?.[1] ?? host;

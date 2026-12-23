@@ -37,9 +37,10 @@ describe('the look at a photo', () => {
     expect(() => lookAsk(photo).read('Sorry, I cannot')).toThrow(WriterError);
   });
 
-  it('becomes a request with a cached system text, a schema and no thinking field', () => {
+  it('becomes a request with a schema and without a thinking field', () => {
     const body = requestOf(lookAsk(photo));
-    expect(body.system[0]!.cache_control).toEqual({ type: 'ephemeral' });
+    expect(body.system[0]).not.toHaveProperty('cache_control');
+    expect(requestOf({ ...lookAsk(photo), often: true }).system[0]).toMatchObject({ cache_control: { type: 'ephemeral' } });
     expect(body.output_config).toMatchObject({ effort: 'low', format: { type: 'json_schema' } });
     expect(body).not.toHaveProperty('thinking');
     expect(body.messages[0]!.content[0]).toMatchObject({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg' } });
