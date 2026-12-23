@@ -20,6 +20,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
+      - name: Fetch the clips that exist
+        run: mkdir -p /tmp/casting && git fetch -q origin +notes/casting:refs/remotes/origin/notes/casting && git archive refs/remotes/origin/notes/casting | tar x -C /tmp/casting || true
       - run: node tools/sound/cast.mjs /tmp/casting
         env:
           ASSEMBLYAI_API_KEY: ${{ secrets.ASSEMBLYAI_API_KEY }}

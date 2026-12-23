@@ -1,5 +1,6 @@
-// Speaks the lines of casting.json with every candidate: node tools/sound/cast.mjs <folder>
-// Costs nothing but characters of AssemblyAI (about 5,000). Needs ASSEMBLYAI_API_KEY, so it runs in GitHub (casting.yml).
+// Speaks the lines of casting.json with every candidate: node tools/sound/cast.mjs <folder>. What lies there already is kept.
+// Costs nothing but characters of AssemblyAI (about 5,000, at most 50 calls a minute). Needs ASSEMBLYAI_API_KEY, so it runs in GitHub (casting.yml).
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const out = process.argv[2] ?? 'casting';
@@ -18,8 +19,10 @@ async function speak(text, voice) {
       }),
     });
     if (res.ok) return { mp3: Buffer.from(await res.arrayBuffer()), ms: Number(res.headers.get('X-TTS-Audio-Duration-Ms')) };
-    if (turn === 4 || (res.status < 500 && res.status !== 429)) throw new Error(`${res.status} ${(await res.text()).slice(0, 160)}`);
-    await new Promise((go) => setTimeout(go, 1500 * turn));
+    const why = await res.text();
+    if (turn === 5 || (res.status < 500 && res.status !== 429)) throw new Error(`${res.status} ${why.slice(0, 160)}`);
+    const wait = Number(/retry in (\d+) s/.exec(why)?.[1] ?? turn);
+    await new Promise((go) => setTimeout(go, (wait + 1) * 1000));
   }
 }
 
@@ -28,7 +31,9 @@ const jobs = Object.entries(parts).flatMap(([part, p]) =>
 if (jobs.length > MOST) throw new Error(`${jobs.length} clips, at most ${MOST}`);
 
 await mkdir(out, { recursive: true });
-const waiting = [...jobs];
+const before = existsSync(`${out}/clips.json`) ? JSON.parse(await readFile(`${out}/clips.json`, 'utf8')) : [];
+for (const job of jobs) job.ms = before.find((b) => b.file === job.file && b.text === job.text && existsSync(`${out}/${b.file}`))?.ms;
+const waiting = jobs.filter((job) => !job.ms);
 await Promise.all([1, 2, 3].map(async () => {
   for (let job = waiting.shift(); job; job = waiting.shift()) {
     try {
