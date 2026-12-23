@@ -19,6 +19,8 @@ export const proof: Piece = {
     const glass = !soap(ctx) && !film.gentle ? new HudCard(world, loupe(), 690) : null;
     const onPaper = beats.some(({ beat }) => !isLine(beat) && ['fx', 'show'].includes(beat.verb) && !film.actor(beat.args[0] ?? ''));
     const great = beats.find(({ beat }) => !isLine(beat) && beat.big), hit = great ? great.a + HOLD : Infinity;
+    // Whoever has just put out the lamp wants to see what happens in the dark.
+    const lamps = beats.some(({ beat, a }) => !isLine(beat) && beat.verb === 'light' && a < hit);
     const speaks = beats.find((b) => isLine(b.beat))?.a ?? Infinity;
     return talk(ctx, {
       cast: [...stars, ...watching], light: film.gentle ? 'gentle' : soap(ctx) ? 'red' : 'cold', tune: null, cues: [{ t: 0.15, noise: 'lamp' }],
@@ -37,7 +39,7 @@ export const proof: Piece = {
         mixLight(light, LIGHTS.dark, 0.6 - 0.35 * told, light);
         light.lift = 0.34 + 0.1 * told;
         // when it has happened, the whole room is lit by it
-        const after = ramp(u, hit, 0.1) * (1 - ramp(u, hit + 1.5, 0.8));
+        const after = lamps ? 0 : ramp(u, hit, 0.1) * (1 - ramp(u, hit + 1.5, 0.8));
         if (after > 0) mixLight(light, LIGHTS.gold, 0.8 * after, light);
         // the light stands on the one to whom it happens, and goes over to whoever speaks
         const line = beats.findLast((b) => isLine(b.beat) && u > b.a - 0.12)?.beat, lit = (line && isLine(line) ? show.part(line.who) : null) ?? part;

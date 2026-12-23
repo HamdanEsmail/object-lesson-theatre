@@ -106,7 +106,9 @@ export function Evening({ data }: { data: ShowData }) {
     return () => clearInterval(look);
   }, [stage, filming, paused, guess]);
 
-  const ready = opened > 0 && (view.status === 'done' || scenes.some((s) => s.n > 2));
+  // Waking up and the title take a quarter of a minute, and by then the first act has long been here.
+  const has = (n: number) => scenes.some((s) => s.n === n);
+  const ready = opened > 0 && (view.status === 'done' || (has(0) && has(1)) || scenes.some((s) => s.n > 2));
   const raise = useCallback(() => {
     void desk.unlock();
     setPaused(false);

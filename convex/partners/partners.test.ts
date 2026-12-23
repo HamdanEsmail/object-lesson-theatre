@@ -182,9 +182,9 @@ describe('TinyFish', () => {
     try {
       const asked = town(undefined, () => new Promise(() => {}));
       const pages = crewFor({} as never).search([wish], about, []);
-      await vi.advanceTimersByTimeAsync(7000);
+      await vi.advanceTimersByTimeAsync(3500);
       expect(asked.some((a) => a.url.includes('tinyfish'))).toBe(false);
-      await vi.advanceTimersByTimeAsync(1500);
+      await vi.advanceTimersByTimeAsync(1000);
       expect((await pages).map((p) => p.url)).toEqual(['https://a.edu/candle', 'https://b.edu/candle']);
       expect(asked.some((a) => a.url.includes('wikipedia'))).toBe(false);
     } finally {

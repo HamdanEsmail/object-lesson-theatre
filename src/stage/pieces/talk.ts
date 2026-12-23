@@ -55,14 +55,15 @@ export interface TalkOptions {
 export function present({ film, scene, beats }: PieceContext): string[] {
   const ids: string[] = [];
   const add = (id: string | undefined) => {
-    if (id && film.role(id) && !ids.includes(id)) ids.push(id);
+    if (id && (film.role(id) || id === '?') && !ids.includes(id)) ids.push(id);
   };
   add(scene.opts.who && scene.beats.some((b) => isLine(b) && b.who === scene.opts.who) ? undefined : scene.opts.who);
   for (const { beat } of beats) {
     if (isLine(beat)) {
       add(beat.who);
       add(beat.to);
-    } else beat.args.forEach(add);
+    } else if (!['pin', 'link'].includes(beat.verb)) beat.args.forEach(add); // on the wall of the detective ? is a question mark
+    else beat.args.filter((id) => id !== '?').forEach(add);
   }
   // Only the narrator speaks: the first ones of the cast listen.
   if (!ids.length) film.header.cast.slice(0, film.world.aspect < 1 ? 2 : 3).forEach((r) => add(r.id));

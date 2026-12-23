@@ -27,8 +27,8 @@ export interface Crew {
   cut(job: Promise<CutJob>): Promise<CutResult>;
 }
 
-/** So long Firecrawl has the web for itself. Usually it is through by then. */
-const HEAD_START = 8 * SECOND;
+/** So long Firecrawl has the web for itself. When it answers from its memory it is through by then. */
+const HEAD_START = 4 * SECOND;
 
 export const isFake = () => process.env.PARTNERS === 'fake';
 

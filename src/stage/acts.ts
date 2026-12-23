@@ -221,6 +221,10 @@ export class Acts {
       top: () => puppet.where(build.face.x, build.crown + puppet.hat, point), flame: flame && { base: flame.base, at: () => puppet.where(flame.x, flame.y, point) },
     }) as unknown as Shape;
   }
+  /** Whoever spoke or did something before they come in has only been away. */
+  private wasHere({ args: [id], a }: Doing): boolean {
+    return this.show.part(id ?? '')!.lines.some(({ timed }) => timed.a < a) || this.doing.some((d) => d.a < a && d.args[0] === id && d.verb !== 'enter');
+  }
   private fireOf(id: string): Fire {
     return this.fires.get(id) ?? { burns: 0, out: 0 };
   }
@@ -233,9 +237,16 @@ export class Acts {
     switch (d.verb as Act) {
       case 'enter': {
         if (!pose) break;
-        const from = d.args[1] ?? (who!.x < 0 ? 'left' : 'right'), k = ease.out(p);
-        if (u < d.a) pose.hidden = true;
-        else if (from === 'top') pose.y += 7 * (1 - ease.bounce(p));
+        const from = d.args[1] ?? (who!.x < 0 ? 'left' : 'right'), k = ease.out(p), back = this.wasHere(d);
+        if (u < d.a) {
+          if (!back) pose.hidden = true;
+          break;
+        }
+        if (back) {
+          pose.hidden = false;
+          pose.x = who!.x;
+        }
+        if (from === 'top') pose.y += 7 * (1 - ease.bounce(p));
         else if (from === 'door') {
           pose.scale *= mix(0.4, 1, k);
           pose.z = mix(-3, pose.z, k);
