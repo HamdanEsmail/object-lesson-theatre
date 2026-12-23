@@ -6,8 +6,8 @@ const cube = (top: string, left: string, right: string) => path('M100 22L170 58V
 
 export const tiny = {
   molecule: line('M100 98L48 52M100 98L154 62M100 98L104 158', SLATE, 17) + ball(48, 52, 29, '#b9c4cf', WHITE) + ball(154, 62, 29, '#b9c4cf', WHITE) + ball(104, 158, 30, '#b83232', '#ef6a58') + ball(100, 98, 41, '#d98a14', YELLOW),
-  atom: [0, 60, 120].map((t) => `<ellipse cx="100" cy="100" rx="86" ry="32" fill="none" stroke="${TEAL}" stroke-width="8" transform="rotate(${t} 100 100)"/>`).join('') + ball(90, 92, 18, '#b83232', '#ef6a58') + ball(112, 94, 18, DEEP, '#5fb0ee') + ball(100, 112, 18, '#b83232', '#ef6a58')
-    + dot(184, 100, 11, YELLOW) + dot(56, 28, 11, YELLOW) + dot(58, 174, 11, YELLOW),
+  atom: [0, 60, 120].map((t) => `<ellipse cx="100" cy="100" rx="86" ry="32" fill="none" stroke="${TEAL}" stroke-width="13" transform="rotate(${t} 100 100)"/>`).join('') + ball(84, 88, 25, '#b83232', '#ef6a58') + ball(118, 92, 25, DEEP, '#5fb0ee') + ball(98, 118, 25, '#b83232', '#ef6a58')
+    + dot(182, 100, 15, YELLOW) + dot(58, 30, 15, YELLOW) + dot(60, 172, 15, YELLOW),
   electron: teeth(12, 92, 72, '#ffb52e') + dot(100, 100, 66, DEEP) + dot(96, 95, 58, '#4aa3ee') + slab(66, 90, 68, 20, 6, WHITE) + shine(70, 62, 14, 8, -40),
   bubble: pale(0.9, dot(100, 100, 84, '#8ad0ee')) + dot(98, 97, 74, '#c9eefb') + dot(106, 108, 60, '#def6fd') + path('M42 92A60 60 0 0 1 84 42C70 58 58 70 54 94Z', WHITE) + dot(58, 116, 7, WHITE) + path('M148 128A58 58 0 0 1 112 158C128 146 138 138 148 128Z', PINK),
   oxygen: ball(66, 108, 50, '#a82a30', '#ee5b4f') + ball(134, 92, 50, '#a82a30', '#ee5b4f'),

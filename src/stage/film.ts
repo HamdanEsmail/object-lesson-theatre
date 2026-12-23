@@ -82,7 +82,7 @@ export function produce(world: World, table: TablePhoto, o: { kind: FilmKind; he
       }
       return makeSprite(art, { id, height });
     },
-    label: (words) => makeLabel(papers.get(words)?.label ?? words),
+    label: (words) => makeLabel(papers.get(words)?.label ?? roles.get(words)?.really ?? roles.get(words)?.name ?? words),
     rig: (id) => RIG_MAKERS[id as RigId] ?? placeholderRig,
     hang(thing) {
       hung.add(thing);
