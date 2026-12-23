@@ -59,7 +59,10 @@ export function cover(beats: readonly TimedBeat[], length: number, o: Coverage):
   const everybody = (a: number, long = 0) => {
     if (!crowded) return add(a, 'full', o.cast);
     const pairs = [pair(a)];
-    for (const id of o.cast) if (!pairs.flat().includes(id) && (pairs.length + 1) * 1.8 < long) pairs.push([id, o.cast[(o.cast.indexOf(id) + 1) % o.cast.length]!]);
+    for (const id of o.cast) if (!pairs.flat().includes(id) && (pairs.length + 1) * 1.8 < long) {
+      const i = o.cast.indexOf(id);
+      pairs.push(i ? [o.cast[i - 1]!, id] : [id, o.cast[1]!]); // two who stand side by side
+    }
     pairs.forEach((who, i) => add(a + (long / pairs.length) * i, i % 2 ? 'medium' : 'full', who));
   };
   if (o.cast.length > 1) everybody(0);

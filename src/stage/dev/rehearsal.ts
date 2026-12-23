@@ -78,7 +78,11 @@ export async function steady(name: string): Promise<HTMLCanvasElement> {
     g.drawImage(world.canvas, 0, 0);
     return g.getImageData(0, 0, 320, 180).data;
   };
-  const reels = scenes.map((s) => stage(film, s)), first = new Map<string, Uint8ClampedArray>();
+  const reels = scenes.map((s) => {
+    const began = performance.now(), reel = stage(film, s), took = performance.now() - began;
+    if (took > 120) console.log(`${s.piece} takes ${took.toFixed(0)} ms to prepare`);
+    return reel;
+  }), first = new Map<string, Uint8ClampedArray>();
   const cost = { calls: 0, triangles: 0, at: '' };
   const moments = reels.flatMap((reel) => [0.2, 0.5, 0.8].map((k) => ({ reel, u: reel.length * k, key: `${reel.scene.piece} at ${k}` })));
   for (const m of moments) {

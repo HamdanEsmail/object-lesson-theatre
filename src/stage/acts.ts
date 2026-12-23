@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Act, Colour, Effect } from '@shared/words';
+import type { Act, Colour, Effect, Mood as FaceMood } from '@shared/words';
 import { COLOURS } from '../../shared/words';
 import type { Move } from '@shared/types';
 import { isLine } from '../../shared/script';
@@ -46,6 +46,9 @@ const FX_NOISE: Partial<Record<Effect, Cue['noise']>> = {
   grow: 'stretch', shrink: 'squeeze', swell: 'stretch', squash: 'squeeze', stretch: 'stretch', wrinkle: 'fold', fill: 'bubble', freeze: 'freeze',
   crack: 'crack', split: 'crack', sparkle: 'sparkle', multiply: 'burst', vanish: 'pop', drip: 'drip', smoke: 'sizzle', glow: 'hum',
 };
+
+/** How one looks while doing it, unless one is just saying something. */
+const LOOKS: Partial<Record<Act, FaceMood>> = { jump: 'happy', kneel: 'sad', shake: 'scared', hug: 'loving', push: 'angry', slap: 'angry', give: 'happy', arrest: 'shocked' };
 
 /** The moves of the script (ACTS in shared/words.ts), laid over what the actors play anyway. */
 export class Acts {
@@ -146,6 +149,7 @@ export class Acts {
     const p = this.props.get(id);
     if (!p) {
       const s = this.show.subject(id);
+      if (s && this.doing.some((d) => d.verb === 'arrest' && d.args[0] === id && this.now >= d.a)) return { ...s, half: s.half + 0.6, top: Math.max(s.top, 0.9 + this.show.part(id)!.puppet.tall) };
       return s && this.signed(id, this.now) ? { ...s, top: s.top + 0.95 } : s;
     }
     const { x, y, z, width, height, scale } = p.shape, many = this.doing.some((d) => d.verb === 'fx' && d.args[0] === id && d.args[1] === 'multiply');
@@ -308,9 +312,13 @@ export class Acts {
         break;
       }
       case 'smoke':
+        for (let i = 0; i < 18; i++) {
+          const x = ((i * 1.13 + u * (0.5 + 0.12 * (i % 3))) % 13) - 6.5, back = i % 3 === 0;
+          film.bits.add('cloud', x, 0.28 + 0.1 * Math.sin(u * 1.4 + i), back ? -1.4 : 0.9 + (i % 4) * 0.2, (back ? 1.7 : 1.05 + (i % 4) * 0.16) * ramp(p, 0.02 * i, 0.4, ease.back), 0.08 * Math.sin(u + i), { wide: 1.5 });
+        }
         for (let i = 0; i < 16; i++) film.bits.add('puff', ((i * 1.37 + u * 0.5) % 12) - 6, 0.4 + (i % 4) * 0.35, 0.8 + (i % 3) * 0.6, 2.4 * ramp(p, 0, 0.5));
         break;
-      case 'petals': film.petals.draw(u); film.petals.mesh.visible = true; break;
+      case 'petals': film.petals.draw(u - d.a + 1.6); film.petals.mesh.visible = true; break;
       case 'pin': {
         const card = this.cards.get(d.index), upright = film.world.aspect < 1;
         const later = this.doing.find((x) => (x.verb === 'pin' || x.verb === 'clear') && x.a > d.a), gone = later ? ramp(u, later.a, 0.3) : 0;
@@ -334,11 +342,30 @@ export class Acts {
         both(pose, body, 'clasped', 'fist', ramp(p, 0, 0.4), 0.2, 0.7, 0.08, -0.1);
         pose.mask.browY = 0.8;
         pose.mask.brow = -0.9;
+        if (!film.gentle) this.cage(d, u);
         break;
       case 'fx': this.change(d, u, p); break;
       default: break;
     }
+    this.feel(d, u);
     if (d.big) bigMoment(d, u, { film, mood, light, show: this.show, subject: this.subject(d.args[0] ?? '') });
+  }
+
+  private feel(d: Doing, u: number) {
+    const look = LOOKS[d.verb as Act], much = 0.85 * ramp(u, d.a, 0.2) * (1 - ramp(u, d.b + 0.5, 0.4));
+    if (!look || much <= 0 || this.ctx.film.gentle) return;
+    for (const id of d.verb === 'hug' ? d.args : d.args.slice(0, 1)) {
+      const part = this.show.part(id);
+      if (part && !part.lines.some(({ timed }) => u > timed.a - 0.3 && u < timed.b + 0.3)) mixFace(part.puppet.pose.mask, moodFace(look, state), much, part.puppet.pose.mask);
+    }
+  }
+
+  /** Down it comes, and the one inside jumps. */
+  private cage(d: Doing, u: number) {
+    const who = this.show.part(d.args[0]!)!.puppet, { pose, build } = who, down = ramp(u, d.a + 0.1, 0.55, ease.bounce), tall = who.tall + 0.7;
+    pose.y += 0.35 * pulse(u, d.a + 0.32, 0.3);
+    this.ctx.film.bits.add('cage', pose.x, tall / 2 + 7.5 * (1 - down), pose.z + 0.75, tall, 0.02 * Math.sin(u * 30) * (1 - ramp(u, d.a + 0.4, 0.6)), { wide: (build.width + 1.1) / tall });
+    if (!this.ctx.film.calm) this.mood.shake += 0.12 * pulse(u, d.a + 0.3, 0.3);
   }
 
   private change(d: Doing, u: number, p: number) {

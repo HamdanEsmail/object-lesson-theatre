@@ -51,16 +51,17 @@ export function mentionsOf(beats: readonly TimedBeat[], header: Header): Mention
 /** The thought bubbles of a scene: one for everything that is named and not on stage. */
 export class Bubbles {
   readonly cues: Cue[];
-  private readonly cards: { m: Mention; card: [HudCard, HudCard]; at: { from: number; x: number; y: number; right: boolean }[] }[];
-  constructor(private readonly world: World, mentions: readonly Mention[], picture: (id: string) => HTMLCanvasElement) {
+  private readonly cards: { m: Mention; at: { from: number; x: number; y: number; card: HudCard }[] }[];
+  constructor(private readonly world: World, mentions: readonly Mention[], private readonly picture: (id: string) => HTMLCanvasElement) {
     const shown = mentions.map((m, i) => ({ ...m, b: Math.min(m.a + 2.2, (mentions[i + 1]?.a ?? Infinity) - 0.05) })).filter((m) => m.b - m.a > 0.7);
-    this.cards = shown.map((m) => ({ m, card: [bubble(picture(m.id), false), bubble(picture(m.id), true)].map((c) => new HudCard(world, c, 560)) as [HudCard, HudCard], at: [] }));
+    this.cards = shown.map((m) => ({ m, at: [] }));
     this.cues = shown.map((m) => ({ t: m.a, noise: 'pop', gain: 0.5 }));
   }
   /** Finds a free place in each shot: away from every face, near the head of whoever speaks. Done once, before the scene begins. */
   settle(shots: readonly { a: number; b: number }[], look: (shot: number) => Cam, stand: (u: number) => { who: string; s: Subject }[]) {
     const { aspect } = this.world, narrow = aspect < 1, wide = this.size;
     for (const { m, at } of this.cards) {
+      const painted = new Map<boolean, HudCard>();
       shots.forEach((shot, i) => {
         if (shot.b <= m.a || shot.a >= m.b) return;
         const cam = look(i), all = stand(Math.max(m.a, shot.a) + 0.2);
@@ -78,7 +79,9 @@ export class Bubbles {
             if (cost < best.cost) best = { cost, x, y };
           }
         }
-        at.push({ from: shot.a, x: best.x, y: best.y, right: best.x > own.x });
+        const right = best.x > own.x, card = painted.get(right) ?? new HudCard(this.world, bubble(this.picture(m.id), right), 560);
+        painted.set(right, card);
+        at.push({ from: shot.a, x: best.x, y: best.y, card });
       });
     }
   }
@@ -86,10 +89,10 @@ export class Bubbles {
     return this.world.aspect < 1 ? 0.34 : 0.21;
   }
   draw(u: number): void {
-    for (const { m, card, at } of this.cards) {
+    for (const { m, at } of this.cards) {
       const k = ramp(u, m.a, 0.3, ease.back) * (1 - ramp(u, m.b - 0.18, 0.18, ease.in)), place = at.findLast((p) => u >= p.from) ?? at[0];
       if (k <= 0 || !place) continue;
-      card[place.right ? 1 : 0].set({ x: clamp(place.x, 0.1, 0.9), y: place.y + 0.006 * Math.sin(u * 2.4), w: this.size, tall: 0.5, k, rz: 0.03 * Math.sin(u * 1.7) });
+      place.card.set({ x: clamp(place.x, 0.1, 0.9), y: place.y + 0.006 * Math.sin(u * 2.4), w: this.size, tall: 0.5, k, rz: 0.03 * Math.sin(u * 1.7) });
     }
   }
 }

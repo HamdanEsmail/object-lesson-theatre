@@ -1,4 +1,4 @@
-import { effectSheet, sceneSheet, tableSheet } from './scenes';
+import { actSheet, effectSheet, sceneSheet, tableSheet } from './scenes';
 import { rehearsal, steady } from './rehearsal';
 import { artSheet, spriteSheet } from './papers';
 import { rigSheet } from './rigs';
@@ -11,6 +11,7 @@ const sheets: Record<string, (o: Options) => HTMLCanvasElement | Promise<HTMLCan
   onion: (o) => sceneSheet('onion', o),
   rehearse: (o) => rehearsal(o.words || 'bath', Number(o.rate ?? 8)),
   steady: (o) => steady(o.words || 'bath'),
+  acts: (o) => actSheet(o),
   effects: (o) => effectSheet(o),
   table: (o) => tableSheet(o),
   faces: () => faceSheet(),

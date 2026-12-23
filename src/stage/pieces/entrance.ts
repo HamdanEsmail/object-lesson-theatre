@@ -47,6 +47,7 @@ export const entrance: Piece = {
         for (const p of show.parts) {
           if (p === part) continue;
           p.puppet.pose.shade = 0.8 * dark;
+          p.puppet.pose.hidden = aspect < 1; // an upright picture has only room for the door
           p.puppet.pose.ry += Math.sign(-p.x || 1) * 0.5;
           if (!measuring) p.puppet.pose.x = u < T.jumps[0]! ? Math.sign(p.x - 0.01) * (2.6 + show.parts.indexOf(p) * 0.4) : Math.sign(p.x - 0.01) * 9;
         }

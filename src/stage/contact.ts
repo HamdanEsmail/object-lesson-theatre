@@ -35,8 +35,10 @@ export function touch(show: Performance, d: Doing, u: number, p: number, fade: n
   pa.bend += side * (0.3 * through - 0.15 * swing) * fade;
   if (hit < 0) return;
   const blow = Math.exp(-hit * 2.6) * Math.min(1, hit * 14);
-  pb.bend += side * (0.6 * blow + 0.08 * Math.sin(hit * 16) * Math.exp(-hit * 2));
-  pb.twist += side * 0.5 * blow;
+  pb.bend += side * (0.95 * blow + 0.08 * Math.sin(hit * 16) * Math.exp(-hit * 2));
+  pb.twist += side * 0.75 * blow;
+  pb.rz -= side * 0.3 * blow;
+  pb.x += side * 0.35 * blow;
   mixFace(pb.mask, moodFace(d.verb === 'slap' ? 'hurt' : 'shocked', stung), clamp(hit * 9), pb.mask);
   pb.mask.open = Math.max(pb.mask.open, 1.1 * blow);
   pb.mask.lookX = side * 0.7 * blow;
@@ -45,8 +47,11 @@ export function touch(show: Performance, d: Doing, u: number, p: number, fade: n
   mood.shake += film.calm ? 0 : 0.18 * pulse(hit, 0, 0.3);
   const head = show.subject(b.id);
   if (!head) return;
-  for (let i = 0; i < 6 && hit < 0.6; i++) {
-    const q = (i / 6) * 6.28, far = 0.3 + hit * 2.6;
-    film.bits.add('star', head.faceX - side * head.faceR + Math.cos(q) * far, head.faceY + Math.sin(q) * far, pb.z + 0.6, 0.34 * (1 - hit / 0.6), q);
+  if (film.gentle) return;
+  const x = head.faceX - side * head.faceR * 1.1, bang = ramp(hit, 0, 0.07, ease.back) * (1 - ramp(hit, 0.26, 0.14, ease.in));
+  film.bits.add('bang', x, head.faceY, 1.1, (d.verb === 'slap' ? 2.1 : 1.6) * bang, side * 0.2 + hit);
+  for (let i = 0; i < 9 && hit < 0.9; i++) {
+    const q = (i / 9) * 6.28, far = 0.7 + 2.6 * (1 - Math.exp(-hit * 4));
+    film.bits.add('star', x + Math.cos(q) * far, head.faceY + Math.sin(q) * far - hit * hit, 1, 0.52 * (1 - hit / 0.9), q + hit * 4);
   }
 }

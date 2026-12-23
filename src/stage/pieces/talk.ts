@@ -117,7 +117,8 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
       found.push(...(who.length ? who : show.parts.filter((p) => !p.puppet.pose.hidden).map((p) => subjectOf(p.puppet))));
     }
     // Whoever jumps with fright at the beginning keeps their head in the picture; whoever only arrives does not count.
-    for (const t of [0.2, 0.32]) {
+    const jumps = beats.flatMap(({ beat, a, b }) => (!isLine(beat) && beat.verb === 'jump' && a < shot.b && b > shot.a ? [(a + b) / 2 - shot.a] : []));
+    for (const t of [0.2, 0.32, ...jumps]) {
       play(shot.a + t);
       for (const id of shot.who) {
         const s = acts.subject(id);

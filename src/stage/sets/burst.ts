@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { halo, painted, rimmed, textureOf } from '../canvas';
+import { halo, painted, rimmed, shade, textureOf } from '../canvas';
 import { type Rgb, css, scaled, vivid } from '../colour';
 import { TAU, hash } from '../math';
 import { plainPaper } from '../paper-material';
@@ -59,19 +59,19 @@ export function rays([a, b]: readonly [string, string]): THREE.Mesh {
 export class Petals {
   readonly mesh: THREE.InstancedMesh;
   private readonly dummy = new THREE.Object3D();
-  constructor(private readonly n: number, confetti = false) {
+  constructor(private readonly n: number, private readonly confetti = false) {
     const map = textureOf(confetti ? painted(16, 10, (g) => {
       g.fillStyle = '#ffffff';
       g.fillRect(0, 0, 16, 10);
     }) : rimmed(128, 128, (g) => {
-      g.fillStyle = '#ff5f86';
+      g.fillStyle = shade(g, [0, 12, 0, 116], [[0, '#ff7d9c'], [1, '#e3204f']]);
       g.beginPath();
       g.moveTo(64, 12);
       g.bezierCurveTo(112, 30, 112, 96, 64, 116);
       g.bezierCurveTo(16, 96, 16, 30, 64, 12);
       g.fill();
     }, 5));
-    this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(confetti ? 0.2 : 0.26, confetti ? 0.12 : 0.26), plainPaper(map), n);
+    this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(confetti ? 0.25 : 0.44, confetti ? 0.15 : 0.44), plainPaper(map), n);
     this.mesh.frustumCulled = false;
     if (!confetti) return;
     const colours = [0xff5f86, 0xffd23f, 0x3fc1c9, 0x9b5de5, 0xff8c42, 0xfffdf6].map((c) => new THREE.Color(c));
@@ -82,7 +82,9 @@ export class Petals {
     for (let i = 0; i < this.n; i++) {
       const speed = 0.5 + hash(i + 8) * 0.7, phase = hash(i + 6) * 9;
       dummy.position.set(x + (hash(i) - 0.5) * 15 + Math.sin(t * 1.3 + phase) * 0.7, top - ((t * speed * 1.5 + phase) % (top + 1)), -3 + hash(i + 4) * 7);
-      dummy.rotation.set(t * 2.1 * speed + phase, t * 1.7 + phase, Math.sin(t + phase));
+      // paper spins, a petal rocks like a boat and never shows its thin side for long
+      if (this.confetti) dummy.rotation.set(t * 2.1 * speed + phase, t * 1.7 + phase, Math.sin(t + phase));
+      else dummy.rotation.set(1.05 * Math.sin(t * 2.1 * speed + phase), 0.9 * Math.sin(t * 1.7 + phase), t * 0.8 * speed + phase);
       dummy.updateMatrix();
       this.mesh.setMatrixAt(i, dummy.matrix);
     }

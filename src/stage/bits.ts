@@ -5,7 +5,7 @@ import { plainPaper } from './paper-material';
 import { tearPicture } from './puppet/garments';
 
 /** Small things in numbers: drops, puffs of smoke, sparkles, hearts. One draw call for each kind that is in the picture. */
-export type Bit = 'drop' | 'puff' | 'spark' | 'star' | 'heart' | 'flake' | 'shard' | 'pool' | 'halo' | 'ice' | 'dash' | 'cloud';
+export type Bit = 'drop' | 'puff' | 'spark' | 'star' | 'heart' | 'flake' | 'shard' | 'pool' | 'halo' | 'ice' | 'dash' | 'cloud' | 'bang' | 'cage';
 export interface BitLook {
   /** Width in shares of the height. */
   wide?: number;
@@ -30,6 +30,44 @@ const PICTURES: Record<Bit, () => HTMLCanvasElement> = {
       g.fill();
     }
   }, 5),
+  /** Where a hand has landed: a jagged star out of a comic. */
+  bang: () => rimmed(320, 320, (g) => {
+    g.translate(160, 160);
+    for (const [far, colour] of [[142, '#e3203c'], [112, '#ffd23f'], [66, '#fffdf0']] as const) {
+      g.fillStyle = colour;
+      g.beginPath();
+      for (let i = 0; i < 22; i++) {
+        const a = (i / 22) * TAU, r = far * (i % 2 ? 0.62 : 0.86 + 0.14 * Math.sin(i * 2.7));
+        g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      g.closePath();
+      g.fill();
+    }
+  }, 8),
+  /** Whoever is arrested gets it over the head. */
+  cage: () => rimmed(420, 420, (g) => {
+    const iron = shade(g, [0, 0, 420, 0], [[0, '#5b6b80'], [0.5, '#93a5ba'], [1, '#4a586c']]);
+    g.strokeStyle = iron;
+    g.lineCap = 'round';
+    g.lineWidth = 15;
+    for (let i = 0; i < 6; i++) {
+      g.beginPath();
+      g.moveTo(40 + i * 68, 60);
+      g.lineTo(40 + i * 68, 372);
+      g.stroke();
+    }
+    g.lineWidth = 26;
+    for (const y of [52, 380]) {
+      g.beginPath();
+      g.moveTo(28, y);
+      g.lineTo(392, y);
+      g.stroke();
+    }
+    g.lineWidth = 12;
+    g.beginPath();
+    g.arc(210, 32, 17, 0, TAU);
+    g.stroke();
+  }, 6),
   spark: () => painted(96, 96, (g) => {
     g.translate(48, 48);
     g.fillStyle = '#fffbe0';
