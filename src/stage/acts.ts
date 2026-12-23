@@ -79,7 +79,7 @@ export class Acts {
       const fact = this.ctx.scene.pins.find((p) => p.fact === d.args[0]);
       this.cards.set(d.index, new HudCard(film.world, quoteCard(d.text, fact?.quote ?? '', fact?.site ?? '', film.kind)));
     }
-    if (d.verb === 'clear') this.cards.set(d.index, new HudCard(film.world, stampArt('NOT GUILTY', '#1f8a4c')));
+    if (d.verb === 'clear' && !film.gentle) this.cards.set(d.index, new HudCard(film.world, stampArt('NOT GUILTY', '#1f8a4c')));
   }
 
   private prop(id: string, d: Doing) {
