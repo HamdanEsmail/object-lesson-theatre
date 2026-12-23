@@ -1,3 +1,4 @@
+import type { Object3D } from 'three';
 import type { Header, Paper } from '@shared/types';
 import type { FilmKind } from '@shared/words';
 import { SHADOW } from '../../shared/words';
@@ -18,7 +19,7 @@ import { office } from './sets/office';
 import { tunnel } from './sets/tunnel';
 import { villa } from './sets/villa';
 import { TableView } from './table';
-import type { World } from './world';
+import { type World, scrap } from './world';
 
 export interface Production extends Film {
   /** Takes everything off the stage; every picture begins with that. */
@@ -34,7 +35,7 @@ export function produce(world: World, table: TablePhoto, o: { kind: FilmKind; he
   const papers = new Map(header.papers.map((p) => [p.id, p]));
   const roles = new Map(header.cast.map((r) => [r.id, r]));
   const things = new Map(table.things.map((t) => [t.id, t]));
-  const hung = new Set<{ visible: boolean; removeFromParent(): unknown }>();
+  const hung = new Set<Object3D>();
 
   const picture = (id: string): HTMLCanvasElement => {
     const paper = papers.get(id);
@@ -108,11 +109,8 @@ export function produce(world: World, table: TablePhoto, o: { kind: FilmKind; he
     dispose() {
       for (const a of actors.values()) a.dispose();
       view.dispose();
-      for (const h of hung) h.removeFromParent();
-      for (const s of sets.values()) s.group.removeFromParent();
-      for (const x of [bits.group, petals.mesh, confetti.mesh]) x.removeFromParent();
       front.dispose();
-      world.camera.clear();
+      for (const x of [...hung, ...[...sets.values()].map((s) => s.group), bits.group, petals.mesh, confetti.mesh, ...world.camera.children]) scrap(x);
       world.afterAim.clear();
     },
   };

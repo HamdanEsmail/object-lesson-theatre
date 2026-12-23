@@ -36,10 +36,11 @@ export class Performance {
   /** Overrules where somebody looks: a point in the world. */
   attention: { x: number; y: number; k: number } | null = null;
 
-  constructor(private readonly ctx: PieceContext, ids: readonly string[], places: readonly Place[]) {
+  /** `pose`: everybody keeps one mood for the whole scene, as on a poster. */
+  constructor(private readonly ctx: PieceContext, ids: readonly string[], places: readonly Place[], pose?: (id: string) => Mood) {
     this.parts = ids.flatMap((id, i) => {
       const puppet = ctx.film.actor(id);
-      return puppet ? [{ id, puppet, y: 0, ...places[i]!, marks: this.score(id), lines: this.linesOf(id), seed: seedOf(id) }] : [];
+      return puppet ? [{ id, puppet, y: 0, ...places[i]!, marks: pose ? [{ t: -10, mood: pose(id), strength: 1 }] : this.score(id), lines: this.linesOf(id), seed: seedOf(id) }] : [];
     });
     this.byId = new Map(this.parts.map((p) => [p.id, p]));
   }

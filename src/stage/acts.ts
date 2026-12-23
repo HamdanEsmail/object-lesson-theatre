@@ -343,7 +343,7 @@ export class Acts {
     const mesh = this.signs.get(d.index);
     if (!mesh) return;
     const later = this.doing.find((x) => x.verb === 'sign' && x.args[0] === d.args[0] && x.a > d.a);
-    const s = this.subject(d.args[0] ?? '');
+    const s = this.show.subject(d.args[0] ?? '');
     const k = ramp(p, 0, 0.6, ease.pop) * (later ? 1 - ramp(u, later.a, 0.2) : 1);
     mesh.visible = !!s && k > 0.01;
     if (!s) return;

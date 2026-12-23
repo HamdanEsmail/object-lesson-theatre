@@ -5,6 +5,7 @@ import { HudCard } from '../hud';
 import { LIGHTS, mixLight } from '../light';
 import { ease, hash, pulse, ramp } from '../math';
 import { Performance, lineUp, subjectOf } from '../performance';
+import { poseOf } from '../character';
 import type { Piece } from './api';
 
 /** The curtain opens on the whole cast; the title lands on it word by word. */
@@ -14,7 +15,7 @@ export const title: Piece = {
     const { film, length } = ctx, { world, header, kind } = film;
     const narrow = world.aspect < 1;
     const ids = header.cast.map((r) => r.id).slice(0, narrow ? 3 : 5);
-    const show = new Performance(ctx, ids, lineUp(film, ids, 0.3));
+    const show = new Performance(ctx, ids, lineUp(film, ids, 0.3), (id) => poseOf(film, id));
     const words = titleLines(header.title, kind).map((c, i) => new HudCard(world, c, 720 + i));
     const line = new HudCard(world, ribbon(header.tagline, kind), 730);
     const lit = LIGHTS[film.gentle ? 'gentle' : kind === 'soap' ? 'warm' : 'office'];
@@ -43,7 +44,7 @@ export const title: Piece = {
         for (const s of all) s.top = top * (narrow ? 2.1 : 1.42);
         const near = frame(all, { size: 'full', aspect: world.aspect * (narrow ? 0.86 : 0.76), push: ramp(u, 0, length), yaw: 0.06 * Math.sin(u * 0.4) });
         // nobody needs so much floor under a title
-        const lift = narrow ? 0 : 0.055 * (near.p[2] - near.l[2]);
+        const lift = narrow ? 0 : 0.075 * (near.p[2] - near.l[2]);
         const cam: Cam = { ...near, p: [near.p[0], near.p[1] + lift, near.p[2]], l: [near.l[0], near.l[1] + lift, near.l[2]] };
         words.forEach((card, i) => {
           const k = ramp(u, land[i]!, 0.16, ease.in);

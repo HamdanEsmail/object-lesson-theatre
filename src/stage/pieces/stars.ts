@@ -8,6 +8,7 @@ import { LIGHTS, mixLight } from '../light';
 import { clamp, ease, hash, pulse, ramp } from '../math';
 import { Performance, subjectOf } from '../performance';
 import { burst } from '../sets/burst';
+import { poseOf } from '../character';
 import type { Piece } from './api';
 
 /** One card for each star: they jump into the light, take a pose, and the narrator says who they are. */
@@ -24,7 +25,7 @@ export const stars: Piece = {
       const set = burst(averageOf(actor.material.map!.image as HTMLCanvasElement, 0.5, 0.5, 0.2));
       film.hang(set.group);
       const as = thing ? `The ${thing.name}` : `A paper ${film.header.papers.find((p) => `paper:${p.id}` === role.body)?.label ?? role.body.replace('paper:', '')}`;
-      return [{ role, set, beat, words: new HudCard(world, starText(as, role.name, role.part, film.kind)), show: new Performance(ctx, [role.id], [{ x: 0, z: 0 }]), a: i ? beat.a - 0.5 : 0, line: beat.beat as Line }];
+      return [{ role, set, beat, words: new HudCard(world, starText(as, role.name, role.part, film.kind)), show: new Performance(ctx, [role.id], [{ x: 0, z: 0 }], (id) => poseOf(film, id)), a: i ? beat.a - 0.5 : 0, line: beat.beat as Line }];
     });
     const cues: Cue[] = cards.flatMap(({ a }): Cue[] => [{ t: a, noise: 'whoosh' }, { t: a + 0.42, noise: 'pop' }]);
     return {
@@ -50,7 +51,7 @@ export const stars: Piece = {
           cam = frame([s], { size: 'full', aspect: world.aspect, push: clamp(q / (end - a)) });
         } else cam = frame([s], { size: 'full', aspect: world.aspect, push: clamp(q / (end - a)), lead: side });
         const k = ramp(q, 0.5, 0.35, ease.back);
-        words.set({ x: narrow ? 0.5 : side < 0 ? 0.3 : 0.7, y: (narrow ? 0.24 : 0.44) + 0.004 * Math.sin(u * 2), w: narrow ? 0.88 : 0.5, tall: narrow ? 0.34 : 0.62, k, rz: -0.03 });
+        words.set({ x: narrow ? 0.5 : side < 0 ? 0.3 : 0.7, y: (narrow ? 0.24 : 0.44) + 0.004 * Math.sin(u * 2), w: narrow ? 0.88 : 0.47, tall: narrow ? 0.34 : 0.62, k, rz: -0.03 });
         mixLight(LIGHTS.burst, LIGHTS.burst, 0, world.light);
         world.lens.vignette = world.light.vignette;
         // a short white wipe between two cards

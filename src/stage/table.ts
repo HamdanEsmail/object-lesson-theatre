@@ -2,12 +2,13 @@ import type { Thing } from '@shared/types';
 import * as THREE from 'three';
 import type { Cam, TablePhoto } from './api';
 import { averageAround, blurred, canvas, inkOf, painted, textureOf } from './canvas';
+import { project } from './camera';
 import { type PhotoSource, cutThing, sizeOf } from './cut';
 import { TAU, clamp, ease, mix, ramp, seedOf } from './math';
 import { upright } from './outline';
 import { Puppet } from './puppet/body';
 import type { Pose } from './puppet/pose';
-import type { World } from './world';
+import { type World, scrap } from './world';
 
 /** The photo is this wide in the world. */
 const WIDE = 12;
@@ -35,7 +36,7 @@ export class TableView {
   private readonly around: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshLambertMaterial>;
   private readonly hinge = new THREE.Group();
   private readonly own: Puppet[] = [];
-  private readonly reachX: number;
+  private seat = { aspect: 0, d: 0 };
 
   /** `actors`: things that already have a puppet, because they play in the film. The others get a plain one. */
   constructor(private readonly world: World, readonly table: TablePhoto, actors: ReadonlyMap<string, Puppet> = new Map()) {
@@ -80,7 +81,6 @@ export class TableView {
         x: (f.cx + down.x * cos + down.y * sin) * high - WIDE / 2, z: (f.cy - down.x * sin + down.y * cos) * high - high / 2,
       };
     });
-    this.reachX = Math.max(2, ...table.things.map((t) => Math.max(Math.abs(t.box.x - 0.5), Math.abs(t.box.x + t.box.w - 0.5)) * WIDE));
   }
 
   nap(thing: string): Nap | undefined {
@@ -120,24 +120,35 @@ export class TableView {
     const d = Math.max(this.high / 2 / slope, WIDE / 2 / slope / this.world.aspect);
     return { p: [0, d, 0.004], l: [0, 0, 0], f };
   }
-  /** From the chair in front of the table. */
+  /** From the chair in front of the table: as near as possible while everybody who has got up is still in the picture. */
   chair(near = 0): Cam {
-    const f = this.world.aspect < 1 ? 42 : 36, slope = Math.tan((f / 720) * TAU);
-    const wide = Math.max(this.reachX * 2 + 1.2, this.world.aspect < 1 ? 0 : (this.high + 1) * this.world.aspect * 0.86);
-    const d = (wide / 2 / slope / this.world.aspect) * (1 - 0.1 * near);
-    return { p: [0.1, 0.55 + d * 0.62, d * 0.78], l: [0, 0.5, -0.3], f };
+    const { aspect } = this.world;
+    if (this.seat.aspect !== aspect) this.seat = { aspect, d: this.distance(aspect) };
+    return this.from(this.seat.d * (1 - 0.06 * near), aspect);
+  }
+  private from(d: number, aspect: number): Cam {
+    // the longer the table, the more from above
+    const steep = clamp(0.62 + (this.high - 9) * 0.03, 0.55, 0.85);
+    return { p: [0.1, 0.55 + d * steep, d * Math.sqrt(1 - steep * steep)], l: [0, 0.5, -0.3], f: aspect < 1 ? 42 : 36 };
+  }
+  private distance(aspect: number): number {
+    for (let d = 6; d < 60; d *= 1.05) {
+      const cam = this.from(d, aspect);
+      const all = this.naps.every(({ x, z, scale, puppet: { build } }) => {
+        const half = (build.width / 2) * scale + 0.25, top = build.height * scale + 0.3;
+        return [[x - half, 0], [x + half, 0], [x - half, top], [x + half, top]].every(([px, py]) => {
+          const [u, v] = project(cam, aspect, [px!, py!, z]);
+          return u > 0.01 && u < 0.99 && v > 0.03 && v < 0.98;
+        });
+      });
+      if (all) return d;
+    }
+    return 60;
   }
 
   dispose(): void {
-    this.group.removeFromParent();
     for (const p of this.own) p.dispose();
-    this.group.traverse((o) => {
-      if (!(o instanceof THREE.Mesh)) return;
-      o.geometry.dispose();
-      const m = o.material as THREE.MeshBasicMaterial;
-      m.map?.dispose();
-      m.dispose();
-    });
+    scrap(this.group);
   }
 }
 

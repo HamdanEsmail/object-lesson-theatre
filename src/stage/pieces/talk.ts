@@ -73,14 +73,18 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
     o.dress?.(u, stage);
   };
 
-  /** In a picture with one face nobody else is half cut off at the edge: they take a step aside, as actors do for the camera. */
+  /** Nobody is half cut off at the edge of a picture that is not about them: they take a step aside, as actors do for the camera. */
   const makeRoom = (u: number) => {
     const i = shotAt(shots, u), shot = shots[i]!;
-    const alone = shot.who.length === 1 && shot.size !== 'full' && shot.size !== 'wide' ? show.part(shot.who[0]!) : undefined;
-    if (!alone) return;
+    const meant = show.parts.filter((p) => shot.who.includes(p.id));
+    if (!meant.length || meant.length === show.parts.length || shot.size === 'wide') return;
+    const left = Math.min(...meant.map((p) => p.x)), right = Math.max(...meant.map((p) => p.x));
     const k = shot.via === 'glide' ? ease.soft(clamp((u - shot.a) / 0.6)) : 1;
     const wide = ASIDE * (world.aspect < 1 ? 0.6 : acts.pinned(shot.a + 0.2) ? 1.8 : 1);
-    for (const p of show.parts) if (p !== alone) p.puppet.pose.x += (Math.sign(p.x - alone.x) || 1) * (wide + p.puppet.build.width * 0.4) * k;
+    for (const p of show.parts) {
+      const side = p.x < left ? -1 : p.x > right ? 1 : 0;
+      p.puppet.pose.x += side * (wide + p.puppet.build.width * 0.4) * k;
+    }
   };
 
   const narrow = world.aspect < 1;

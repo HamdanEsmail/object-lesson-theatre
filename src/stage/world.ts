@@ -148,3 +148,16 @@ function lensMaterial(): THREE.ShaderMaterial {
       }`,
   });
 }
+
+/** Takes something out of the world and gives back the memory of the graphics card. */
+export function scrap(thing: THREE.Object3D): void {
+  thing.removeFromParent();
+  thing.traverse((o) => {
+    const { geometry, material } = o as THREE.Mesh;
+    geometry?.dispose();
+    for (const m of material ? [material].flat() : []) {
+      (m as THREE.MeshBasicMaterial).map?.dispose();
+      m.dispose();
+    }
+  });
+}
