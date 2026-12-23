@@ -1,6 +1,6 @@
 import { v } from 'convex/values';
 import {
-  type Gate, type Page, type RawPage, checkQuotes, enoughPages, gateAsk, grumbleAsk, isSolid, pickPages, searchFor, sheetAsk,
+  type Gate, type Page, type RawPage, checkQuotes, enoughPages, gateAsk, grumbleAsk, isSolid, pickPages, searchesFor, sheetAsk,
   shuffleChoices,
 } from '../../writer';
 import type { Sheet } from '../../shared/types';
@@ -45,15 +45,17 @@ export const prepare = internalAction({
 /** Reads pages and writes the answer sheet. When it is not solid it reads wider, once. null: nothing to trust. */
 async function answer(log: Log, crew: Crew, gate: Gate, gentle: boolean): Promise<Sheet | null> {
   const raw: RawPage[] = [];
+  // A page about dementia does not say "Grandpa": the words of the searches know it too.
+  const about = [gate.question, ...gate.search].join(' ');
   const read = async (wider: boolean): Promise<Page[]> => {
     const label = wider ? 'Looking further afield' : 'Reading what museums and universities say';
     const found = await log.run(
       { key: wider ? 'search-2' : 'search', label, partner: 'Firecrawl' },
-      async () => ({ value: await crew.search(searchFor(gate, wider), gate.question), micros: 0 }),
-      (pages) => placesOf(pickPages(pages, gate.question)),
+      async () => ({ value: await crew.search(searchesFor(gate, wider), about), micros: 0 }),
+      (pages) => placesOf(pickPages(pages, about)),
     );
     raw.push(...found);
-    return pickPages(raw, gate.question);
+    return pickPages(raw, about);
   };
   let wide = false;
   let pages = await read(false).catch((error) => (report(error, 'search'), []));

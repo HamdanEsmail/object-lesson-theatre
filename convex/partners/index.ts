@@ -15,7 +15,8 @@ export interface Crew {
   /** `whole` is false when the text stops in the middle. */
   stream(ask: Ask<string>, onText: (text: string) => void, stop: AbortSignal): Promise<Paid<{ text: string; whole: boolean }>>;
   /** Finds pages about the question and reads the best of them. */
-  search(wish: Search, question: string): Promise<RawPage[]>;
+  /** `about`: the words by which one knows a page that helps. */
+  search(wishes: Search[], about: string): Promise<RawPage[]>;
   /** null: nobody speaks, the line is a caption. After `until` it would come too late. */
   speak(text: string, voice: Voice, until: number): Promise<Spoken | null>;
   hear(audio: ArrayBuffer, type: string): Promise<string>;
@@ -29,6 +30,6 @@ export function crewFor(ctx: ActionCtx, kind: FilmKind = 'detective'): Crew {
   if (isFake()) return fakeCrew(kind);
   return {
     ask: askClaude, stream: streamClaude, speak, hear, cut: (job) => cutOut(ctx, job),
-    search: (wish, question) => search(wish, { choose: (found) => whatToRead(found, question), enough: (pages) => plentyOfPages(pickPages(pages, question)) }),
+    search: (wishes, about) => search(wishes, { choose: (found, early) => whatToRead(found, about, early), enough: (pages) => plentyOfPages(pickPages(pages, about)) }),
   };
 }

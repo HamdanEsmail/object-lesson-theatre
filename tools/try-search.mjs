@@ -8,7 +8,7 @@ const [wishes, out] = process.argv.slice(2);
 const { name, searches = [], known = [], compare } = JSON.parse(readFileSync(wishes, 'utf8'));
 if (!searches.length) process.exit(0);
 await build({ entryPoints: ['writer/index.ts'], bundle: true, format: 'esm', outfile: '/tmp/writer-only.mjs', logLevel: 'error' });
-const { searchFor, whatToRead, trust } = await import('/tmp/writer-only.mjs');
+const { searchesFor, whatToRead, trust } = await import('/tmp/writer-only.mjs');
 const WEEK = 7 * 24 * 3_600_000;
 const nap = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
@@ -22,25 +22,26 @@ async function post(what, body) {
 }
 const lines = [];
 for (const { question, query, wide } of searches) {
-  const wish = searchFor({ search: [query, query] }, false), { excludeDomains: _, ...open } = wish;
+  const { includeDomains: _, ...open } = searchesFor({ search: [query, query] }, false)[0];
   if (compare) {
-    // Which part of the wish costs the time? One after the other, so that they do not wait for each other.
-    const { safe: _s, ...unsafe } = wish;
+    // Which way of asking is quick and still finds good places? One after the other, so that they do not wait for each other.
+    const sites = (list) => list.map((k) => `site:${k}`).join(' OR ');
     const ways = {
-      'as it is': wish, 'nobody excluded': open, 'not safe': unsafe, 'five instead of ten': { ...wish, limit: 5 }, 'only words': { query, limit: 10 },
-      'known places': { ...open, includeDomains: known }, 'known places, wide': { ...open, query: wide, includeDomains: known }, 'known places, wide, only words': { query: wide, limit: 10, includeDomains: known },
+      'whole web, nobody excluded': open, 'known places as a list': { ...open, includeDomains: known }, 'known places, half of them': { ...open, includeDomains: known.slice(0, 11) },
+      'edu, gov, wikipedia as words': { ...open, query: `${query} (${sites(['edu', 'gov', 'wikipedia.org'])})` }, 'known places as words': { ...open, query: `${query} (${sites(known.slice(0, 16))})` },
+      'known places, expert words': { ...open, query: wide, includeDomains: known },
     };
     lines.push(`## ${question}`, '');
     for (const [way, body] of Object.entries(ways)) {
       const { seconds, status, answer } = await post('search', body);
       const web = (answer.data?.web ?? []).filter((e) => e?.url);
-      lines.push(`- ${way}: ${seconds} s, ${status}, ${web.length} found, ${answer.creditsUsed ?? '?'} credits. ${way.includes('wide') || way === 'only words' ? web.map((e) => e.url).join(' ') : ''}`);
+      lines.push(`- ${way}: ${seconds} s, ${status}, ${web.length} found, ${answer.creditsUsed ?? '?'} credits. ${web.map((e) => e.url).join(' ')}`);
       await nap(1500);
     }
     lines.push('');
     continue;
   }
-  const lists = await Promise.all([post('search', wish), post('search', { ...open, includeDomains: known })]);
+  const lists = await Promise.all([post('search', open), post('search', { ...open, includeDomains: known })]);
   lines.push(`## ${question}`, '');
   const found = lists.map(({ seconds, status, answer }, i) => {
     const web = (answer.data?.web ?? []).filter((e) => e?.url).map((e) => ({ url: e.url, title: e.title, about: e.description }));

@@ -4,7 +4,7 @@ import type { Gate } from './gate';
 export interface Search {
   query: string;
   limit: number;
-  excludeDomains: string[];
+  includeDomains?: string[];
   safe: boolean;
   timeout: number;
 }
@@ -31,14 +31,14 @@ export interface Page {
 /** Places where anybody writes anything, the big shops, and places that show no text without signing in. */
 const NOISE = [
   'reddit.com', 'quora.com', 'pinterest.com', 'youtube.com', 'tiktok.com', 'facebook.com', 'instagram.com', 'x.com',
-  'stackexchange.com', 'answers.com', 'brainly.com', 'chegg.com', 'coursehero.com', 'amazon.com', 'ebay.com', 'etsy.com', 'linkedin.com',
+  'threads.com', 'medium.com', 'substack.com', 'stackexchange.com', 'answers.com', 'brainly.com', 'brainly.in', 'chegg.com', 'coursehero.com', 'amazon.com', 'ebay.com', 'etsy.com', 'linkedin.com',
 ];
 
 /** Museums, universities, journals and offices first, then good science desks, then everybody else. */
 const TRUST: [number, RegExp][] = [
   [3, /(\.edu|\.gov|\.mil|\.ac\.[a-z]{2}|\.edu\.[a-z]{2}|\.gov\.[a-z]{2}|\.nhs\.uk|\.int)$/],
-  [3, /(^|\.)(nature\.com|science\.org|plos\.org|pnas\.org|cell\.com|royalsociety\.org|acs\.org|aps\.org|rsc\.org|aip\.org|si\.edu|exploratorium\.edu|nasa\.gov|esa\.int|britannica\.com|sciencemuseum\.org\.uk|nhm\.ac\.uk|amnh\.org|mayoclinic\.org|clevelandclinic\.org|kew\.org|cern\.ch|ecb\.europa\.eu|bankofengland\.co\.uk)$/],
-  [2, /(^|\.)(scientificamerican\.com|smithsonianmag\.com|nationalgeographic\.(com|org)|newscientist\.com|physicsworld\.com|the-scientist\.com|sciencenews\.org|theconversation\.com|bbc\.(com|co\.uk)|livescience\.com|space\.com|quantamagazine\.org|sciencealert\.com|medlineplus\.gov|khanacademy\.org|wikipedia\.org|sciencefocus\.com|popsci\.com|eff\.org|mozilla\.org|ietf\.org|w3\.org|cloudflare\.com|investopedia\.com|imf\.org|worldbank\.org)$/],
+  [3, /(^|\.)(nature\.com|science\.org|plos\.org|pnas\.org|cell\.com|royalsociety\.org|acs\.org|aps\.org|rsc\.org|aip\.org|si\.edu|exploratorium\.edu|nasa\.gov|esa\.int|britannica\.com|sciencemuseum\.org\.uk|nhm\.ac\.uk|amnh\.org|mayoclinic\.org|hopkinsmedicine\.org|kidshealth\.org|alz\.org|alzheimers\.org\.uk|clevelandclinic\.org|kew\.org|cern\.ch|ecb\.europa\.eu|bankofengland\.co\.uk)$/],
+  [2, /(^|\.)(scientificamerican\.com|smithsonianmag\.com|nationalgeographic\.(com|org)|newscientist\.com|physicsworld\.com|the-scientist\.com|sciencenews\.org|theconversation\.com|bbc\.(com|co\.uk)|livescience\.com|space\.com|quantamagazine\.org|sciencealert\.com|medlineplus\.gov|khanacademy\.org|wikipedia\.org|sciencefocus\.com|popsci\.com|eff\.org|mozilla\.org|ietf\.org|w3\.org|cloudflare\.com|snexplores\.org|howstuffworks\.com|childrensmuseum\.org|wonderopolis\.org|physicsclassroom\.com|snopes\.com|investopedia\.com|imf\.org|worldbank\.org)$/],
 ];
 export function trust(url: string): number {
   const host = hostOf(url);
@@ -64,24 +64,34 @@ const hostOf = (url: string) => {
   }
 };
 
-export const searchFor = (gate: Pick<Gate, 'search'>, wider: boolean): Search => ({
-  query: gate.search[wider ? 1 : 0].slice(0, 300),
-  limit: 10,
-  excludeDomains: NOISE,
-  safe: true,
-  timeout: 8_000,
-});
+/** Places that explain things well and answer quickly. They are asked by themselves, because the first ten of the whole web are often shops and small blogs. */
+const KNOWN = [
+  'exploratorium.edu', 'nasa.gov', 'si.edu', 'loc.gov', 'noaa.gov', 'usgs.gov', 'nih.gov', 'nhs.uk', 'mayoclinic.org', 'kidshealth.org', 'alz.org',
+  'acs.org', 'physicsclassroom.com', 'britannica.com', 'wikipedia.org', 'scientificamerican.com', 'smithsonianmag.com', 'nationalgeographic.com',
+  'livescience.com', 'theconversation.com', 'snexplores.org', 'howstuffworks.com', 'bbc.co.uk',
+];
+
+/** The first time the places we know and the whole web, side by side. The second time the whole web in wider words. */
+export function searchesFor({ search: [exact, wide] }: Pick<Gate, 'search'>, wider: boolean): Search[] {
+  const wish = (query: string) => ({ query: query.slice(0, 300), limit: 10, safe: true, timeout: 11_000 });
+  // Naming those we do not want would take Firecrawl six seconds longer. `whatToRead` leaves them out.
+  return wider ? [wish(wide)] : [{ ...wish(exact), includeDomains: KNOWN }, wish(exact)];
+}
 
 const isNoise = (site: string) => NOISE.some((n) => site === n || site.endsWith(`.${n}`));
 
-/** Which addresses are worth reading, the best first. Long papers in PDF are slow and cost a credit for every page. */
-export function whatToRead(found: Found[], question: string): string[] {
+/**
+ * Which addresses are worth reading, the best first. Long papers in PDF are slow and cost a credit for every page.
+ * `trusted`: only of those one can trust.
+ */
+export function whatToRead(found: Found[], question: string, trusted = false): string[] {
   const wanted = stems(question), sites = new Set<string>();
   return found
     .flatMap(({ url, title, about }, rank) => {
-      const site = hostOf(url), low = `${title ?? ''} ${about ?? ''}`.toLowerCase();
+      const site = hostOf(url), low = `${title ?? ''} ${about ?? ''} ${url}`.toLowerCase(), hits = wanted.filter((w) => low.includes(w)).length;
+      if (hits < Math.min(2, wanted.length) || (trusted && trust(url) < 2)) return [];
       if (!site || isNoise(site) || isShop({ url }) || /\.pdf($|[?#])/i.test(url)) return [];
-      return [{ url, site, worth: trust(url) * 2 - rank * 0.4 + wanted.filter((w) => low.includes(w)).length * 0.5 }];
+      return [{ url, site, worth: trust(url) * 2 - rank * 0.4 + Math.min(hits, 5) * 0.5 }];
     })
     .sort((a, b) => b.worth - a.worth)
     .filter(({ site }) => !sites.has(site) && sites.add(site))

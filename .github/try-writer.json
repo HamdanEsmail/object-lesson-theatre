@@ -1,5 +1,5 @@
 {
-  "name": "7-what-takes-so-long",
+  "name": "8-quick-and-good",
   "known": [
     "nih.gov",
     "nhs.uk",
@@ -27,14 +27,14 @@
   ],
   "searches": [
     {
-      "question": "Why is the sea salty?",
-      "query": "why is the sea salty but rivers are not",
-      "wide": "ocean salinity source of salt"
+      "question": "Why do leaves change color?",
+      "query": "why do leaves change color in autumn",
+      "wide": "chlorophyll breakdown carotenoids anthocyanin autumn leaves"
     },
     {
-      "question": "Why do I get goosebumps?",
-      "query": "why do we get goosebumps when cold or scared",
-      "wide": "goosebumps piloerection arrector pili reflex"
+      "question": "Why does bread get stale?",
+      "query": "why does bread go stale",
+      "wide": "starch retrogradation bread staling"
     }
   ],
   "compare": true
