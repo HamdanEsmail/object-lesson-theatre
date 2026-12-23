@@ -176,7 +176,7 @@ export const ACTS = {
   pin: { args: 'what:fact|paper words:text', does: 'pins a card to the evidence board, or lays it into the letter; a fact brings its source along' },
   link: { args: 'a:fact|who b:fact|who', does: 'a red thread between two cards or suspects' },
   clear: { args: 'who:role', does: 'stamp NOT GUILTY: this suspect is out' },
-  arrest: { args: 'who:role', does: 'handcuffs click' },
+  arrest: { args: 'who:role', does: 'a cage falls over them with a clang' },
   fx: { args: 'who:who effect:effect colour?:colour amount?:little|half|full', does: 'something happens to a body: see the effects' },
   wait: { args: '', does: 'one long breath of silence' },
 } as const satisfies Record<string, Verb>;
@@ -280,7 +280,7 @@ export const PIECES = {
   },
   button: {
     soap: 'The last laugh: a slap, a faint, almost a kiss.',
-    detective: 'The last laugh: handcuffs, a falling hat, the phone rings again.',
+    detective: 'The last laugh: a falling cage, a falling hat, the phone rings again.',
     opts: '',
     use: 'One to three short lines and one or two moves. Comes back to the first joke.',
   },

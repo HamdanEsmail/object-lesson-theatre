@@ -5,7 +5,7 @@ export const NOISES = [
   // people
   'slap', 'thud', 'step', 'knock', 'sniff', 'heartbeat',
   // house
-  'door', 'phone', 'lamp', 'tick', 'glass', 'typewriter', 'flashbulb', 'handcuffs', 'pin', 'thunder', 'rain', 'wind',
+  'door', 'phone', 'lamp', 'tick', 'glass', 'typewriter', 'flashbulb', 'clang', 'pin', 'thunder', 'rain', 'wind',
   // inside
   'drip', 'splash', 'bubble', 'zap', 'ding', 'sparkle', 'squeeze', 'stretch', 'crack', 'burst', 'sizzle', 'freeze', 'hum', 'slide-up', 'slide-down', 'click', 'coin',
   // music that comments

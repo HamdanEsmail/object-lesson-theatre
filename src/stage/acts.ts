@@ -40,7 +40,7 @@ const state = moodFace('calm'), flight = { x: 0, y: 0, z: 0, turn: 0, size: 0 },
 
 const NOISE: Partial<Record<Act, Cue['noise']>> = {
   enter: 'whoosh', leave: 'whoosh', jump: 'boing', faint: 'thud', slap: 'slap', show: 'pop', hide: 'flap', sign: 'pop', thunder: 'thunder', spot: 'lamp',
-  pin: 'pin', clear: 'stamp', arrest: 'handcuffs', kneel: 'thud', push: 'whoosh', give: 'flap', petals: 'sting-love',
+  pin: 'pin', clear: 'stamp', arrest: 'clang', kneel: 'thud', push: 'whoosh', give: 'flap', petals: 'sting-love',
 };
 const FX_NOISE: Partial<Record<Effect, Cue['noise']>> = {
   grow: 'stretch', shrink: 'squeeze', swell: 'stretch', squash: 'squeeze', stretch: 'stretch', wrinkle: 'fold', fill: 'bubble', freeze: 'freeze',

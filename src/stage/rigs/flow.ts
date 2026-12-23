@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ARTS } from '@shared/words';
 import type { Cue, MakeRig } from '../api';
 import { clamp, ease, hash, mix, pulse, ramp } from '../math';
 import { backdrop } from './backdrop';
@@ -126,10 +127,19 @@ export const flow: MakeRig = (ctx) => {
   const cork = plug ? null : sheet('<path d="M30 22Q100 2 170 22L156 178Q100 198 44 178Z" fill="#8a5a30"/><path d="M34 26Q100 8 160 24L148 172Q96 188 50 172Z" fill="#c98f52"/><g fill="#8a5a30"><circle cx="70" cy="60" r="7"/><circle cx="120" cy="90" r="9"/><circle cx="82" cy="128" r="8"/><circle cx="128" cy="146" r="6"/><circle cx="104" cy="44" r="5"/></g>', 200, 200, R * 1.7);
   if (plug) group.add(plug.group);
   if (cork) group.add(cork);
-  const names = (['tube', 'gate', 'from', 'to'] as const).filter((p) => opts[p]).map((part) => {
+  // an end that is a picture needs no name
+  const names = (['tube', 'gate', 'from', 'to'] as const).filter((p) => opts[p] && !(p !== 'tube' && p !== 'gate' && opts[p]! in ARTS)).map((part) => {
     const label = ctx.label(opts[part]!), k = part === 'tube' ? (gated && !upright ? 0.6 : 0.5) : part === 'gate' ? GATE : part === 'from' ? (upright ? 0.17 : 0.2) : upright ? 0.83 : 0.8;
     group.add(label.group);
     return { part, label, k, up: part === 'tube' || part === 'gate' ? 1 : -1 };
+  });
+  /** Ends that are things stand there as pictures, in front of the two mouths of the channel: a pot, a finger, the lungs. */
+  const ends = (['from', 'to'] as const).flatMap((part) => {
+    const word = opts[part];
+    if (!word || !(word in ARTS)) return [];
+    const picture = ctx.paper(word);
+    group.add(picture.group);
+    return [{ part, picture, face: /finger|person|baby|cat|dog|hand|foot/.test(word) }];
   });
   /** A point beside the middle line. */
   const beside = (k: number, aside: number, out: { x: number; y: number }) => {
@@ -234,6 +244,16 @@ export const flow: MakeRig = (ctx) => {
         place(cork, px, py, 0.16, path.turn(PLUG) + wobble);
         cork.scale.setScalar(w / (2 * R));
       }
+      const flowing = speed.at(u);
+      ends.forEach(({ part, picture, face }, i) => {
+        const side = part === 'from' ? -1 : 1, high = upright ? 1.7 : 2.7, k = high / picture.h;
+        const reached = cargo ? loads.some((l) => u > l.b + 0.9) : u > 1.4, taking = flowing < -0.4;
+        const [x, y] = upright ? [side * 1.75, side < 0 ? path.y(0.1) - R - WALL - 1.75 : 0.35] : [side < 0 ? -3.7 : 3.25, 0.55];
+        picture.set({
+          x: x + (face && reached ? 0.035 * Math.sin(u * 31) : 0), y: y + 0.03 * Math.sin(u * 2.1 + i), z: 0.85, k: k * ramp(u, 0.2 + i * 0.2, 0.5, ease.back),
+          ...(face ? { face: { mood: !reached ? 'calm' as const : taking ? 'scared' as const : 'shocked' as const, look: [-0.7, 0.2] as [number, number] }, tint: taking ? '#6fb7ff' : '#ff5a2a', tintK: reached ? 0.34 : 0 } : {}),
+        }, u);
+      });
       names.forEach(({ part, label, k, up }, i) => {
         beside(k, up * (wide(k) + WALL * 1.1 + 0.34), p);
         // names of ends stand beside the heap that lies there; upright there is room in the two free corners

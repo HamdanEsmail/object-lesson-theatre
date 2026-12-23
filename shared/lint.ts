@@ -16,7 +16,7 @@ export const LIMITS = {
   castMin: 3,
   castMax: 5,
   gentleCastMin: 2,
-  intro: 8,
+  intro: 10,
   wake: 26,
   line: 18,
   scene: 48,
