@@ -24,7 +24,7 @@ const check = async (name, run) => {
   try {
     await run(env(name));
   } catch (e) {
-    say(`${name}: could not ask (${e.name})`);
+    say(`${name}: could not ask (${e.name}${e.status ? ` ${e.status}` : ''})`);
   }
 };
 
@@ -96,6 +96,29 @@ await check('ASSEMBLYAI_API_KEY', async (key) => {
   });
   const bytes = (await s.arrayBuffer()).byteLength;
   say(`ASSEMBLYAI_API_KEY: ${s.status === 200 ? `speaks (${s.headers.get('X-TTS-Audio-Duration-Ms')} ms of speech in ${Date.now() - t0} ms, ${bytes} bytes)` : `speaking REFUSED (${s.status})`}`);
+});
+
+// A real question for the one who steps in when Firecrawl has no time, with the code of the app.
+await build({ stdin: { contents: "export { tinyfish } from './convex/partners/tinyfish'; export { searchesFor, pickPages, whatToRead } from './writer';", resolveDir: '.', loader: 'ts' }, bundle: true, format: 'esm', outfile: '/tmp/tinyfish.mjs', logLevel: 'error' });
+await check('TINYFISH_API_KEY', async () => {
+  const { tinyfish, searchesFor, pickPages, whatToRead } = await import('/tmp/tinyfish.mjs');
+  const question = 'why blowing puts out a candle but makes a campfire bigger', [known, , web] = searchesFor({ search: [question, 'candle flame blowout campfire embers oxygen'] }, false);
+  const timed = async (job) => {
+    const t0 = Date.now();
+    return [await job, ((Date.now() - t0) / 1000).toFixed(1)];
+  };
+  const found = [];
+  for (const [name, wish] of [['the places we know', known], ['the whole web', web]]) {
+    const [list, seconds] = await timed(tinyfish.find(wish, AbortSignal.timeout(20_000)));
+    found.push(...list);
+    say(`TINYFISH_API_KEY: works; ${list.length} addresses in ${name} in ${seconds} s: ${list.slice(0, 6).map((f) => new URL(f.url).hostname).join(', ')}`);
+  }
+  const pages = await Promise.all(whatToRead(found, `${question} ${question}`).slice(0, 5).map(async (url) => {
+    const [page, seconds] = await timed(tinyfish.read(url, AbortSignal.timeout(20_000)).catch((e) => say(`TINYFISH_API_KEY: ${url}: ${e.message}`)));
+    say(`TINYFISH_API_KEY: ${page ? `read ${page.markdown.length} letters` : 'nothing to read'} in ${seconds} s: ${url}`);
+    return page;
+  }));
+  say(`TINYFISH_API_KEY: good enough for the answer: ${pickPages(pages.filter(Boolean), `${question} ${question}`).map((p) => `${p.site} (${p.text.length}${p.aside ? ', aside' : ''})`).join(', ')}`);
 });
 
 // The one without a key: does it find the right articles for a question the way children ask it?

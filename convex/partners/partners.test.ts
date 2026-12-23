@@ -4,7 +4,10 @@ import { VOICES } from '../../shared/words';
 import { costOf } from '../lib/money';
 import { Costly } from '../lib/steps';
 import { askClaude, streamClaude } from './claude';
-import { search } from './firecrawl';
+import { crewFor } from '.';
+import { firecrawl as librarian } from './firecrawl';
+import { search } from './search';
+import { tinyfish } from './tinyfish';
 import { encyclopedia } from './wikipedia';
 import { VOICE_IDS, hear, narratorOf, speak } from './voices';
 
@@ -121,7 +124,7 @@ describe('Firecrawl', () => {
   test('takes both lists in turn, reads at most five pages, and another one for each that is not there', async () => {
     const lists: Record<string, Response> = { known: list('https://a.edu', 'https://b.edu', 'https://c.edu'), web: list('https://a.edu', 'https://d.com', 'https://e.com', 'https://f.com', 'https://g.com') };
     const calls = firecrawl((what) => lists[what] ?? (what === 'https://c.edu' ? page('gone', 404) : page()));
-    const pages = await search(both, all);
+    const pages = await search(librarian, both, all);
     expect(pages[0]).toEqual({ url: 'https://a.edu', title: 'A', markdown: 'text' });
     expect(pages.map((p) => p.url)).not.toContain('https://c.edu');
     expect(pages).toHaveLength(5);
@@ -130,27 +133,59 @@ describe('Firecrawl', () => {
   });
   test('reads whom it can trust while the other search is still under way, and stops when it is enough', async () => {
     const calls = firecrawl((what) => (what === 'known' ? list('https://slow.edu', 'https://a.edu', 'https://shop.com') : what === 'web' || what.includes('slow') ? never() : page()));
-    expect(await search(both, { ...all, enough: (pages) => pages.length === 1 })).toHaveLength(1);
+    expect(await search(librarian, both, { ...all, enough: (pages) => pages.length === 1 })).toHaveLength(1);
     expect(read(calls)).toEqual(['https://slow.edu', 'https://a.edu']);
   });
   test('lives with one search that fails, but not with two', async () => {
     firecrawl((what) => (what === 'known' ? new Response('', { status: 500 }) : what === 'web' ? list('https://a.com') : page()));
-    expect(await search(both, all)).toHaveLength(1);
+    expect(await search(librarian, both, all)).toHaveLength(1);
     firecrawl(() => new Response('', { status: 500 }));
-    await expect(search(both, all)).rejects.toThrow('Firecrawl says 500');
+    await expect(search(librarian, both, all)).rejects.toThrow('Firecrawl says 500');
   });
-  test('when too many pages were read in a minute, one search brings the texts along', async () => {
-    const calls = firecrawl((what) => (what.startsWith('https') ? new Response('', { status: 429 }) : calls.length < 4 ? list('https://a.edu') : Response.json({ data: { web: [{ url: 'https://a.edu', title: 'T', markdown: 'text' }, { url: 'https://b.edu' }] } })));
-    expect(await search(both, all)).toEqual([{ url: 'https://a.edu', title: 'T', markdown: 'text' }]);
-    expect(calls.at(-1)!.body).toMatchObject({ query: 'known', limit: 5, scrapeOptions: { onlyMainContent: true } });
+  test('when too many pages were read in a minute it stops and brings those it has', async () => {
+    const calls = firecrawl((what) => (what.startsWith('https') ? (what === 'https://a.edu' ? page() : new Response('', { status: 429 })) : list('https://a.edu', 'https://b.edu', 'https://c.edu')));
+    expect((await search(librarian, both, all)).map((p) => p.url)).toEqual(['https://a.edu']);
+    expect(read(calls)).toHaveLength(3);
   });
-  test('and it does the same when only some pages came through', async () => {
-    let searches = 0;
-    firecrawl((what) => {
-      if (what.startsWith('https')) return what === 'https://a.edu' ? page() : new Response('', { status: 429 });
-      return ++searches < 3 ? list('https://a.edu', 'https://b.edu') : Response.json({ data: { web: [{ url: 'https://c.edu', title: 'T', markdown: 'text' }] } });
+});
+
+describe('TinyFish', () => {
+  const steps = 'Blowing on a candle cools the wax gas, because the air takes its heat away.\n\n'.repeat(12);
+  /** Everybody answers: Firecrawl has no time, TinyFish has two pages, the encyclopedia is not asked. */
+  function town(results = [{ url: 'https://a.edu/candle', title: 'Candle', snippet: 'Blowing out a candle' }, { url: 'https://b.edu/candle', title: 'Candle', snippet: 'Blowing out a candle' }]) {
+    const asked: { url: string; init: RequestInit }[] = [];
+    vi.stubGlobal('fetch', async (to: string, init: RequestInit = {}) => {
+      asked.push({ url: to, init });
+      if (to.includes('firecrawl')) return new Response('', { status: 429 });
+      if (to.includes('api.search.tinyfish')) return Response.json({ results });
+      if (to.includes('api.fetch.tinyfish')) return Response.json({ results: [{ url: 'x', title: 'Candle', text: steps }], errors: [] });
+      return Response.json({ query: { search: [] } });
     });
-    expect((await search(both, all)).map((p) => p.url)).toEqual(['https://a.edu', 'https://c.edu']);
+    return asked;
+  }
+  const wish = { query: 'why does blowing put out a candle', limit: 10, safe: true, timeout: 1, includeDomains: ['a.edu', 'b.edu'] };
+  const about = 'Why does blowing put out a candle? why does blowing put out a candle';
+
+  test('steps in when Firecrawl has no time, and the encyclopedia may sleep', async () => {
+    vi.stubEnv('TINYFISH_API_KEY', KEY);
+    const asked = town();
+    const pages = await crewFor({} as never).search([wish], about, []);
+    expect(pages.map((p) => p.url)).toEqual(['https://a.edu/candle', 'https://b.edu/candle']);
+    expect(asked.some((a) => a.url.includes('wikipedia'))).toBe(false);
+    const first = asked.find((a) => a.url.includes('tinyfish'))!;
+    expect(new URL(first.url).searchParams.get('include_domains')).toBe('a.edu,b.edu');
+    expect(new Headers(first.init.headers).get('X-API-Key')).toBe(KEY);
+  });
+  test('is not asked without a key', async () => {
+    vi.stubEnv('TINYFISH_API_KEY', undefined);
+    const asked = town();
+    await crewFor({} as never).search([wish], about, []);
+    expect(asked.some((a) => a.url.includes('tinyfish'))).toBe(false);
+    expect(asked.some((a) => a.url.includes('wikipedia'))).toBe(true);
+  });
+  test('has nothing to read where the page did not come', async () => {
+    vi.stubGlobal('fetch', async () => Response.json({ results: [], errors: [{ url: 'https://a.edu', error: 'timeout' }] }));
+    expect(await tinyfish.read('https://a.edu', new AbortController().signal)).toBeNull();
   });
 });
 

@@ -9,6 +9,9 @@ const values = Object.fromEntries(KEYS.map((name) => [name, (process.env[name] ?
 values.DOOR = process.env.OPEN === 'yes' ? '' : doorCode();
 values.WORKSHOP_SNAPSHOT = JSON.parse(readFileSync(process.argv[2], 'utf8')).snapshot;
 
+// The reserves: without them the app works too.
+for (const name of ['TINYFISH_API_KEY']) if (process.env[name]?.trim()) values[name] = process.env[name].trim();
+
 const missing = Object.keys(values).filter((name) => !values[name] && name !== 'DOOR');
 if (missing.length) throw new Error(`these are empty: ${missing.join(', ')}`);
 const text = Object.entries(values).map(([name, value]) => `${name}=${JSON.stringify(value)}`).join('\n');

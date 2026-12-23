@@ -7,7 +7,9 @@ import type { Paid } from '../lib/steps';
 import { type CutJob, type CutResult, cutOut } from '../workshops';
 import { askClaude, streamClaude } from './claude';
 import { fakeCrew } from './fake';
-import { search } from './firecrawl';
+import { firecrawl } from './firecrawl';
+import { type Librarian, search } from './search';
+import { hasTinyfish, tinyfish } from './tinyfish';
 import { type Spoken, hear, speak } from './voices';
 import { encyclopedia } from './wikipedia';
 
@@ -33,9 +35,12 @@ export function crewFor(ctx: ActionCtx, kind: FilmKind = 'detective'): Crew {
     ask: askClaude, stream: streamClaude, speak, hear, cut: (job) => cutOut(ctx, job),
     search: async (wishes, about, had) => {
       const reader = { choose: (found: Found[], early: boolean) => whatToRead(found.filter((f) => !had.includes(f.url)), about, early), enough: (pages: RawPage[]) => plentyOfPages(pickPages(pages, about)) };
-      const pages = await search(wishes, reader).catch((error): RawPage[] => (report(error, 'search'), []));
-      if (enoughPages(pickPages(pages, about))) return pages;
-      return [...pages, ...(await encyclopedia(wishes.map((w) => w.query)).catch((error): RawPage[] => (report(error, 'encyclopedia'), [])))];
+      const enough = (pages: RawPage[]) => enoughPages(pickPages(pages, about));
+      const ask = (who: Librarian) => search(who, wishes, reader).catch((error): RawPage[] => (report(error, `search with ${who.name}`), []));
+      let pages = await ask(firecrawl);
+      if (!enough(pages) && hasTinyfish()) pages = [...pages, ...(await ask(tinyfish))];
+      if (!enough(pages)) pages = [...pages, ...(await encyclopedia(wishes.map((w) => w.query)).catch((error): RawPage[] => (report(error, 'encyclopedia'), [])))];
+      return pages;
     },
   };
 }
