@@ -1,6 +1,6 @@
 // Makes one real show at the deployment, the way a family's phone would, and writes down everything about it.
 //   node tools/real-show.mjs <wish.json> <folder>     wish: {"photo": "breakfast" or an address, "question": …, "film": …,
-//   "settings": {"SCRIPT_EFFORT": "low"}}
+//   "settings": {"SCRIPT_EFFORT": "low"}}, or {"code": "v4fmrd"} to bring back a show that exists, which costs nothing.
 // Runs in the workflow "Real show": the deploy key lets it in by the door and lets it read the dossier.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -10,7 +10,7 @@ import { addresses, deployKey, doorCode } from './deployment.mjs';
 
 const [wishFile, folder] = process.argv.slice(2);
 const wish = JSON.parse(readFileSync(wishFile, 'utf8'));
-if (!wish.question) {
+if (!wish.question && !wish.code) {
   console.log('No question, no show.');
   process.exit(0);
 }
@@ -37,10 +37,7 @@ const until = (query, args, isDone, patience) =>
     });
   });
 
-if (!(await client.mutation(api.house.door, { device, code: doorCode() }))) console.log('there is no door, or it did not open');
-const table = wish.photo === 'breakfast' ? { table: 'breakfast' } : { photoId: await photograph(wish.photo) };
-const asked = await client.mutation(api.shows.ask, { device, ...table, question: wish.question, kind: wish.film });
-if (asked.no) throw new Error(asked.no.say);
+const asked = wish.code ? { code: wish.code } : await order();
 console.log('code', asked.code);
 
 let problem = null;
@@ -61,6 +58,9 @@ for (const scene of scenes) {
     clip.url = file;
   }
 }
+for (const [name, address] of Object.entries({ photo: view.photo.photoUrl, empty: view.photo.emptyUrl })) {
+  if (address?.startsWith('http')) writeFileSync(`${here}/${name}.jpg`, Buffer.from(await (await fetch(address)).arrayBuffer()));
+}
 writeFileSync(`${here}/show.json`, JSON.stringify({ view, scenes }, null, 1));
 const dossier = JSON.parse(convex('run', 'shows:dossier', JSON.stringify({ code: asked.code })));
 writeFileSync(`${here}/dossier.json`, JSON.stringify(dossier, null, 1));
@@ -68,6 +68,14 @@ writeFileSync(`${here}/README.md`, story(dossier, problem));
 console.log(story(dossier, problem).slice(0, 6000));
 await client.close();
 process.exit(view.status === 'done' ? 0 : 1);
+
+async function order() {
+  if (!(await client.mutation(api.house.door, { device, code: doorCode() }))) console.log('there is no door, or it did not open');
+  const table = wish.photo === 'breakfast' ? { table: 'breakfast' } : { photoId: await photograph(wish.photo) };
+  const asked = await client.mutation(api.shows.ask, { device, ...table, question: wish.question, kind: wish.film });
+  if (asked.no) throw new Error(asked.no.say);
+  return asked;
+}
 
 async function photograph(address) {
   const jpeg = Buffer.from(await (await fetch(address)).arrayBuffer());
