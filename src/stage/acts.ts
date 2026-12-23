@@ -3,21 +3,23 @@ import type { Act, Colour, Effect } from '@shared/words';
 import { COLOURS } from '../../shared/words';
 import type { Move } from '@shared/types';
 import { isLine } from '../../shared/script';
-import type { Cue, PaperSprite } from './api';
+import type { Cue } from './api';
 import { quoteCard, signCard, stampArt } from './cards';
 import type { Subject } from './camera';
-import { HOLD } from './coverage';
+import { HOLD, hitOf } from './coverage';
 import { textureOf } from './canvas';
 import { touch } from './contact';
-import { AMOUNT, BURST, FEELING, type Shape, affect, clean, flyOff, ring } from './effects';
+import { AMOUNT, BURST, FEELING, type Shape, affect, clean, flyOff } from './effects';
+import { bigMoment } from './big-moment';
 import { HudCard } from './hud';
 import { type LightName, LIGHTS, mixLight, type Light } from './light';
 import { clamp, ease, mix, pulse, ramp } from './math';
-import { sheetOf, surfaceOf } from './paper';
-import { type Surface, inLimelight, plainPaper } from './paper-material';
+import { sheetOf } from './paper';
+import { inLimelight, plainPaper } from './paper-material';
 import type { Performance } from './performance';
 import type { PieceContext } from './pieces/api';
 import { mixFace, moodFace } from './puppet/moods';
+import { type Prop, drawProp, makeProp, resetProp } from './prop';
 import { both, hold } from './puppet/pose';
 import { Pinboard, type Pinned, type Thread } from './sets/pinboard';
 import type { TimedBeat } from './timing';
@@ -33,13 +35,8 @@ export interface Mood {
 
 /** A move with its time, the way the acts need it. */
 export interface Doing { verb: string; args: string[]; text: string; big: boolean; a: number; b: number; index: number }
-/** The big moment: a held breath, then everything at once. */
-const hitOf = (d: { a: number; big: boolean }) => (d.big ? d.a + HOLD : d.a);
 const COPIES = 46;
 const state = moodFace('calm'), flight = { x: 0, y: 0, z: 0, turn: 0, size: 0 }, dummy = new THREE.Object3D();
-const css = ([r, g, b]: readonly number[]) => `rgb(${r},${g},${b})`;
-
-interface Prop { id: string; sprite: PaperSprite; shape: Shape; from: number; until: number; at: string | null; x: number; y: number; size: number }
 
 const NOISE: Partial<Record<Act, Cue['noise']>> = {
   enter: 'whoosh', leave: 'whoosh', jump: 'boing', faint: 'thud', slap: 'slap', show: 'pop', hide: 'flap', sign: 'pop', thunder: 'thunder', spot: 'lamp',
@@ -133,24 +130,7 @@ export class Acts {
   }
 
   private prop(id: string, d: Doing) {
-    if (this.props.has(id)) return;
-    const { film } = this.ctx;
-    const at = d.verb === 'show' && d.args[1] ? d.args[1] : null;
-    const size = at ? 1.1 : d.big ? 2.7 : 2.2;
-    const sprite = film.paper(id, size);
-    film.hang(sprite.group);
-    const blank = { value: 0 };
-    const surface: Surface = {
-      tint: { value: new THREE.Vector4() }, fill: { value: new THREE.Vector4() }, frost: { ...blank }, wrinkle: { ...blank }, crack: { ...blank },
-      vanish: { ...blank }, glow: { ...blank }, half: { ...blank }, gap: { ...blank }, time: { ...blank },
-    };
-    const people = this.show.parts.filter((p) => p.z > -1.5), edge = Math.max(...people.map((p) => p.x + p.puppet.build.width / 2)), right = d.big ? edge + 0.4 : Math.max(0, edge);
-    this.props.set(id, {
-      id, sprite, at, size, from: d.verb === 'fx' ? d.a - 0.5 : d.a, until: Infinity,
-      // beside the people; on an upright phone above them
-      ...(film.world.aspect < 1 && people.length ? { x: 0, y: Math.max(...people.map((p) => p.puppet.tall + p.puppet.hat)) + 0.35 } : { x: people.length ? right + 0.5 + sprite.w / 2 : 0, y: people.length ? 0.35 : 0.6 }),
-      shape: { x: 0, y: 0, z: 0, ry: 0, rz: 0, scale: 1, squash: 0, bend: 0, curl: 0, puff: 0, ripple: 0, sag: 0, gap: 0, width: sprite.w, height: sprite.h, colour: css(sheetOf(sprite)?.cut.colour ?? [120, 160, 220]), surface },
-    });
+    if (!this.props.has(id)) this.props.set(id, makeProp(this.ctx.film, this.show, id, d));
   }
 
   /** Who should be in the picture while this happens. */
@@ -183,50 +163,18 @@ export class Acts {
     mood.spot = null;
     mixLight(LIGHTS[base], LIGHTS[base], 0, into);
     for (const part of this.show.parts) clean(part.puppet.material.surface);
-    for (const p of this.props.values()) this.resetProp(p);
+    for (const p of this.props.values()) resetProp(p, this.show);
     this.board?.draw(u);
     for (const d of this.doing) {
       if (d.verb === 'enter' || u >= d.a || (d.big && u >= d.a - 0.5)) this.act(d, u, clamp((u - d.a) / (d.b - d.a)), into);
       else this.hideCards(d);
     }
-    for (const p of this.props.values()) this.drawProp(p, u);
+    for (const p of this.props.values()) drawProp(p, u, this.doing.findLast((d) => d.verb === 'fx' && d.args[0] === p.id && u >= d.a - 0.6));
   }
 
   private hideCards(d: Doing) {
     this.cards.get(d.index)?.hide();
   }
-  private resetProp(p: Prop) {
-    const s = p.shape;
-    const holder = p.at ? this.show.part(p.at) : undefined;
-    s.x = holder ? holder.x + holder.puppet.build.width / 2 + 0.35 : p.x;
-    s.y = holder ? holder.puppet.build.face.y : p.y;
-    s.z = holder ? 0.7 : 0.5;
-    s.ry = s.rz = s.squash = s.bend = s.curl = s.puff = s.ripple = s.sag = s.gap = 0;
-    s.scale = 1;
-    clean(s.surface);
-  }
-  private drawProp(p: Prop, u: number) {
-    const s = p.shape, k = ramp(u, p.from, 0.4, ease.pop) * (1 - ramp(u, p.until, 0.3));
-    const [r, g, b, much] = s.surface.fill.value.w > 0.01 ? s.surface.fill.value.toArray() : s.surface.tint.value.toArray();
-    const inner = p.sprite.group, touched = this.doing.findLast((d) => d.verb === 'fx' && d.args[0] === p.id && u >= d.a - 0.6);
-    const mood = touched && (u < hitOf(touched) ? 'scared' : FEELING[touched.args[1] as Effect]);
-    p.sprite.set({
-      x: s.x, y: s.y + 0.05 * Math.sin(u * 2.2), z: s.z, ry: s.ry, rz: s.rz + 0.04 * Math.sin(u * 1.7), k: Math.max(0, k * s.scale),
-      ...(mood && s.surface.vanish.value < 0.05 ? { face: { mood, look: [0.3 * Math.sin(u * 2), 0] as [number, number] } } : {}),
-      squash: clamp(s.squash - s.puff * 0.08 + s.sag * 0.75, -1, 1), bend: s.bend, curl: s.curl, glow: s.surface.glow.value, alpha: 1 - clamp(s.surface.vanish.value),
-      tint: `#${new THREE.Color(r, g, b).getHexString()}`, tintK: clamp(much ?? 0), hidden: k <= 0.001,
-    }, u);
-    inner.visible = inner.visible && k > 0.001;
-    const real = surfaceOf(p.sprite);
-    if (!real) return;
-    for (const name of ['frost', 'wrinkle', 'crack'] as const) real[name].value = s.surface[name].value;
-    real.fill.value.copy(s.surface.fill.value);
-    if (s.surface.fill.value.w > 0.01) real.tint.value.w = 0;
-    real.gap.value = s.gap;
-    inner.scale.x *= 1 + s.gap + s.sag * 0.25;
-    inner.children[1]!.visible = inner.children[1]!.visible && s.gap < 0.01;
-  }
-
   private shapeOf(id: string): Shape | null {
     const prop = this.props.get(id);
     if (prop) return prop.shape;
@@ -390,7 +338,7 @@ export class Acts {
       case 'fx': this.change(d, u, p); break;
       default: break;
     }
-    if (d.big) this.bigMoment(d, u, light);
+    if (d.big) bigMoment(d, u, { film, mood, light, show: this.show, subject: this.subject(d.args[0] ?? '') });
   }
 
   private change(d: Doing, u: number, p: number) {
@@ -435,33 +383,6 @@ export class Acts {
     line.position.set(a.faceX, ay, 0.95);
     line.scale.x = Math.hypot(b.faceX - a.faceX, by - ay) * k;
     line.rotation.z = Math.atan2(by - ay, b.faceX - a.faceX) + 0.03 * Math.sin(u * 20) * Math.exp(-Math.max(0, u - d.b) * 4);
-  }
-
-  /** Everybody holds their breath, the room goes dark, one light stays; then the hit, and everybody jumps. */
-  private bigMoment(d: Doing, u: number, light: Light) {
-    const { film } = this.ctx, { mood } = this, s = this.subject(d.args[0] ?? ''), hit = hitOf(d), q = u - hit;
-    const hush = ramp(u, d.a - 0.5, 0.7) * (1 - ramp(u, hit, 0.12));
-    mixLight(light, LIGHTS.dark, 0.55 * hush, light);
-    if (s) {
-      this.show.attention = { x: s.x, y: s.faceY, k: ramp(u, d.a - 0.4, 0.3) * (1 - ramp(u, d.b + 0.9, 0.4)) };
-      const lit = Math.max(hush, 0.45 * (1 - ramp(u, d.b, 0.6)) * ramp(u, hit, 0.1));
-      if (!mood.spot || mood.spot.k < lit) mood.spot = { x: s.x, y: s.faceY, z: s.z, k: lit };
-    }
-    // after the hit it is brighter than before, and everybody can see what has happened
-    light.lift += 0.16 * ramp(u, hit, 0.12) * (1 - ramp(u, d.b + 1, 0.6));
-    if (film.gentle) return;
-    if (!film.calm) {
-      mood.shake += 0.3 * pulse(q, 0, 0.5);
-      mood.flash = Math.max(mood.flash, q > 0 ? 0.5 * Math.exp(-q * 7) : 0);
-    }
-    if (s && d.args[1] !== 'multiply') ring({ x: s.x, y: s.feet, z: s.z, height: s.top - s.feet }, film.bits, q, 12, 2.8);
-    for (const p of this.show.parts) {
-      if (p.id === d.args[0]) continue;
-      const { pose } = p.puppet, stunned = ramp(u, d.a - 0.2, 0.4) * (1 - ramp(u, d.b + 0.7, 0.5));
-      pose.y += 0.5 * pulse(q, 0.02, 0.4);
-      pose.squash += 0.06 * hush - 0.08 * pulse(q, 0, 0.35);
-      if (stunned > 0) mixFace(pose.mask, moodFace(q < 0 ? 'scared' : 'shocked', state), 0.85 * stunned, pose.mask);
-    }
   }
 
   private sign(d: Doing, u: number, p: number) {

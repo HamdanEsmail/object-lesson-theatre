@@ -34,6 +34,8 @@ export interface Coverage {
 export const SHORTEST = 1.1;
 /** See acts.ts: how long the big moment holds its breath. */
 export const HOLD = 1.25;
+/** When a move really happens. */
+export const hitOf = (d: { a: number; big: boolean }): number => (d.big ? d.a + HOLD : d.a);
 /** A sentence longer than this gets a second shot. */
 const LONG = 4.2;
 const SIZES: ShotSize[] = ['wide', 'full', 'medium', 'close', 'tight'];

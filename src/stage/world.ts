@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Cam } from './api';
-import { type Light, LIGHTS, copyLight } from './light';
+import { LIGHTS, copyLight } from './light';
 import { limelight } from './paper-material';
 
 /** A little more contrast and colour, the way a printed poster looks. Done while painting, without a second pass. */

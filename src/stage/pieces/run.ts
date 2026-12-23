@@ -1,5 +1,5 @@
 import { isLine } from '../../../shared/script';
-import { type Subject, frame } from '../camera';
+import { frame } from '../camera';
 import { TOUCH, handsInsert } from '../inserts';
 import { clamp, ease, pulse, ramp } from '../math';
 import { subjectOf } from '../performance';

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { FilmKind, TimeOfDay } from '@shared/words';
-import { type Ink, gold, halo, painted, rimmed, shade, textureOf } from '../canvas';
+import { type Ink, gold, halo, painted, rimmed, shade } from '../canvas';
 import { SHOW } from '../fonts';
 import { mix } from '../math';
 import { type SetStuff, WALL_Z, at, boltPicture, flat, sky } from './kit';

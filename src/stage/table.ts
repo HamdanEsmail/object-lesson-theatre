@@ -4,7 +4,7 @@ import type { Cam, TablePhoto } from './api';
 import { averageAround, blurred, canvas, inkOf, painted, textureOf } from './canvas';
 import { project } from './camera';
 import { type PhotoSource, cutThing, sizeOf } from './cut';
-import { TAU, clamp, ease, mix, ramp, seedOf } from './math';
+import { TAU, clamp, ease, mix, seedOf } from './math';
 import { upright } from './outline';
 import { Puppet } from './puppet/body';
 import type { Pose } from './puppet/pose';
