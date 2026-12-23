@@ -77,6 +77,7 @@ export const layers: MakeRig = (ctx) => {
         l.dents.push(hit);
         for (let j = 0; j < at; j++) all[j]!.dents.push(m.a + long * 0.3);
         noise('boing', hit);
+        shown.to(end + 0.35, end + 0.75, 0);
         look = { x: 0, y: layerY(at) + 0.8, w: W * 0.7, h: 3.6 };
       } else {
         const from = place_.at(m.a + 0.01);
@@ -162,7 +163,8 @@ export const layers: MakeRig = (ctx) => {
         l.halo.scale.set(W * 1.25, Math.max(1, high * 2.6), 1);
         l.halo.material.opacity = 0.22 * warm * (0.92 + 0.08 * Math.sin(u * 5));
         const torn = l.torn.at(u);
-        l.crack.visible = torn > 0.01;
+        l.crack.visible = torn > 0.01 && l.melted.at(u) < 0.9;
+        l.strip.group.visible = l.melted.at(u) < 0.98;
         // on an upright phone the names take the right half, so the cracks are on the left
         place(l.crack, off + (upright ? -W * 0.31 : i % 2 ? 0.5 : -0.35), (near(i, 0) + near(i + 1, 0)) / 2 + 0.02, l.z + 0.03);
         l.crack.scale.set(Math.max(0.01, torn * (upright ? 1.25 : 2.9)), Math.max(0.01, (high * 1.04) / (CRACK * 1.25)), 1);

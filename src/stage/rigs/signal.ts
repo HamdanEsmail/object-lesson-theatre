@@ -206,7 +206,7 @@ export const signal: MakeRig = (ctx) => {
         // (a speaker takes a part of the picture, so the outer names come a little closer)
         const tag = upright ? eye.inside(x, under, 0.5, s.room, cam) : { x: s.x * (crowd && !above(i) ? 0.86 : 1), y: under };
         // a name leaves the picture together with its station, and never by halves
-        const edge = upright ? 1 : clamp((0.12 - Math.abs(eye.inside(tag.x, under, 0.5, s.room, cam).x - tag.x)) * 12);
+        const edge = upright ? 1 : clamp((0.12 - Math.abs(eye.inside(tag.x, under, 0.5, s.room, cam).x - tag.x)) * 60);
         const seen = edge * clamp((0.3 - Math.abs(tag.y - under)) * 12) * clamp((upright ? 1.3 + s.room.w * 0.4 - Math.abs(tag.x - x) : 1) * 8);
         s.label.set({ x: tag.x, y: tag.y, z: 0.5, k: arrive * seen * large, lit: lit * 0.7 });
       });

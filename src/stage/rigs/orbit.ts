@@ -73,8 +73,10 @@ export const orbit: MakeRig = (ctx) => {
     if (m.verb === 'tilt') tilt.to(m.a, end, tilt.end > 0.1 ? 0 : 0.41, heavy), shine('planet'), noise('boing', m.a, 0.6), (view = close());
     if (m.verb === 'circle') {
       const much = short && m.args[1] === 'nearly' ? TAU - MISSING : TURN[m.args[1] ?? 'full'] ?? TAU;
-      if (who === 'moon') b.to(m.a, m.b + 0.4, b.end + much, ease.both), shine('moon'), (view = { ...close(), w: 5.2, h: 4.4 });
-      else a.to(m.a, m.b + 0.4, a.end + much, ease.both), shine('planet'), (spin.to(m.a, m.b + 0.4, spin.end + much / TAU * 2, ease.both));
+      // a lap is over before the next one begins, so that one sees where it ended
+      const over = Math.min(m.b + 0.4, moves[i + 1]?.a ?? Infinity);
+      if (who === 'moon') b.to(m.a, over, b.end + much, ease.both), shine('moon'), (view = { ...close(), w: 5.2, h: 4.4 });
+      else a.to(m.a, over, a.end + much, ease.both), shine('planet'), (spin.to(m.a, over, spin.end + much / TAU * 2, ease.both));
       lined.to(m.a, m.a + 0.3, 0);
       noise('whoosh', m.a, 0.7);
     }
@@ -321,7 +323,9 @@ export const orbit: MakeRig = (ctx) => {
         }
         const tag = eye.inside(x, y, to[2] + 0.4, label, cam), off = Math.hypot(tag.x - x, tag.y - y);
         // a name goes away when its thing is out of the picture, and the Sun's when the planet passes in front of it
-        const seen = clamp((part === 'moon' ? 0.55 : 1.2) * 4 - off * 4) * (part === 'middle' ? clamp((Math.hypot(P[0] - x, P[1] - y) - R.planet - 0.25) * 4) : 1);
+        // on the upright map of a journey the Moon is tiny and its name would lie on the Sun
+        const room = trip && upright && part === 'moon' ? 0 : 1;
+        const seen = room * clamp((part === 'moon' ? 0.55 : 1.2) * 4 - off * 4) * (part === 'middle' ? clamp((Math.hypot(P[0] - x, P[1] - y) - R.planet - 0.25) * 4) : 1);
         label.set({ x: tag.x, y: tag.y, z: to[2] + 0.4, k: tag.k * arrive(i) * (seen < 0.35 ? 0 : seen) * (1 - clamp(open)), lit: lit[part].at(u) });
       });
       return cam;
