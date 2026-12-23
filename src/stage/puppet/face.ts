@@ -67,6 +67,8 @@ export class FaceSkin {
     this.material = inLimelight(new THREE.MeshLambertMaterial({
       map: this.texture, transparent: true, alphaTest: 0.02, side: THREE.DoubleSide, depthWrite: false,
       polygonOffset: true, polygonOffsetFactor: -2,
+      // otherwise three draws back and front one after the other, and looks for the shader anew each time
+      forceSinglePass: true,
     }));
   }
 

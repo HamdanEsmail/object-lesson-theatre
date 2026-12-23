@@ -72,7 +72,7 @@ export class Strip {
     const { front, edge, n } = this, rim = this.o.rim ?? 0.045;
     for (let i = 0; i <= n; i++) {
       where(i / n, spot);
-      const [ax, ay, bx, by] = spot, long = Math.hypot(ax - bx, ay - by), k = long > 1e-4 ? rim / long : 0;
+      const ax = spot[0], ay = spot[1], bx = spot[2], by = spot[3], long = Math.sqrt((ax - bx) ** 2 + (ay - by) ** 2), k = long > 1e-4 ? rim / long : 0;
       const v = i * 6;
       front[v] = ax;
       front[v + 1] = ay;

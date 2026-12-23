@@ -93,22 +93,32 @@ export function frame(who: readonly Subject[], o: Framing): Cam {
   }
 }
 
+const inPicture = (cam: Cam, aspect: number, x: number, y: number, z: number): boolean => {
+  locate(cam, aspect, x, y, z);
+  return seen[0]! > 0.005 && seen[0]! < 0.995 && seen[1]! > 0.005 && seen[1]! < 0.995;
+};
 const holds = (cam: Cam, aspect: number, b: Box) =>
-  ([[b.left, b.low], [b.left, b.high], [b.right, b.low], [b.right, b.high]] as const).every(([x, y]) => {
-    const [px, py] = project(cam, aspect, [x, y, b.z]);
-    return px > 0.005 && px < 0.995 && py > 0.005 && py < 0.995;
-  });
+  inPicture(cam, aspect, b.left, b.low, b.z) && inPicture(cam, aspect, b.left, b.high, b.z) && inPicture(cam, aspect, b.right, b.low, b.z) && inPicture(cam, aspect, b.right, b.high, b.z);
 
 /** Where a point of the world is in the picture: 0..1, y down. */
-export function project(cam: Cam, aspect: number, point: readonly [number, number, number]): [number, number] {
-  const sub = (a: readonly number[], b: readonly number[]) => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!] as const;
-  const dot = (a: readonly number[], b: readonly number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
-  const cross = (a: readonly number[], b: readonly number[]) =>
-    [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!] as const;
-  const unit = (a: readonly number[]) => a.map((v) => v / (Math.hypot(...a) || 1));
-  const ahead = unit(sub(cam.l, cam.p)), side = unit(cross(ahead, [0, 1, 0])), up = cross(side, ahead);
-  const v = sub(point, cam.p), depth = Math.max(1e-3, dot(v, ahead)), slope = Math.tan((cam.f / 720) * TAU);
-  return [0.5 + dot(v, side) / depth / slope / aspect / 2, 0.5 - dot(v, up) / depth / slope / 2];
+export function project(cam: Cam, aspect: number, [x, y, z]: readonly [number, number, number]): [number, number] {
+  locate(cam, aspect, x, y, z);
+  return [seen[0]!, seen[1]!];
+}
+const seen = new Float64Array(2);
+/** Hundreds of times in every picture, so it is written out in numbers and leaves its answer in `seen`. */
+function locate({ p, l, f }: Cam, aspect: number, x: number, y: number, z: number): void {
+  let ax = l[0] - p[0], ay = l[1] - p[1], az = l[2] - p[2];
+  const far = Math.sqrt(ax * ax + ay * ay + az * az) || 1;
+  ax /= far;
+  ay /= far;
+  az /= far;
+  // to the side: ahead x (0, 1, 0); up: side x ahead
+  const flat = Math.sqrt(ax * ax + az * az) || 1, sx = -az / flat, sz = ax / flat;
+  const ux = -sz * ay, uy = sz * ax - sx * az, uz = sx * ay;
+  const vx = x - p[0], vy = y - p[1], vz = z - p[2], depth = Math.max(1e-3, vx * ax + vy * ay + vz * az), slope = Math.tan((f / 720) * TAU);
+  seen[0] = 0.5 + (vx * sx + vz * sz) / depth / slope / aspect / 2;
+  seen[1] = 0.5 - (vx * ux + vy * uy + vz * uz) / depth / slope / 2;
 }
 
 /** From one framing to another. */

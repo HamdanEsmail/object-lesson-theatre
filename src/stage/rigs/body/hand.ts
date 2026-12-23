@@ -16,11 +16,18 @@ const RIDGES = 19;
 /** The outline of the finger from the lower left over the tip to the lower right, with the direction outwards. */
 function outline(k: number, out: { x: number; y: number; nx: number; ny: number }): void {
   const side = 0.27;
-  if (k < side) Object.assign(out, { x: -WIDE, y: mix(-0.3, STRAIGHT, k / side), nx: -1, ny: 0 });
-  else if (k > 1 - side) Object.assign(out, { x: WIDE, y: mix(-0.3, STRAIGHT, (1 - k) / side), nx: 1, ny: 0 });
-  else {
-    const a = Math.PI * (1 - (k - side) / (1 - 2 * side)), c = Math.cos(a), s = Math.sin(a), long = Math.hypot(c / WIDE, s / DOME);
-    Object.assign(out, { x: c * WIDE, y: STRAIGHT + s * DOME, nx: c / WIDE / long, ny: s / DOME / long });
+  if (k < side || k > 1 - side) {
+    const right = k > 0.5 ? 1 : -1;
+    out.x = right * WIDE;
+    out.y = mix(-0.3, STRAIGHT, (right > 0 ? 1 - k : k) / side);
+    out.nx = right;
+    out.ny = 0;
+  } else {
+    const a = Math.PI * (1 - (k - side) / (1 - 2 * side)), c = Math.cos(a), s = Math.sin(a), long = Math.sqrt((c / WIDE) ** 2 + (s / DOME) ** 2);
+    out.x = c * WIDE;
+    out.y = STRAIGHT + s * DOME;
+    out.nx = c / WIDE / long;
+    out.ny = s / DOME / long;
   }
 }
 /** Ridges with narrow valleys between them, deeper at the tip than at the sides. */

@@ -43,6 +43,8 @@ interface Sheet {
 }
 
 const point = { x: 0, y: 0, z: 0 };
+/** The point that is being bent. Thousands in every picture: numbers handed over in an array leave no garbage. */
+const spot = new Float64Array(3);
 
 /**
  * An actor: a thing cut from the photo (or a paper figure) with a face, arms, legs and a costume. It bends as one piece.
@@ -218,16 +220,31 @@ export class Puppet {
         x = s.hang.x + dx * cos - dy * sin;
         y = s.hang.y + dx * sin + dy * cos;
       }
-      this.bent(x, y, s.z, t);
-      out[i] = point.x;
-      out[i + 1] = point.y;
-      out[i + 2] = point.z;
+      spot[0] = x;
+      spot[1] = y;
+      spot[2] = s.z;
+      this.bend(t);
+      out[i] = spot[0]!;
+      out[i + 1] = spot[1]!;
+      out[i + 2] = spot[2]!;
     }
     to.needsUpdate = true;
   }
 
   /** Where a point of the flat body goes when the pose bends it. Writes into `point`, which is used at once. */
   private bent(x: number, y: number, z: number, t: number): typeof point {
+    spot[0] = x;
+    spot[1] = y;
+    spot[2] = z;
+    this.bend(t);
+    point.x = spot[0]!;
+    point.y = spot[1]!;
+    point.z = spot[2]!;
+    return point;
+  }
+  /** The same for the point in `spot`. */
+  private bend(t: number): void {
+    let x = spot[0]!, y = spot[1]!, z = spot[2]!;
     const p = this.pose, h = this.build.height, u = y / h;
     const tall = 1 - p.squash;
     if (p.slim > 0) x *= 1 + (1 / this.chunk - 1) * p.slim;
@@ -251,10 +268,9 @@ export class Puppet {
     y -= Math.abs(p.curl) * u * u * h * 0.1;
     z += p.twist * x * (u - 0.2) * 0.9;
     if (p.ripple) z += Math.sin(u * 5 - t * 7) * p.ripple * u * h * 0.1;
-    point.x = x;
-    point.y = y + this.build.legs * p.legs;
-    point.z = z;
-    return point;
+    spot[0] = x;
+    spot[1] = y + this.build.legs * p.legs;
+    spot[2] = z;
   }
 
   /** Middle of the face in the world. */
