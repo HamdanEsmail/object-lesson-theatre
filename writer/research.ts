@@ -72,10 +72,14 @@ const KNOWN = [
   'vcahospitals.com', 'cornell.edu', 'rspca.org.uk', 'bluecross.org.uk',
 ];
 
-/** The first time the places we know, in both ways of asking, and the whole web, side by side. The second time the whole web in wider words. */
-export function searchesFor({ search: [exact, wide] }: Pick<Gate, 'search'>, wider: boolean): Search[] {
+/**
+ * The first time the places we know, in both ways of asking, and the whole web, side by side. The second time the whole web
+ * in wider words, or, when the first reading said what it `lacks`, in those, and at the places we know too.
+ */
+export function searchesFor({ search: [exact, wide] }: Pick<Gate, 'search'>, wider: boolean, lacks = ''): Search[] {
   const wish = (query: string) => ({ query: query.slice(0, 300), limit: 10, safe: true, timeout: 11_000 });
   // Naming those we do not want would take Firecrawl six seconds longer. `whatToRead` leaves them out.
+  if (wider && lacks) return [{ ...wish(lacks), includeDomains: KNOWN }, wish(lacks)];
   return wider ? [wish(wide)] : [{ ...wish(exact), includeDomains: KNOWN }, { ...wish(wide), includeDomains: KNOWN }, wish(exact)];
 }
 

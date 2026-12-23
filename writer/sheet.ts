@@ -42,12 +42,14 @@ tryIt: an experiment for the dinner table that shows the effect or a piece of it
 
 publishers: one for every page, in the order of the pages: who runs the site, as one would say it aloud, at most four words: "University of Illinois", "NASA". Its address when you do not know.
 
-enough: false when the passages do not explain it, or contradict each other in the main point. Then leave the rest short. Never fill a gap from memory: a film that is not made is better than one that is wrong.`;
+enough: false when the passages do not explain it, or contradict each other in the main point. Then leave the rest short. Never fill a gap from memory: a film that is not made is better than one that is wrong.
+lacks: with enough false, one web search for the page you would need, in five to nine words, aimed at what is missing: when the passages tell why a candle goes out but not why a campfire grows, "why does blowing air make embers burn hotter". Otherwise empty.`;
 
 const GENTLE = `This question is serious. The film will be quiet and has no vote: leave ask empty and choices and secret empty. Name the thing by its plain word. Say what is known, whose fault it is not, and what helps, as far as the pages say so. Promise nothing and give no advice for a single person. tryIt is null.`;
 
 const SCHEMA = obj({
   enough: yes('do the passages explain it?'),
+  lacks: str('a search for what is missing, or empty'),
   facts: list(obj({ id: str('f1, f2, …'), kind: one(KINDS), quote: str(), say: str(), page: int() })),
   chain: list(obj({ fact: str(), simply: str() })),
   answer: str(),
@@ -62,6 +64,7 @@ const SCHEMA = obj({
 
 interface Answer {
   enough: boolean;
+  lacks?: string;
   facts: { id: string; kind: Fact['kind']; quote: string; say: string; page: number }[];
   chain: { fact: string; simply: string }[];
   answer: string;
@@ -74,8 +77,14 @@ interface Answer {
   publishers?: string[];
 }
 
-/** Reads null when the pages do not explain it. The quotes still have to go through `checkQuotes`. */
-export function sheetAsk(question: string, pages: Page[], gentle: boolean): Ask<Sheet | null> {
+/** The pages do not explain it, and this is what one would have to look for. */
+export interface Gap {
+  lacks: string;
+}
+export const isGap = (answer: Sheet | Gap): answer is Gap => 'lacks' in answer;
+
+/** The quotes still have to go through `checkQuotes`. */
+export function sheetAsk(question: string, pages: Page[], gentle: boolean): Ask<Sheet | Gap> {
   return {
     name: 'sheet',
     model: 'claude-sonnet-5-6',
@@ -91,8 +100,8 @@ export function sheetAsk(question: string, pages: Page[], gentle: boolean): Ask<
   };
 }
 
-function readSheet(a: Answer, question: string, pages: Page[], gentle: boolean): Sheet | null {
-  if (!a.enough) return null;
+function readSheet(a: Answer, question: string, pages: Page[], gentle: boolean): Sheet | Gap {
+  if (!a.enough) return { lacks: a.lacks?.trim().slice(0, 120) ?? '' };
   const facts = a.facts.filter((f) => f.page >= 1 && f.page <= pages.length && f.quote.trim() && f.say.trim()).slice(0, MOST_FACTS);
   // The ids are given anew, so that they are f1, f2, … whatever was written.
   const id = new Map(facts.map((f, i) => [f.id, `f${i + 1}`]));

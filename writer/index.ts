@@ -8,4 +8,4 @@ export * from './look';
 export * from './quotes';
 export { type Found, type Page, type RawPage, type Search, enoughPages, isShop, pickPages, plentyOfPages, searchesFor, trust, whatToRead } from './research';
 export { type ScriptWish, scriptAsk } from './script';
-export { sheetAsk, shuffleChoices } from './sheet';
+export { type Gap, isGap, sheetAsk, shuffleChoices } from './sheet';

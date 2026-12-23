@@ -17,6 +17,9 @@ describe('searchesFor', () => {
     expect(known!.includeDomains!.every((site) => trust(`https://${site}/`) > 1)).toBe(true);
     expect(web!.includeDomains).toBeUndefined();
     expect(searchesFor(gate, true)).toMatchObject([{ query: gate.search[1] }]);
+    const [here, everywhere] = searchesFor(gate, true, 'nerve damage no wrinkles');
+    expect([here!.query, everywhere!.query]).toEqual(['nerve damage no wrinkles', 'nerve damage no wrinkles']);
+    expect([here!.includeDomains, everywhere!.includeDomains]).toEqual([known!.includeDomains, undefined]);
   });
 });
 

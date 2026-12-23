@@ -95,6 +95,17 @@ describe('a show', () => {
     expect(show.steps.filter((s) => s.key.startsWith('sheet'))).toHaveLength(2);
   });
 
+  test('is made after all when the first pages knew only one half: the second search looks for the other', async () => {
+    const asked: string[] = [];
+    instead.search = ((wish: { query: string }) => void asked.push(wish.query)) as never;
+    let round = 0;
+    instead.sheet = () => (++round === 1 ? { lacks: 'why does wind feed a fire' } : structuredClone(bathSheet));
+    const { show } = await wholeShow(backend());
+    expect(show.status).toBe('done');
+    expect(asked).toEqual([expect.any(String), 'why does wind feed a fire']);
+    expect(show.steps.map((s) => s.label)).toContain('Looking for what is still missing');
+  });
+
   test('about something serious has no vote and says whom to talk to', async () => {
     instead.gate = () => ({ verdict: 'quiet', why: null, question: 'Why does Grandpa forget my name?', search: ['Why does Grandpa forget my name?', ''], say: 'Talk to a person you trust.' });
     instead.sheet = () => ({ ...bathSheet, tone: 'gentle', ask: '', choices: [], secret: [] });

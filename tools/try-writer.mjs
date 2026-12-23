@@ -16,7 +16,7 @@ await build({
   stdin: { contents: "export * from './writer'; export * from './shared/script'; export * from './shared/lint'; export { costOf } from './convex/lib/money'; export { search } from './convex/partners/firecrawl';", resolveDir: '.', loader: 'ts' },
   bundle: true, format: 'esm', outfile: '/tmp/writer.mjs', logLevel: 'error',
 });
-const { scriptAsk, sheetAsk, requestOf, ScriptReader, readScript, lint, costOf, search, searchesFor, pickPages, plentyOfPages, whatToRead, isShop, trust, checkQuotes, isSolid } = await import('/tmp/writer.mjs');
+const { scriptAsk, sheetAsk, requestOf, ScriptReader, readScript, lint, costOf, search, searchesFor, pickPages, plentyOfPages, whatToRead, isShop, trust, checkQuotes, isGap, isSolid } = await import('/tmp/writer.mjs');
 const folders = execFileSync('ls', [shows], { encoding: 'utf8' }).split('\n');
 const read = (code, file) => JSON.parse(readFileSync(`${shows}/${folders.findLast((f) => f.endsWith(code))}/${file}`, 'utf8'));
 const claude = new Anthropic({ maxRetries: 0, timeout: 170_000, logLevel: 'off' });
@@ -66,8 +66,8 @@ async function answer({ question, query = question, efforts }) {
     const row = (verdict) => `| ${question} | ${ask.model} ${effort} | | | | ${took} | ${usage.output_tokens} | ${usage.output_tokens_details?.thinking_tokens ?? '?'} | ${cents.toFixed(1)} | ${verdict} | |`;
     try {
       const sheet = ask.read(content.filter((c) => c.type === 'text').map((c) => c.text).join(''));
-      const checked = sheet && checkQuotes(sheet, pages);
-      return { cents, row: row(checked ? `${checked.lost.length} quotes lost, ${isSolid(checked.sheet) ? 'solid' : 'NOT solid'}` : 'not enough'), text: `### ${effort}\n\n\`\`\`json\n${JSON.stringify(checked?.sheet ?? null, null, 1)}\n\`\`\`` };
+      const checked = isGap(sheet) ? null : checkQuotes(sheet, pages);
+      return { cents, row: row(checked ? `${checked.lost.length} quotes lost, ${isSolid(checked.sheet) ? 'solid' : 'NOT solid'}` : `not enough, lacks: ${sheet.lacks}`), text: `### ${effort}\n\n\`\`\`json\n${JSON.stringify(checked?.sheet ?? null, null, 1)}\n\`\`\`` };
     } catch (e) {
       return { cents, row: row(`cannot be used: ${e.message}`), text: '' };
     }

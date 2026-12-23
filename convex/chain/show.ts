@@ -1,6 +1,6 @@
 import { v } from 'convex/values';
 import {
-  type Gate, type Page, type RawPage, checkQuotes, enoughPages, gateAsk, grumbleAsk, isSolid, pickPages, searchesFor, sheetAsk,
+  type Gate, type Page, type RawPage, checkQuotes, enoughPages, gateAsk, grumbleAsk, isGap, isSolid, pickPages, searchesFor, sheetAsk,
   shuffleChoices,
 } from '../../writer';
 import type { Sheet } from '../../shared/types';
@@ -47,12 +47,13 @@ export const prepare = internalAction({
 async function answer(log: Log, crew: Crew, gate: Gate, gentle: boolean): Promise<{ sheet: Sheet | null; read: number }> {
   const raw: RawPage[] = [];
   // A page about dementia does not say "Grandpa": the words of the searches know it too.
-  const about = [gate.question, ...gate.search].join(' ');
-  const read = async (wider: boolean): Promise<Page[]> => {
-    const label = wider ? 'Looking further afield' : 'Reading what museums and universities say';
+  let about = [gate.question, ...gate.search].join(' ');
+  const read = async (wider: boolean, lacks = ''): Promise<Page[]> => {
+    about = `${about} ${lacks}`;
+    const label = lacks ? 'Looking for what is still missing' : wider ? 'Looking further afield' : 'Reading what museums and universities say';
     const found = await log.run(
-      { key: wider ? 'search-2' : 'search', label, partner: 'Firecrawl' },
-      async () => ({ value: await crew.search(searchesFor(gate, wider), about), micros: 0 }),
+      { key: lacks ? 'search-3' : wider ? 'search-2' : 'search', label, partner: 'Firecrawl' },
+      async () => ({ value: await crew.search(searchesFor(gate, wider, lacks), about), micros: 0 }),
       (pages) => placesOf(pickPages(pages, about)),
     );
     raw.push(...found);
@@ -70,9 +71,10 @@ async function answer(log: Log, crew: Crew, gate: Gate, gentle: boolean): Promis
       { key: round === 1 ? 'sheet' : 'sheet-2', label, partner: 'Claude', reserve: expected('sheet') },
       () => crew.ask(sheetAsk(gate.question, pages, gentle)),
     );
-    const checked = sheet && checkQuotes(sheet, pages).sheet;
+    const checked = isGap(sheet) ? null : checkQuotes(sheet, pages).sheet;
     if (checked && isSolid(checked)) return { sheet: checked, read: raw.length };
-    if (round === 1 && !wide) pages = await read(true).catch(() => pages);
+    // A question has two halves sometimes, and the first pages knew only one of them.
+    if (round === 1 && (!wide || isGap(sheet))) pages = await read(true, isGap(sheet) ? sheet.lacks : '').catch(() => pages);
   }
   return { sheet: null, read: raw.length };
 }
