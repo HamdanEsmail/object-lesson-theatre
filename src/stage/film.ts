@@ -28,8 +28,6 @@ import { type World, scrap } from './world';
 export type Props = Set<Object3D>;
 
 export interface Production extends Film {
-  /** Takes everything off the stage; every picture begins with that. */
-  veil(): void;
   /** Papers that were drawn while the film was already running. */
   learn(papers: readonly Paper[]): void;
   /** Cuts out a paper that will be needed. Words that are no paper cost nothing. */

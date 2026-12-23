@@ -28,3 +28,8 @@ export function modelPlay(name: string, table?: TablePhoto, cast?: string) {
   }));
   return { kind: name === 'onion' ? 'soap' as const : 'detective' as const, header, scenes: ready };
 }
+
+/** One of the two model plays, or `real`: a show that was made by the app and lies as play.json beside the photo of its table. */
+export async function findPlay(name: string, table: TablePhoto, o: { table?: string | undefined; cast?: string | undefined }): Promise<ReturnType<typeof modelPlay>> {
+  return name === 'real' ? (await fetch(`/tables/${o.table}/play.json`)).json() : modelPlay(name, table, o.cast);
+}
