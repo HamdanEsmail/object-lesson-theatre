@@ -35,7 +35,10 @@ const shape = (text) =>
     /^(prod|dev|preview|project|CONVEX_DEPLOY_KEY=?|https?|convex|cloud|site|aromatic|llama|220|npx|deploy|github)$/.test(w) ? w : `<${w.length}>`,
   );
 
-await check('CONVEX_DEPLOY_KEY', async (key) => {
+await check('CONVEX_DEPLOY_KEY', async (saved) => {
+  // Copied from an address bar, the bar in the middle of the key arrives as %7C.
+  const key = saved.replace(/%7c/i, '|');
+  if (key !== saved) say('CONVEX_DEPLOY_KEY: saved with %7C instead of |, read as |');
   const [head] = key.split('|');
   if (!key.includes('|')) say(`CONVEX_DEPLOY_KEY: does not look like a deploy key, its shape is ${shape(key)}`);
   say(`CONVEX_DEPLOY_KEY: is for ${/^(prod|dev|preview|project):[a-z0-9:-]*$/i.test(head) ? (head.includes('aromatic-llama-220') ? 'the right project (production)' : 'ANOTHER deployment') : 'an unknown place'}`);
