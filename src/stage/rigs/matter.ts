@@ -18,6 +18,8 @@ const KNOWN: [RegExp, Matter][] = [
   [/grass|leaf|plant|moss|peas|green/i, { top: '#93d65f', low: '#3f9a3c', speck: 'rgba(235,255,190,.4)', specks: 50, size: 5 }],
   [/crust|toast|chocolate|coffee|wood|bark/i, { top: '#d69250', low: '#94562a', speck: 'rgba(90,45,20,.35)', specks: 50, size: 6 }],
   [/soil|earth|ground|mud|dirt|clay/i, { top: '#a0673c', low: '#5e3a22', speck: 'rgba(245,215,170,.4)', specks: 34, size: 8 }],
+  [/floor|tile|carpet/i, { top: '#f0b98a', low: '#c27a4c', speck: 'rgba(255,240,215,.4)', specks: 36, size: 8 }],
+  [/street|road|pavement|car park/i, { top: '#9aa3b3', low: '#5d6678', speck: 'rgba(255,255,255,.3)', specks: 50, size: 6 }],
   [/bread|dough|cake|crumb|sponge/i, { top: '#fdeabf', low: '#eec47e', speck: 'rgba(190,130,65,.35)', specks: 60, size: 10 }],
   [/cloud|air|sky|gas|atmosphere|steam|wind/i, { top: '#d5effc', low: '#8fcbee', speck: 'rgba(255,255,255,.75)', specks: 30, size: 10, alive: true }],
   [/metal|iron|steel|spoon|copper|pan|pot/i, { top: '#e4ebf2', low: '#8a99ab', speck: 'rgba(255,255,255,.55)', specks: 30, size: 4 }],

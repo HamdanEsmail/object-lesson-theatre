@@ -171,6 +171,39 @@ narrator: You sing.
 narrator: It comes back.
 * short
 * soak` },
+  toast: { kind: 'detective', papers: 'PAPER: slice = buttered toast | art=bread', scene: `SCENE: inside | rig=fall | thing=slice | from=the table | ground=the floor
+sugar (calm, to us): Half of it hangs over the edge.
+* slide
+sugar: So it tips. And it starts to turn.
+* tip
+*! fall half
+narrator: Half a turn. Then the floor was there.
+* higher
+narrator: From twice as high there is time for a full turn.
+* fall full` },
+  boat: { kind: 'soap', papers: 'PAPER: boat = steel ship | art=boat\nPAPER: rock = pebble | art=rock', scene: `SCENE: inside | rig=fall | thing=boat | other=rock | ground=the water
+narrator: The pebble goes down.
+* sink other
+narrator: The ship is pulled down as well.
+* arrow down thing "its weight"
+*! arrow up thing "the water pushes back"
+narrator: But the water pushes back.
+* float thing` },
+  drop: { kind: 'detective', papers: 'PAPER: weight = iron | art=weight\nPAPER: feather = feather | art=feather', scene: `SCENE: inside | rig=fall | thing=weight | other=feather | from=a tower | ground=the street
+narrator: In the air the iron wins.
+* fall thing
+* drift other
+* again
+narrator: Without air both land together.
+*! fall none` },
+  ball: { kind: 'soap', papers: 'PAPER: ball = ball | art=ball', scene: `SCENE: inside | rig=fall | thing=ball | from=your hand | ground=the floor
+narrator: It falls and is squashed.
+* fall
+*! bounce
+narrator: It jumps up again, lower every time.
+* roll left
+* toss
+* arrow down "gravity"` },
   scale: { kind: 'detective', papers: 'PAPER: feather = feathers | art=feather\nPAPER: iron = iron | art=weight', scene: `SCENE: inside | rig=balance | left=a kilo of feathers | right=a kilo of iron | lp=feather | rp=iron
 narrator: Which one is heavier?
 * add right 1

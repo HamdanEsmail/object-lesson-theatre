@@ -1,7 +1,7 @@
 import type { Verb } from './words';
 
 /**
- * Rigs are the paper models of the scene `inside`: eleven ways to show how something works.
+ * Rigs are the paper models of the scene `inside`: twelve ways to show how something works.
  * Each has named parts, filled in by the writer, and its own few verbs.
  * Kinds of parts: paper = the id of a PAPER (or of a role), text = words for a label, n = a number, or listed words.
  */
@@ -133,9 +133,29 @@ export const RIGS = {
       flip: { args: 'who:a|b|c', does: 'this one turns round' },
     },
   },
+  fall: {
+    shows: 'A thing seen from the side, on an edge above the ground or above water: from=the table, a bridge, a tower; without from= it stands on the ground or lies in the water. It moves the way real things do.',
+    goodFor: 'falling, tipping over, bouncing, rolling, floating and sinking, flying, weight, pushing and pulling',
+    parts: { thing: 'paper', other: 'paper?', from: 'text?', ground: 'text' },
+    verbs: {
+      slide: { args: 'who?:thing|other', does: 'it is pushed as far as the edge, half of it hangs over; without from= it slides along the ground' },
+      tip: { args: '', does: 'it tilts over the edge and begins to turn' },
+      fall: { args: 'turn?:none|quarter|half|full who?:thing|other', does: 'it falls down, turns this far on the way, and pale copies of it stay in the air. With other= both fall at the same time, unless one is named' },
+      drift: { args: 'who?:thing|other', does: 'it comes down slowly and sways, like a feather' },
+      toss: { args: 'turn?:none|half|full', does: 'it is thrown up into the air, turns and comes down again' },
+      bounce: { args: 'who?:thing|other', does: 'it falls and jumps up again, lower every time' },
+      roll: { args: 'way?:left|right', does: 'it rolls along' },
+      float: { args: 'who?:thing|other', does: 'it lies on the water and bobs' },
+      sink: { args: 'who?:thing|other', does: 'it goes down to the bottom of the water' },
+      rise: { args: 'who?:thing|other', does: 'it goes up, out of the water or into the air' },
+      arrow: { args: 'way:up|down|left|right who?:thing|other words:text', does: 'a big arrow with these words shows what pulls or pushes it this way; it stays until the thing moves' },
+      higher: { args: '', does: 'the edge is now nearly twice as high, and the thing is back on it' },
+      again: { args: '', does: 'the thing is back where it began' },
+    },
+  },
   balance: {
     shows: 'A pair of scales.',
-    goodFor: 'comparing, floating, prices, energy, choices',
+    goodFor: 'comparing, prices, energy, choices',
     parts: { left: 'text', right: 'text', lp: 'paper', rp: 'paper' },
     verbs: {
       add: { args: 'side:left|right n:n', does: 'lays pieces on this side' },

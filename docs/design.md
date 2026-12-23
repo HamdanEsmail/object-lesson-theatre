@@ -75,7 +75,7 @@ Claude does not direct everything from nothing. The app is a film studio with a 
 
 - **Set pieces.** Every scene of a play uses one of 16 pieces that were directed once by hand and play with any cast: the
   entrance in thunder, the quarrel, the interrogation, the line-up. Camera and timing measure the actors and the lines.
-- **Rigs.** The scene `inside` uses one of eleven paper models that show how something works: a channel in which
+- **Rigs.** The scene `inside` uses one of twelve paper models that show how something works: a channel in which
   something flows, a box of molecules, layers, a chain of signals, a wave, pieces that fit, scales, rows to count, Sun and
   Earth, a paper body, cards.
 - **Claude writes** cast, story, jokes and the order of the pieces, and drives the rig, in a small language that is read
