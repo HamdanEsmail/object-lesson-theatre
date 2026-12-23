@@ -24,6 +24,42 @@ const newSurface = (): Surface => ({
   half: { value: 0 }, time: { value: 0 },
 });
 
+/**
+ * Light that only the actors get, the same for all of them: a floor under their brightness, so that a face can be read in a
+ * dark room, a coloured light from behind on both edges, and bars of light through blinds. Set by the world before a picture.
+ */
+export const limelight = {
+  uLift: { value: 0 }, uRimLeft: { value: new THREE.Vector3() }, uRimRight: { value: new THREE.Vector3() },
+  /** Strength, and how many pixels from one bar to the next. */
+  uBars: { value: new THREE.Vector2(0, 40) },
+};
+const LIME_DECLARE = /* glsl */ `
+uniform float uLift; uniform vec3 uRimLeft, uRimRight; uniform vec2 uBars;
+float gone(sampler2D picture, vec2 at) { return 1.0 - texture2D(picture, at).a * step(0.0, at.x) * step(at.x, 1.0); }
+float edge(sampler2D picture, vec2 at, float to) {
+  return gone(picture, at + vec2(0.018 * to, 0.0)) * 0.5 + gone(picture, at + vec2(0.04 * to, 0.004)) * 0.3 + gone(picture, at + vec2(0.07 * to, 0.008)) * 0.2;
+}
+`;
+const LIME = /* glsl */ `
+float bar = uBars.x * (smoothstep(-0.25, 0.25, sin((gl_FragCoord.y + gl_FragCoord.x * 0.12) * 6.2832 / uBars.y)) - 0.45);
+totalEmissiveRadiance += diffuseColor.rgb * max(-0.3, uLift + bar);
+`;
+const RIM = /* glsl */ `
+totalEmissiveRadiance += uRimLeft * edge(map, vMapUv, -1.0) + uRimRight * edge(map, vMapUv, 1.0);
+`;
+function lime(shader: { uniforms: object; fragmentShader: string }, rim: boolean) {
+  Object.assign(shader.uniforms, limelight);
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', `#include <common>\n${LIME_DECLARE}`)
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${LIME}${rim ? RIM : ''}`);
+}
+/** Lets the limelight fall on a material of an actor. `rim` needs a picture with a transparent ground. */
+export function inLimelight<T extends THREE.Material>(material: T, rim = false): T {
+  material.onBeforeCompile = (shader) => lime(shader, rim);
+  material.customProgramCacheKey = () => (rim ? 'lime-rim' : 'lime');
+  return material;
+}
+
 const DECLARE = /* glsl */ `
 uniform vec4 uTint; uniform vec4 uFill;
 uniform float uFrost, uWrinkle, uCrack, uVanish, uGlow, uHalf, uTime;
@@ -72,6 +108,7 @@ export function paperMaterial(map: THREE.Texture, surface: Surface = newSurface(
     u.uGlow = surface.glow;
     u.uHalf = surface.half;
     u.uTime = surface.time;
+    lime(shader, true);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${DECLARE}`)
       .replace('#include <map_fragment>', `#include <map_fragment>\n${PAINT}`)

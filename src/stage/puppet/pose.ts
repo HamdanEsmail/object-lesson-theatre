@@ -32,6 +32,8 @@ export interface Pose {
   legs: number; step: number; stride: number;
   /** 0 to 1: face, costume and arms can appear one after the other. */
   face: number; kit: number; arms: number;
+  /** 1 is a black shape against the light; the face stays. */
+  shade: number;
   mask: FaceState;
   hands: [Hand, Hand];
 }
@@ -53,12 +55,12 @@ const newHand = (): Hand => ({ x: 0, y: 0, z: 0, shape: 'hang', turn: 0, elbow: 
 
 export const newPose = (): Pose => ({
   x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, scale: 1, hidden: false, squash: 0, bend: 0, curl: 0, twist: 0, puff: 0, ripple: 0,
-  swing: 0, legs: 1, step: 0, stride: 1, face: 1, kit: 1, arms: 1, mask: moodFace('calm'), hands: [newHand(), newHand()],
+  swing: 0, legs: 1, step: 0, stride: 1, face: 1, kit: 1, arms: 1, shade: 0, mask: moodFace('calm'), hands: [newHand(), newHand()],
 });
 
 export function rest(p: Pose, body: Build): Pose {
   p.x = p.y = p.z = p.rx = p.ry = p.rz = 0;
-  p.squash = p.bend = p.curl = p.twist = p.puff = p.ripple = p.swing = p.step = 0;
+  p.squash = p.bend = p.curl = p.twist = p.puff = p.ripple = p.swing = p.step = p.shade = 0;
   p.scale = p.legs = p.stride = p.face = p.kit = p.arms = 1;
   p.hidden = false;
   moodFace('calm', p.mask);

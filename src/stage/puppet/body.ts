@@ -6,7 +6,7 @@ import { blend, css, light, scaled, vivid } from '../colour';
 import type { Cutout } from '../cut';
 import { averageOf, withStripes } from '../cut';
 import { clamp, hash } from '../math';
-import { paperMaterial, plainPaper } from '../paper-material';
+import { inLimelight, paperMaterial, plainPaper } from '../paper-material';
 import { FaceSkin, ROOM } from './face';
 import { Limbs } from './limbs';
 import { styleFor } from './paint-face';
@@ -60,6 +60,7 @@ export class Puppet {
   private readonly cloth: Sheet[] = [];
   private readonly skin: FaceSkin;
   private readonly limbs: Limbs;
+  private shaded = 0;
 
   constructor(cut: Cutout, o: BodyOptions = {}) {
     const wears = o.wears ?? [];
@@ -112,7 +113,7 @@ export class Puppet {
       const w = place.w * h, tall = place.h ? place.h * h : w * ratio;
       this.hat = Math.max(this.hat, place.y * h + tall / 2 - h);
       const cloth = this.sheet(w, tall, place.x * h, place.y * h, place.z, 6, 6, place.turn, place.mirrored);
-      const mesh = new THREE.Mesh(cloth.geometry, sheer ? new THREE.MeshLambertMaterial({ map, transparent: true, depthWrite: false }) : plainPaper(map));
+      const mesh = new THREE.Mesh(cloth.geometry, sheer ? new THREE.MeshLambertMaterial({ map, transparent: true, depthWrite: false }) : inLimelight(plainPaper(map), true));
       mesh.castShadow = !sheer;
       mesh.receiveShadow = true;
       mesh.renderOrder = place.z > 0 ? 4 : 0;
@@ -162,7 +163,20 @@ export class Puppet {
       c.mesh.visible = p.kit > 0.02;
       if (c.mesh.visible) this.shape(c, p.kit, t);
     }
+    this.darken(p.shade);
     this.limbs.draw(p, (x, y, z) => this.bent(x, y, z, t));
+  }
+
+  /** Everything but the face turns into a black shape. */
+  private darken(shade: number) {
+    if (Math.abs(shade - this.shaded) < 1e-3) return;
+    this.shaded = shade;
+    this.group.traverse((o) => {
+      const material = (o as THREE.Mesh).material as THREE.MeshLambertMaterial | undefined;
+      if (!material?.color || material === this.skin.material) return;
+      const own = (material.userData.own ??= material.color.clone()) as THREE.Color;
+      material.color.copy(own).multiplyScalar(1 - shade * 0.97);
+    });
   }
 
   private shape(s: Sheet, grown: number, t: number) {

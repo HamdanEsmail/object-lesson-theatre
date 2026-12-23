@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Mood } from '@shared/words';
 import { canvas, inkOf, textureOf } from '../canvas';
+import { inLimelight } from '../paper-material';
 import { blink, moodFace, type FaceState } from './moods';
 import { paintFace, styleFor, type FaceStyle } from './paint-face';
 
@@ -63,10 +64,10 @@ export class FaceSkin {
   constructor(public style: FaceStyle, private readonly size = 384) {
     this.picture = canvas(size, size);
     this.texture = textureOf(this.picture);
-    this.material = new THREE.MeshLambertMaterial({
+    this.material = inLimelight(new THREE.MeshLambertMaterial({
       map: this.texture, transparent: true, alphaTest: 0.02, side: THREE.DoubleSide, depthWrite: false,
       polygonOffset: true, polygonOffsetFactor: -2,
-    });
+    }));
   }
 
   /** Returns whether it had to paint. */

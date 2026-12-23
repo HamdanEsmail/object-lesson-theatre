@@ -99,6 +99,7 @@ export function produce(world: World, table: TablePhoto, o: { kind: FilmKind; he
       petals.mesh.visible = confetti.mesh.visible = false;
       Object.assign(world.lens, { vignette: 0.3, flash: 0, fade: 0, iris: 0 });
       world.spotlight(0);
+      world.bars = 0;
     },
     learn(drawn) {
       for (const p of drawn) papers.set(p.id, p);

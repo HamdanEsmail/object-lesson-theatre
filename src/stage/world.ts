@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Cam } from './api';
 import { type Light, LIGHTS, copyLight } from './light';
+import { limelight } from './paper-material';
 
 /** A little more contrast and colour, the way a printed poster looks. Done while painting, without a second pass. */
 const GRADE = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
@@ -28,6 +29,8 @@ export class World {
   readonly camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.1, 120);
   readonly light = copyLight(LIGHTS.warm);
   readonly lens: Lens = { vignette: 0.3, flash: 0, fade: 0, iris: 0 };
+  /** Light through blinds on the actors, 0 to 1. */
+  bars = 0;
   /** width / height of the picture. */
   aspect = 16 / 9;
   private readonly ambient = new THREE.AmbientLight();
@@ -100,6 +103,9 @@ export class World {
     this.key.target.position.set(0, 1, 0);
     points[0].position.set(...l.leftAt);
     points[1].position.set(...l.rightAt);
+    for (const [at, [r, g, b, much]] of [[limelight.uRimLeft, l.rimLeft], [limelight.uRimRight, l.rimRight]] as const) at.value.set(r, g, b).multiplyScalar(much);
+    limelight.uLift.value = l.lift;
+    limelight.uBars.value.set(this.bars, this.renderer.domElement.height / 11);
     const u = this.glass.material.uniforms;
     u.uLens!.value.set(lens.vignette, lens.flash, lens.fade, lens.iris);
     u.uAspect!.value = this.aspect;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp, TAU } from '../math';
-import { plainPaper } from '../paper-material';
+import { inLimelight, plainPaper } from '../paper-material';
 import { type Shoe, glove, shoe } from './hands';
 import type { Build, Pose } from './pose';
 
@@ -30,12 +30,12 @@ export class Limbs {
     private readonly body: Build,
     private readonly o: { colour: string; thick: number; glove: number; shoe: Shoe; shoeColour: string; apart: number; middle: number },
   ) {
-    const skin = new THREE.MeshLambertMaterial({ color: o.colour });
+    const skin = inLimelight(new THREE.MeshLambertMaterial({ color: o.colour }));
     this.arms = [0, 1].map((side) => this.arm(skin, side));
     if (!body.legs) return;
     for (let i = 0; i < 2; i++) {
       const bone = new THREE.Mesh(LEG, skin);
-      const foot = new THREE.Mesh(SHOE, plainPaper(shoe(o.shoe, o.shoeColour)));
+      const foot = new THREE.Mesh(SHOE, inLimelight(plainPaper(shoe(o.shoe, o.shoeColour)), true));
       const sole = new THREE.Mesh(SHOE, plainPaper(shoe(o.shoe, o.shoeColour), 0xcfc5c0));
       sole.position.z = -0.04;
       foot.add(sole);
@@ -60,7 +60,7 @@ export class Limbs {
     geometry.setIndex(index);
     const tube = new THREE.Mesh(geometry, skin);
     tube.castShadow = tube.receiveShadow = true;
-    const hand = new THREE.Mesh(GLOVE, plainPaper(glove('hang')));
+    const hand = new THREE.Mesh(GLOVE, inLimelight(plainPaper(glove('hang')), true));
     const back = new THREE.Mesh(GLOVE, plainPaper(glove('hang'), 0xd9d2cc));
     back.position.z = -0.05;
     hand.castShadow = true;
