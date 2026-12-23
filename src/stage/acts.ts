@@ -9,9 +9,10 @@ import type { Subject } from './camera';
 import { HOLD, hitOf } from './coverage';
 import { textureOf } from './canvas';
 import { touch } from './contact';
-import { AMOUNT, BURST, FEELING, type Shape, affect, clean, flyOff } from './effects';
+import { AMOUNT, BURST, FEELING, type Fire, type Shape, affect, burn, clean, flyOff } from './effects';
 import { bigMoment } from './big-moment';
 import { HudCard } from './hud';
+import { type Lasting, lasting } from './lasting';
 import { type LightName, LIGHTS, mixLight, type Light } from './light';
 import { clamp, ease, mix, pulse, ramp } from './math';
 import { sheetOf } from './paper';
@@ -36,7 +37,7 @@ export interface Mood {
 /** A move with its time, the way the acts need it. */
 export interface Doing { verb: string; args: string[]; text: string; big: boolean; a: number; b: number; index: number }
 const COPIES = 46;
-const state = moodFace('calm'), flight = { x: 0, y: 0, z: 0, turn: 0, size: 0 }, dummy = new THREE.Object3D();
+const state = moodFace('calm'), point = new THREE.Vector3(), flight = { x: 0, y: 0, z: 0, turn: 0, size: 0 }, dummy = new THREE.Object3D();
 
 const NOISE: Partial<Record<Act, Cue['noise']>> = {
   enter: 'whoosh', leave: 'whoosh', jump: 'boing', faint: 'thud', slap: 'slap', show: 'pop', hide: 'flap', sign: 'pop', thunder: 'thunder', spot: 'lamp',
@@ -44,11 +45,17 @@ const NOISE: Partial<Record<Act, Cue['noise']>> = {
 };
 const FX_NOISE: Partial<Record<Effect, Cue['noise']>> = {
   grow: 'stretch', shrink: 'squeeze', swell: 'stretch', squash: 'squeeze', stretch: 'stretch', wrinkle: 'fold', fill: 'bubble', freeze: 'freeze',
-  crack: 'crack', split: 'crack', sparkle: 'sparkle', multiply: 'burst', vanish: 'pop', drip: 'drip', smoke: 'sizzle', glow: 'hum',
+  crack: 'crack', split: 'crack', sparkle: 'sparkle', multiply: 'burst', vanish: 'pop', drip: 'drip', smoke: 'sizzle', glow: 'hum', open: 'squeeze', out: 'sizzle', lit: 'pop',
 };
 
 /** How one looks while doing it, unless one is just saying something. */
 const LOOKS: Partial<Record<Act, FaceMood>> = { jump: 'happy', kneel: 'sad', shake: 'scared', hug: 'loving', push: 'angry', slap: 'angry', give: 'happy', arrest: 'shocked' };
+
+/** What stands behind the effect: a colour, how much of it. */
+const wordsOf = ({ args }: Doing): Pick<Lasting, 'amount' | 'colour'> => {
+  const words = args.slice(2);
+  return { amount: AMOUNT[words.find((w) => w in AMOUNT) ?? 'full']!, colour: words.find((w): w is Colour => (COLOURS as readonly string[]).includes(w)) };
+};
 
 /** The moves of the script (ACTS in shared/words.ts), laid over what the actors play anyway. */
 export class Acts {
@@ -62,6 +69,10 @@ export class Acts {
   /** The many small ones into which a body bursts. */
   private readonly copies = new Map<number, THREE.InstancedMesh>();
   private readonly threads = new Map<number, THREE.Mesh>();
+  /** What was done to somebody in an earlier scene and has not ended with it. */
+  private readonly before: Lasting[];
+  /** Whose flame this scene is about, and whether it burned when the scene began. */
+  private readonly fires = new Map<string, Fire & { began: boolean }>();
   /** The evidence wall, when the scene has one; without it cards hang in front of the lens. */
   readonly board: Pinboard | null = null;
 
@@ -70,6 +81,10 @@ export class Acts {
     this.doing = ctx.beats.flatMap(({ beat, a, b, index }) => (isLine(beat) ? [] : [{ verb: beat.verb, args: beat.args, text: beat.text ?? '', big: beat.big, a, b, index }]));
     if (o.board) this.board = this.pinboard();
     for (const d of this.doing) this.prepare(d);
+    const done = this.doing.flatMap((d): Lasting[] => (d.verb === 'fx' ? [{ who: d.args[0]!, effect: d.args[1] as Effect, ...wordsOf(d) }] : []));
+    this.before = lasting(ctx.film, ctx.scene.n, done);
+    // Whoever is going to be blown out burns until then, with a flame of paper when the photo has none.
+    for (const { who, effect } of [...this.before, ...done]) if ((effect === 'out' || effect === 'lit') && !this.fires.has(who)) this.fires.set(who, { burns: 0, out: 0, began: effect === 'out' || !!this.show.part(who)?.puppet.flame });
   }
 
   // ------------------------------------------------------------ before the curtain
@@ -158,7 +173,10 @@ export class Acts {
     if (!p) {
       const s = this.show.subject(id);
       if (s && this.doing.some((d) => d.verb === 'arrest' && d.args[0] === id && this.now >= d.a)) return { ...s, half: s.half + 0.6, top: Math.max(s.top, 0.9 + this.show.part(id)!.puppet.tall) };
-      return s && this.signed(id, this.now) ? { ...s, top: s.top + 0.95, sign: true } : s;
+      if (!s) return s;
+      // words, a flame or smoke above the head: they belong into the picture
+      const above = this.signed(id, this.now) ? 0.95 : this.smokes(id) ? 0.85 : 0;
+      return above ? { ...s, top: s.top + above, sign: true } : s;
     }
     const { x, y, z, width, height, scale } = p.shape, many = this.doing.some((d) => d.verb === 'fx' && d.args[0] === id && d.args[1] === 'multiply');
     const reach = many ? 1.9 : 0.25;
@@ -169,17 +187,26 @@ export class Acts {
 
   /** Changes the poses that `Performance.pose` has made. */
   apply(u: number, base: LightName, into: Light): void {
-    const { mood } = this;
+    const { mood } = this, { film } = this.ctx;
     this.now = u;
     mood.shake = mood.flash = mood.storm = mood.fade = 0;
     mood.spot = null;
     mixLight(LIGHTS[base], LIGHTS[base], 0, into);
     for (const part of this.show.parts) clean(part.puppet.material.surface);
     for (const p of this.props.values()) resetProp(p, this.show, this.beside);
+    for (const f of this.fires.values()) Object.assign(f, { burns: f.began ? 1 : 0, out: 0 });
+    for (const { who, effect, amount, colour } of this.before) {
+      const s = this.shapeOf(who);
+      if (s) affect(effect, s, { k: amount, u, since: 99, colour, fire: this.fireOf(who) }, film.bits);
+    }
     this.board?.draw(u);
     for (const d of this.doing) {
       if (d.verb === 'enter' || u >= d.a || (d.big && u >= d.a - 0.5)) this.act(d, u, clamp((u - d.a) / (d.b - d.a)), into);
       else this.hideCards(d);
+    }
+    for (const [who, fire] of this.fires) {
+      const s = this.shapeOf(who), part = this.show.part(who);
+      if (s && !part?.puppet.pose.hidden && (part || u >= this.props.get(who)!.from)) burn(s, fire, u, film.bits);
     }
     for (const p of this.props.values()) drawProp(p, u, this.doing.findLast((d) => d.verb === 'fx' && d.args[0] === p.id && u >= d.a - 0.6));
   }
@@ -192,8 +219,14 @@ export class Acts {
     if (prop) return prop.shape;
     const part = this.show.part(id);
     if (!part) return null;
-    const { pose, build, material } = part.puppet;
-    return Object.assign(pose, { width: build.width, height: build.height + build.legs, colour: part.puppet.colour, surface: material.surface }) as unknown as Shape;
+    const { puppet } = part, { pose, build, material, flame } = puppet;
+    return Object.assign(pose, {
+      width: build.width, height: build.height + build.legs, colour: puppet.colour, surface: material.surface,
+      top: () => puppet.where(build.face.x, build.crown + puppet.hat, point), flame: flame && { base: flame.base, at: () => puppet.where(flame.x, flame.y, point) },
+    }) as unknown as Shape;
+  }
+  private fireOf(id: string): Fire {
+    return this.fires.get(id) ?? { burns: 0, out: 0 };
   }
 
   private act(d: Doing, u: number, p: number, light: Light): void {
@@ -379,7 +412,7 @@ export class Acts {
   private change(d: Doing, u: number, p: number) {
     const s = this.shapeOf(d.args[0]!), effect = d.args[1] as Effect, { film } = this.ctx;
     if (!s) return;
-    const words = d.args.slice(2), amount = AMOUNT[words.find((w) => w in AMOUNT) ?? 'full']!, hit = hitOf(d), long = effect === 'multiply' ? 1 : 0.5;
+    const { amount, colour } = wordsOf(d), hit = hitOf(d), long = effect === 'multiply' ? 1 : 0.5;
     // In the big moment it only trembles at first, and then it comes all at once.
     const k = d.big ? 0.1 * ramp(u, d.a, HOLD) + 0.9 * ramp(u, hit, long, ease.soft) : ramp(p, 0, 1, ease.soft);
     const since = !d.big ? u - d.a : u < hit ? BURST * 0.85 * ramp(u, d.a, HOLD, ease.in) : BURST + u - hit;
@@ -389,7 +422,7 @@ export class Acts {
       s.rz += 0.04 * Math.sin(u * 39) * tense;
       s.squash += 0.09 * tense;
     }
-    affect(effect, s, { k: k * amount, u, since, colour: words.find((w): w is Colour => (COLOURS as readonly string[]).includes(w)) }, film.bits);
+    affect(effect, s, { k: k * amount, u, since, colour, fire: this.fireOf(d.args[0]!) }, film.bits);
     const part = this.show.part(d.args[0]!), feeling = FEELING[effect];
     if (part && feeling && !film.gentle) {
       const much = ramp(u, d.a, 0.3) * (1 - ramp(u, d.b + 0.8, 0.5)) * 0.9;
@@ -437,6 +470,9 @@ export class Acts {
   signed(id: string, u: number): boolean {
     const last = this.doing.findLast((d) => d.verb === 'sign' && d.args[0] === id && u >= d.a);
     return !!last?.text;
+  }
+  private smokes(id: string): boolean {
+    return this.doing.some((d) => d.verb === 'fx' && d.args[0] === id && ['out', 'lit', 'smoke'].includes(d.args[1] ?? '') && this.now >= d.a - 0.2);
   }
   /** What hangs on the evidence wall by now, for the camera. */
   onBoard(u: number): string | null {

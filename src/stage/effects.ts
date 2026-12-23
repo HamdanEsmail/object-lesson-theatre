@@ -2,7 +2,8 @@ import type { Colour, Effect, Mood } from '@shared/words';
 import * as THREE from 'three';
 import type { Bits } from './bits';
 import { TAU, clamp, ease, hash, mix, pulse, ramp } from './math';
-import type { Surface } from './paper-material';
+import type { Flame } from './flame';
+import { type Surface, WHOLE } from './paper-material';
 
 /**
  * What `fx` does to a body. `k` is how far it has come: 0 before, 1 when it is done, and it stays that way. The same code
@@ -14,13 +15,19 @@ export interface Shape {
   /** World size, for the things that fly around it, and the colour of the body, for what drops from it. */
   width: number; height: number; colour: string;
   surface: Surface;
+  /** Where its highest point is now, hat included, and where the flame in its picture sits, if it has one. */
+  top(): Place;
+  flame: (Pick<Flame, 'base'> & { at(): Place }) | null;
 }
+interface Place { x: number; y: number; z: number }
 /** `since`: seconds since the effect began. */
-export interface Moment { k: number; u: number; since: number; colour: Colour | undefined }
+export interface Moment { k: number; u: number; since: number; colour: Colour | undefined; fire: Fire }
+/** What `out` and `lit` have made of a flame: how high it burns, and since when it is out. Drawn by `burn` when all moves are done. */
+export interface Fire { burns: number; out: number }
 
 export const PAINTS: Record<Colour, string> = {
   red: '#e0263c', orange: '#f5862a', yellow: '#ffd23f', green: '#4caf50', blue: '#2a86dd', violet: '#8a4fd0', brown: '#8a5a34', grey: '#8f929c',
-  white: '#ffffff', gold: '#f0b429',
+  white: '#ffffff', gold: '#f0b429', cream: '#fff0c4', pink: '#ff8fb4',
 };
 const colour = new THREE.Color();
 const paint = (v: THREE.Vector4, name: Colour, much: number) => {
@@ -30,6 +37,8 @@ const paint = (v: THREE.Vector4, name: Colour, much: number) => {
 
 export function clean(s: Surface): void {
   s.tint.value.w = s.fill.value.w = 0;
+  s.inside.value.w = s.turn.value.w = 0;
+  s.crop.value = WHOLE;
   s.frost.value = s.wrinkle.value = s.crack.value = s.vanish.value = s.glow.value = s.half.value = s.gap.value = 0;
 }
 
@@ -41,6 +50,7 @@ export const FEELING: Partial<Record<Effect, Mood>> = {
   grow: 'proud', shrink: 'scared', swell: 'shocked', squash: 'shocked', stretch: 'shocked', wrinkle: 'shocked', smooth: 'happy', limp: 'tired', stiff: 'shocked',
   tilt: 'puzzled', fill: 'shocked', drain: 'sad', glow: 'happy', smoke: 'angry', freeze: 'scared', melt: 'crying', shiver: 'scared', drip: 'sad', crack: 'shocked',
   split: 'shocked', multiply: 'shocked', sink: 'scared', float: 'happy', spin: 'puzzled', sparkle: 'happy', vanish: 'scared', tint: 'shocked',
+  open: 'shocked', out: 'shocked', lit: 'happy',
 };
 /** When a body that becomes many bursts, in seconds after the beginning. */
 export const BURST = 0.55;
@@ -108,13 +118,43 @@ export function affect(effect: Effect, s: Shape, m: Moment, bits: Bits): void {
       }
       break;
     }
-    case 'smoke':
-      // steam from both ears, like an old engine
-      for (let i = 0; i < 14; i++) {
-        const v = (u * 0.8 + i / 14) % 1, side = i % 2 ? 1 : -1;
-        bits.add('cloud', s.x + side * s.width * (0.36 + 0.42 * v), s.y + s.height * (0.72 + 0.42 * v * v) + 0.1 * Math.sin(i * 3), s.z + 0.25 - 0.02 * i, (0.34 + v * 0.85) * k * Math.min(1, v * 6, (1 - v) * 4), 0.4 * Math.sin(i * 5) + side * v, { wide: 1.25, colour: i % 5 ? '#ffffff' : SMOKE });
+    case 'smoke': {
+      // out of the top like out of a chimney, behind the body, and so never before the eyes
+      const from = s.top();
+      for (let i = 0; i < 11; i++) {
+        const v = (u * 0.42 + i / 11) % 1, sway = Math.sin(v * 5 + i * 1.9 - u);
+        bits.add('smoke', from.x + (0.08 + 0.5 * v) * sway, from.y - 0.22 + 2.3 * v, from.z - 0.28 - 0.012 * i, (0.3 + 0.62 * v) * k * Math.min(1, v * 7, (1 - v) * 3.5), 0.4 * Math.sin(i * 5) + v * sway * 0.4, { wide: 1.25, ...(m.colour ? { colour: PAINTS[m.colour] } : {}) });
       }
-      s.x += 0.02 * Math.sin(u * 47) * k;
+      break;
+    }
+    case 'open': {
+      const { inside, turn } = f;
+      if (inside.value.w < 0.01) {
+        paint(inside.value, m.colour ?? 'cream', Math.min(1, k * 1.15));
+        // the knife goes down, and it feels it
+        s.squash += 0.1 * pulse(k, 0, 0.9);
+        s.x += 0.035 * Math.sin(u * 57) * pulse(k, 0.05, 0.85);
+        const edge = s.y + s.height * s.scale * (1.02 - 1.05 * Math.min(1, k * 1.15));
+        for (let i = 0; i < 10 && k > 0.02 && k < 0.9; i++) {
+          const v = (u * 1.9 + hash(i)) % 1, side = i % 2 ? 1 : -1;
+          bits.add('drop', s.x + side * s.width * (0.3 + 0.5 * v), edge + 0.5 * v - 1.5 * v * v, front, 0.24 * (1 - v), side * 0.8, { colour: PAINTS[m.colour ?? 'cream'] });
+        }
+        break;
+      }
+      // cut already: the new colour creeps over the flesh, slower than the move itself
+      if (turn.value.w > 0) inside.value.lerp(turn.value, turn.value.w).setW(1);
+      paint(turn.value, m.colour ?? 'brown', k * ramp(since, 0.4, 2.4, ease.soft));
+      break;
+    }
+    case 'out':
+      m.fire.burns *= 1 - ramp(k, 0.22, 0.3);
+      m.fire.out = Math.max(0, since - BURST);
+      s.squash += 0.08 * pulse(k, 0.15, 0.5);
+      break;
+    case 'lit':
+      m.fire.burns = mix(m.fire.burns, 1, ramp(k, 0.15, 0.6, ease.back));
+      if (k > 0.3) m.fire.out = 0;
+      s.squash -= 0.07 * pulse(k, 0.1, 0.8);
       break;
     case 'freeze':
       f.frost.value = Math.max(f.frost.value, k);
@@ -174,6 +214,27 @@ export function affect(effect: Effect, s: Shape, m: Moment, bits: Bits): void {
       s.scale *= mix(1, 1.14, k);
       for (let i = 0; i < 16; i++) bits.add('spark', at(i, 1.1), s.y + hash(i + 20) * s.height + 1.3 * k, front, 0.55 * pulse(k, 0.1 + 0.3 * hash(i), 0.6), i);
       break;
+  }
+}
+
+/** The flame of a thing: the one in its photo, or one of paper on its top. When it is out, a thread of smoke rises from the wick. */
+export function burn(s: Shape, { burns, out }: Fire, u: number, bits: Bits): void {
+  const { surface: f, flame } = s, { x, y, z } = flame ? flame.at() : s.top(), high = 0.8 * burns * (1 + 0.05 * Math.sin(u * 9) + 0.03 * Math.sin(u * 23));
+  if (flame && burns < 0.99) f.crop.value = mix(flame.base, 1.02, clamp(burns));
+  if (burns > 0.02) {
+    if (!flame) bits.add('flame', x, y + high * 0.46, z + 0.02, high, 0.05 * Math.sin(u * 5), { wide: 0.67 });
+    bits.add('halo', x, y + 0.3, z - 0.4, 3 * burns * (1 + 0.04 * Math.sin(u * 6)), 0, { colour: HOT });
+    f.glow.value = Math.max(f.glow.value, 0.12 * burns);
+  }
+  if (out <= 0 || burns > 0.5) return;
+  // the wick, glowing for a moment longer
+  bits.add('dash', x, y + 0.05, z + 0.03, 0.05, TAU / 4, { wide: 6, colour: '#2a1a16' });
+  bits.add('halo', x, y + 0.12, z + 0.04, 0.5 * Math.exp(-out * 1.1), 0, { colour: '#ff5a1e' });
+  const drawn = ramp(out, 0, 1.6, ease.out);
+  for (let i = 0; i < 30; i++) {
+    const v = i / 30;
+    if (v > drawn) break;
+    bits.add('puff', x + 0.26 * v * Math.sin(v * 8 - u * 1.7) + 0.05 * Math.sin(v * 19 - u * 3), y + 0.1 + 2.4 * v, z + 0.05 - 0.4 * v, (0.2 + 0.42 * v) * (1 - v * v * 0.6), 0, { colour: '#f4f1f7' });
   }
 }
 

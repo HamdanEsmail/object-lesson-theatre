@@ -15,6 +15,8 @@ const MOVE_AFTER = 0.75;
 const LINE_AFTER = 0.8;
 /** A breath between two speakers, and between two sentences of the same one. */
 const BREATH = 0.22, SAME = 0.12;
+/** So long nobody talks when somebody yawns, even if the line itself is one short word. */
+export const YAWN_SECONDS = 2.7;
 /** Silence around the big moment, and how long it lasts. */
 const HUSH = 0.7;
 export const BIG_SECONDS = 2.5;
@@ -24,11 +26,13 @@ const MOVE_SECONDS: Record<string, number> = {
   slap: 0.9, give: 1.3, show: 0.9, hide: 0.6, sign: 0.7, light: 0.9, spot: 0.8, thunder: 1.1, smoke: 1.2, petals: 1.2, pin: 2.6, link: 0.9,
   clear: 1.2, arrest: 1.2, fx: 1.6, wait: 1.1,
 };
+/** What needs longer than other effects before one has understood it. */
+const FX_SECONDS: Record<string, number> = { open: 2.2, out: 1.9 };
 /** Moves of a paper model take a little longer: one has to see what happens. */
 const RIG_SECONDS = 1.7;
 
-export const moveSeconds = (m: Pick<Move, 'verb' | 'big'>, inside = false): number =>
-  m.big ? BIG_SECONDS : inside && m.verb !== 'wait' ? RIG_SECONDS : (MOVE_SECONDS[m.verb] ?? 1.2);
+export const moveSeconds = (m: Pick<Move, 'verb' | 'big'> & Partial<Pick<Move, 'args'>>, inside = false): number =>
+  m.big ? BIG_SECONDS : inside && m.verb !== 'wait' ? RIG_SECONDS : ((m.verb === 'fx' && FX_SECONDS[m.args?.[1] ?? '']) || (MOVE_SECONDS[m.verb] ?? 1.2));
 
 export function timeBeats(scene: ReadyScene, gaps: { head: number; tail: number }): { beats: TimedBeat[]; length: number } {
   const clips = new Map(scene.clips.map((c) => [c.beat, c.seconds]));
@@ -45,8 +49,8 @@ export function timeBeats(scene: ReadyScene, gaps: { head: number; tail: number 
       beats.push({ index, beat, a, b });
       speaker = beat.who;
       nextMove = a + seconds * MOVE_AFTER;
-      next = b;
-      end = Math.max(end, b);
+      next = beat.gesture === 'yawn' ? Math.max(b, a + YAWN_SECONDS) : b;
+      end = Math.max(end, next);
     } else if (isMove(beat)) {
       const seconds = moveSeconds(beat, scene.piece === 'inside');
       // Nobody talks into the big moment: it waits until everything is said and done.

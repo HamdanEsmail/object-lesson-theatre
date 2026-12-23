@@ -6,7 +6,7 @@ import { hitOf } from './coverage';
 import { FEELING, type Shape, clean } from './effects';
 import { clamp, ease, ramp } from './math';
 import { sheetOf, surfaceOf } from './paper';
-import type { Surface } from './paper-material';
+import { newSurface } from './paper-material';
 import type { Performance } from './performance';
 import type { Film } from './pieces/api';
 
@@ -21,11 +21,6 @@ export function makeProp(film: Film, show: Performance, id: string, d: Doing, wa
   const size = at ? 1.1 : wall ? 1.7 : d.big ? 2.7 : 2.2;
   const sprite = film.paper(id, size);
   film.hang(sprite.group);
-  const blank = { value: 0 };
-  const surface: Surface = {
-    tint: { value: new THREE.Vector4() }, fill: { value: new THREE.Vector4() }, frost: { ...blank }, wrinkle: { ...blank }, crack: { ...blank },
-    vanish: { ...blank }, glow: { ...blank }, half: { ...blank }, gap: { ...blank }, time: { ...blank },
-  };
   const people = show.parts.filter((p) => p.z > -1.5), edge = Math.max(...people.map((p) => p.x + p.puppet.build.width / 2)), right = d.big ? edge + 0.4 : Math.max(0, edge);
   const tallest = Math.max(...people.map((p) => p.puppet.tall + p.puppet.hat)), left = Math.min(...people.map((p) => p.x - p.puppet.build.width / 2));
   // beside the people; on an upright phone above them; where cards hang on a wall, on the other side of the people, and out of the way of whoever steps under the card
@@ -33,7 +28,14 @@ export function makeProp(film: Film, show: Performance, id: string, d: Doing, wa
   const place = !people.length ? { x: 0, y: 0.6 } : wall ? { x: left - (upright ? 2.7 : 0.5) - sprite.w / 2, y: 0.35 } : upright ? { x: 0, y: tallest + 0.35 } : { x: right + 0.5 + sprite.w / 2, y: 0.35 };
   return {
     id, sprite, at, size, from: d.verb === 'fx' ? d.a - 0.5 : d.a, until: Infinity, ...place,
-    shape: { x: 0, y: 0, z: 0, ry: 0, rz: 0, scale: 1, squash: 0, bend: 0, curl: 0, puff: 0, ripple: 0, sag: 0, gap: 0, width: sprite.w, height: sprite.h, colour: css(sheetOf(sprite)?.cut.colour ?? [120, 160, 220]), surface },
+    shape: {
+      x: 0, y: 0, z: 0, ry: 0, rz: 0, scale: 1, squash: 0, bend: 0, curl: 0, puff: 0, ripple: 0, sag: 0, gap: 0, width: sprite.w, height: sprite.h,
+      colour: css(sheetOf(sprite)?.cut.colour ?? [120, 160, 220]), surface: newSurface(), flame: null,
+      top() {
+        const tall = this.height * this.scale;
+        return { x: this.x - Math.sin(this.rz) * tall, y: this.y + Math.cos(this.rz) * tall, z: this.z };
+      },
+    },
   };
 }
 
@@ -65,7 +67,7 @@ export function drawProp(p: Prop, u: number, touched: Doing | undefined): void {
   const real = surfaceOf(p.sprite);
   if (!real) return;
   for (const name of ['frost', 'wrinkle', 'crack'] as const) real[name].value = s.surface[name].value;
-  real.fill.value.copy(s.surface.fill.value);
+  for (const name of ['fill', 'inside', 'turn'] as const) real[name].value.copy(s.surface[name].value);
   if (s.surface.fill.value.w > 0.01) real.tint.value.w = 0;
   real.gap.value = s.gap;
   inner.scale.x *= 1 + s.gap + s.sag * 0.25;

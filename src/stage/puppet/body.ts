@@ -64,6 +64,8 @@ export class Puppet {
   readonly hat: number = 0;
   /** The colour of the thing: puddles and shards have it. */
   readonly colour: string;
+  /** The flame in its picture: from which height on (in shares of the sheet), and where on the flat body it begins. */
+  readonly flame: { base: number; x: number; y: number } | null;
   private readonly stack: THREE.InstancedMesh;
   private readonly front: Sheet;
   private readonly mask: Sheet;
@@ -111,6 +113,7 @@ export class Puppet {
     this.front = { ...sheet, mesh: front };
     this.stack = stack;
     this.colour = toHex(cut.colour);
+    this.flame = cut.flame ? { base: cut.flame.base, x: (cut.flame.x - 0.5) * (this.build.width + 2 * rim), y: cut.flame.base * (h + 2 * rim) - rim } : null;
     this.group.add(front, stack);
 
     // face
@@ -171,7 +174,7 @@ export class Puppet {
     this.material.surface.time.value = t;
     this.material.surface.gap.value = p.gap;
     const gone = this.material.surface.vanish.value, left = 1 - clamp(gone * 1.4 - 0.1);
-    this.stack.visible = p.gap < 0.01 && gone < 0.25;
+    this.stack.visible = p.gap < 0.01 && gone < 0.25 && this.material.surface.crop.value >= 1;
     if (left < 1) for (const part of ['face', 'kit', 'arms', 'legs'] as const) p[part] *= left; // nothing stays behind in the air
     this.shape(this.front, 1, t);
     this.front.geometry.computeVertexNormals();
@@ -275,8 +278,11 @@ export class Puppet {
 
   /** Middle of the face in the world. */
   head(out: THREE.Vector3): THREE.Vector3 {
-    const { face } = this.build, p = this.pose;
-    const q = this.bent(face.x, face.y, 0, 0);
+    return this.where(this.build.face.x, this.build.face.y, out);
+  }
+  /** Where a point of the flat body is now in the world. */
+  where(x: number, y: number, out: THREE.Vector3): THREE.Vector3 {
+    const p = this.pose, q = this.bent(x, y, 0, 0);
     this.group.position.set(p.x, p.y, p.z);
     this.group.rotation.set(p.rx, p.ry, p.rz, 'YXZ');
     this.group.scale.setScalar(p.scale);

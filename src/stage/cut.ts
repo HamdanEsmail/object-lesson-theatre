@@ -4,6 +4,7 @@ import type { Point } from './anatomy';
 import { COPIES, blurred, canvas, inkOf, painted, type Ink } from './canvas';
 import { type Rgb, parse } from './colour';
 import { type Exposure, expose, exposed, exposureFor, lampOf, paleness } from './exposure';
+import { type Flame, findFlame, mayBurn } from './flame';
 import { TAU } from './math';
 import { traced, upright } from './outline';
 
@@ -18,6 +19,8 @@ export interface Cutout {
   /** So many times wider than in the photo. */
   chunk?: number;
   colour: Rgb;
+  /** The flame that burns on it in the photo. */
+  flame?: Flame | null;
 }
 
 export type PhotoSource = TablePhoto['photo'];
@@ -43,13 +46,14 @@ export function cutThing(photo: PhotoSource, thing: Thing, tall = 620): Cutout {
   g.imageSmoothingQuality = 'high';
   g.drawImage(photo, -frame.cx * k, -frame.cy * k, (pw / ph) * k, k);
   g.resetTransform();
+  const flame = mayBurn(thing) ? findFlame(pixelsOf(inside, 48, 96), 48, 96) : null;
   const fair = develop(inside, photo, thing);
   const front = painted(w + 2 * rim, h + 2 * rim, (f) => {
     rimAround(f, points, w, h, rim);
     f.drawImage(inside, 0, 0);
   });
   const back = painted(w + 2 * rim, h + 2 * rim, (f) => rimAround(f, points, w, h, rim));
-  return { front, back, rim, w, h, outline: points, colour: exposed(parse(thing.colour), fair), chunk };
+  return { front, back, rim, w, h, outline: points, colour: exposed(parse(thing.colour), fair), chunk, flame };
 }
 
 const lamps = new WeakMap<PhotoSource, Rgb>();

@@ -1,5 +1,5 @@
 import { costSheet } from './cost';
-import { actSheet, effectSheet, sceneSheet, tableSheet } from './scenes';
+import { actSheet, effectSheet, sceneSheet, tableSheet, thenSheet } from './scenes';
 import { rehearsal, steady } from './rehearsal';
 import { artSheet, spriteSheet } from './papers';
 import { programSheet } from './programs';
@@ -17,11 +17,12 @@ const sheets: Record<string, (o: Options) => HTMLCanvasElement | Promise<HTMLCan
   programs: () => programSheet(),
   acts: (o) => actSheet(o),
   effects: (o) => effectSheet(o),
+  then: (o) => thenSheet(o),
   table: (o) => tableSheet(o),
   faces: () => faceSheet(),
   cast: (o) => castSheet(o.table),
   moods: (o) => moodSheet(o.words || undefined),
-  gestures: (o) => gestureSheet(o.words || undefined),
+  gestures: (o) => gestureSheet(o.words || undefined, o.table),
   rig: (o) => rigSheet(o),
   arts: (o) => artSheet(o.words || undefined, Number(o.w ?? 150)),
   sprites: (o) => spriteSheet(o.words || undefined),
