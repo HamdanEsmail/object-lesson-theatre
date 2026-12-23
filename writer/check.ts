@@ -69,19 +69,20 @@ Organs: ${ORGAN_WORDS}`;
 /** Here most of the claims about the world are made. */
 const HEAVY: readonly PieceId[] = ['evidence', 'inside', 'proof', 'truth'];
 /** A quarrel, an entrance, a joke: nothing in it leans on a fact, and code has already looked for the secret words. */
-const isLight = (s: Scene, found: Problem[]): boolean =>
+export const isLight = (s: Scene, found: Problem[]): boolean =>
   !found.length && ![...HEAVY, 'guess', 'end'].includes(s.piece) && !s.beats.some((b) => (isLine(b) ? b.facts.length > 0 : b.verb === 'pin'));
 
 export type Verdict = { fine: true } | { fine: false; text: string };
 
-export function checkAsk(scene: Scene, before: Scene[], header: Header, sheet: Sheet, problems: Problem[]): Ask<Verdict> {
+/** `quick`: the small model reads it, for a scene that `isLight`. It sees more faults than there are, so its own words are never played. */
+export function checkAsk(scene: Scene, before: Scene[], header: Header, sheet: Sheet, problems: Problem[], quick = false): Ask<Verdict> {
   const voted = before.some((s) => s.piece === 'guess');
   const vote = !sheet.choices.length ? 'This film has no vote. It is about something serious: quiet, warm, no jokes.' : voted ? 'The vote is over.' : scene.piece === 'guess' ? 'This is the vote.' : 'The vote comes later.';
   const found = problems.filter((p) => p.level !== 'dropped' && !p.elsewhere);
   const written = before.filter((s) => !AUTOMATIC.includes(s.piece));
   return {
     name: 'check',
-    ...(isLight(scene, found) ? ({ model: 'claude-haiku-5-5', effort: 'low' } as const) : ({ model: 'claude-sonnet-5-6', effort: HEAVY.includes(scene.piece) ? 'medium' : 'low' } as const)),
+    ...(quick ? ({ model: 'claude-haiku-5-5', effort: 'low' } as const) : ({ model: 'claude-sonnet-5-6', effort: HEAVY.includes(scene.piece) ? 'medium' : 'low' } as const)),
     maxTokens: 8000,
     system: SYSTEM,
     often: '5m',

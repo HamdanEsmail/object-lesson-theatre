@@ -134,6 +134,22 @@ describe('when something is wrong with the play', () => {
     expect(scenes.filter((s) => s.skip).map((s) => s.piece)).toEqual(['button']);
   });
 
+  test('a scene without a claim stays when the small model spoils it: the better one decides, and at worst nothing changes', async () => {
+    // Two films lost their quarrel because the small model wrote it anew as another scene.
+    for (const second of [{ fine: true }, { fine: false, text: 'SCENE: guess\npott (calm): I know it already.' }]) {
+      const models: string[] = [];
+      instead.check = (a: { model: string; user: { text: string }[] }) => {
+        if (!/# The scene to test[\s\S]*SCENE: button/.test(a.user[1]!.text)) return { fine: true };
+        models.push(a.model);
+        return models.length === 1 ? { fine: false, text: 'SCENE: guess\npott (calm): I know it already.' } : second;
+      };
+      const { scenes } = await wholeShow(backend());
+      expect(models).toEqual(['claude-haiku-5-5', 'claude-sonnet-5-6']);
+      expect(scenes.some((s) => s.skip)).toBe(false);
+      expect(JSON.stringify(scenes[9]!.beats)).toContain('MYSELF');
+    }
+  });
+
   test('a repaired scene is the one that is played', async () => {
     instead.check = (a: { user: { text: string }[] }) =>
       /# The scene to test[\s\S]*SCENE: button/.test(a.user[1]!.text) ? { fine: false, text: 'SCENE: button\npott (tired): Case closed.' } : { fine: true };

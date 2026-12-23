@@ -3,7 +3,7 @@ import { lintOpening, lintScene, lintWhole } from '../../shared/lint';
 import { type Problem, ScriptReader } from '../../shared/script';
 import type { FilmKind, Header, Paper, Scene, Sheet } from '../../shared/types';
 import { AUTOMATIC, type Voice } from '../../shared/words';
-import { type ScriptWish, checkAsk, drawAsk, scriptAsk, writeScene } from '../../writer';
+import { type ScriptWish, checkAsk, drawAsk, isLight, scriptAsk, writeScene } from '../../writer';
 import { internal } from '../_generated/api';
 import type { Id } from '../_generated/dataModel';
 import { type ActionCtx, internalAction } from '../_generated/server';
@@ -166,14 +166,18 @@ class Production {
     let now: Scene = scene;
     let found = [...problems, ...lintScene(scene, before, this.header!, this.sheet)];
     if (scene.n <= OPENING && !found.length) for (const line of this.linesIn(scene)) void this.say(scene.n, line);
+    // A quarrel or a joke is read by the small model. When it has a doubt, the better one decides.
+    const light = isLight(scene, found);
     // A scene gets one repair. Those without which there is no play, or no explanation, get two.
-    const chances = scene.piece === 'inside' || isVital(scene, this.header!, this.sheet) ? 2 : 1;
+    const chances = light || scene.piece === 'inside' || isVital(scene, this.header!, this.sheet) ? 2 : 1;
     const step = await this.log.begin({ key: `check-${scene.n}`, label: `${name}: trying to prove it wrong`, partner: 'Claude', reserve: expected('check') * chances });
     let micros: number | null = 0;
     for (let i = 1; i <= chances && !this.stop.signal.aborted; i++) {
       try {
-        const verdict = await this.crew.ask(checkAsk(now, before, this.header!, this.sheet, found));
+        const quick = light && i === 1;
+        const verdict = await this.crew.ask(checkAsk(now, before, this.header!, this.sheet, quick ? [] : found, quick));
         micros = micros === null || verdict.micros === null ? null : micros + verdict.micros;
+        if (quick && !verdict.value.fine) continue;
         const judged = judge(now, verdict.value, found, before, this.header!, this.sheet);
         if (!verdict.value.fine) this.note(`scene ${scene.n}, repair ${i}${judged.scene ? '' : ', not good enough'}`, `${reasons(found)}BEFORE\n${writeScene(now)}\n\nAFTER\n${verdict.value.text}\n${judged.scene ? '' : reasons(judged.problems)}`);
         if (judged.scene) {
@@ -188,6 +192,8 @@ class Production {
         found = [{ level: 'broken', where: name, say: messageOf(error) }];
       }
     }
+    // Nothing in it is a claim, so it can do no harm, and the story needs it.
+    if (light && !this.stop.signal.aborted) return this.speak(scene, `${name}: recording the voices`, { step, ...(micros !== null && { micros }), note: 'left as it was' });
     // What nobody could check does not go on stage.
     this.note(`scene ${scene.n} left out`, `${reasons(found)}${writeScene(scene)}`);
     return { scene, clips: [], bytes: 0, skip: true, ended: [{ step, ...(micros !== null && { micros }), failed: found.map((p) => p.say).join('; ').slice(0, 300) || 'not good enough' }] };

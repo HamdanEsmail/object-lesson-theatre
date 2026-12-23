@@ -4,7 +4,7 @@ import { onionScript, onionSheet } from '../shared/examples/onion';
 import { readScene, readScript } from '../shared/script';
 import type { Thing } from '../shared/types';
 import { requestOf } from './ask';
-import { checkAsk, writeScene } from './check';
+import { checkAsk, isLight, writeScene } from './check';
 import { gentleScript } from './gentle';
 import { scriptAsk } from './script';
 
@@ -94,9 +94,10 @@ describe('checkAsk', () => {
   it('thinks longer about scenes that explain, and gives a scene without a fact to the small model', () => {
     expect(ask('inside')).toMatchObject({ model: 'claude-sonnet-5-6', effort: 'medium' });
     expect(ask('guess')).toMatchObject({ model: 'claude-sonnet-5-6', effort: 'low' });
-    expect(ask('entrance').model).toBe('claude-haiku-5-5');
-    expect(ask('entrance', 'too long').model).toBe('claude-sonnet-5-6');
-    expect(ask('meet').model).toBe('claude-sonnet-5-6');
+    expect(['entrance', 'meet'].map((p) => isLight(scenes[at(p)]!, []))).toEqual([true, false]);
+    expect(isLight(scenes[at('entrance')]!, [{ level: 'broken', where: 'scene', say: 'too long' }])).toBe(false);
+    expect(checkAsk(scenes[at('entrance')]!, [], script.header, onionSheet, [], true).model).toBe('claude-haiku-5-5');
+    expect(ask('entrance').model).toBe('claude-sonnet-5-6');
   });
 
   it('reads FINE, or exactly one scene', () => {
