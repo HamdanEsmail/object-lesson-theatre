@@ -1,10 +1,12 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { desk } from '../desk';
 import { go, linkTo } from '../route';
 import { luggage } from '../table';
 import { Camera } from './icons';
 import { WakingTable } from './WakingTable';
 import '../style/front.css';
+
+const Qr = lazy(() => import('./Qr').then((m) => ({ default: m.Qr })));
 
 export function FrontPage() {
   useEffect(() => void (document.title = 'Object Lesson: your table plays the answer'), []);
@@ -21,6 +23,10 @@ export function FrontPage() {
         <div>
           <h1>Ask anything at dinner. <span>Your table plays the answer.</span></h1>
           <p>Take one photo and ask one question. The things on your table get up and act it out.</p>
+        </div>
+        <div className="front-phone">
+          <Suspense><Qr url={`${location.origin}/new`} label="QR code to open Object Lesson on your phone" /></Suspense>
+          <span>Easier with<br />your phone</span>
         </div>
         <div className="front-doors">
           <label className="btn">

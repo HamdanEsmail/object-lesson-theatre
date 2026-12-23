@@ -33,12 +33,12 @@ const AT_THE_NECK: Partial<Record<Wear, ReactNode>> = {
   badge: <path transform="translate(.5 .3) scale(.42)" d="M0 -.7l.2 .45l.5 .05l-.37 .33l.1 .5L0 .38l-.43 .25l.1 -.5l-.37 -.33l.5 -.05Z" fill="#ffc53a" {...RIM} />,
 };
 
-export function Garments({ build: b, wears, layer }: { build: Build; wears: readonly Wear[]; layer: 'body' | 'head' }) {
+export function Garments({ build: b, wears, layer }: { build: Build; wears: readonly Wear[]; layer: 'back' | 'body' | 'head' }) {
+  if (layer === 'back') return wears.includes('cape') ? <Cape build={b} /> : null;
   const hat = Math.min((b.right - b.left) * 0.42, b.r * 1.1), neck = b.y + b.r * 0.92;
   if (layer === 'body') return (
     <>
       {wears.includes('trench') && <Trench build={b} />}
-      {wears.includes('cape') && <path d={`M${b.left - b.r * 0.1} ${b.bottom}Q${b.left} ${neck} ${b.x - b.r * 0.6} ${neck}L${b.x} ${neck + b.r * 0.25}L${b.x + b.r * 0.6} ${neck}Q${b.right} ${neck} ${b.right + b.r * 0.1} ${b.bottom}Z`} fill="#2a1430" stroke="#fffaf0" strokeWidth={b.r * 0.06} />}
       {wears.map((w) => AT_THE_NECK[w] && <g key={w} transform={`translate(${b.x} ${neck}) scale(${b.r * 0.9})`}>{AT_THE_NECK[w]}</g>)}
     </>
   );
@@ -49,6 +49,18 @@ export function Garments({ build: b, wears, layer }: { build: Build; wears: read
         <g key={w} transform={`translate(${b.x} ${Math.max(b.crown + hat * 0.12, b.y - b.r * 1.02)}) scale(${hat})`}><g className="figure-hat">{HATS[w]}</g></g>
       ))}
     </>
+  );
+}
+
+/** Hangs behind the body, with a high collar and a red lining. */
+function Cape({ build: { left, right, bottom, x, y, r } }: { build: Build }) {
+  const wide = Math.max((right - left) * 0.62, r * 1.5), foot = bottom + r * 0.1;
+  const shape = (k: number) => `M${x - r * 0.9} ${y - r * 0.9 * k}Q${x - wide * 0.9 * k} ${y} ${x - wide * k} ${foot}Q${x} ${foot + r * 0.3 * k} ${x + wide * k} ${foot}Q${x + wide * 0.9 * k} ${y} ${x + r * 0.9} ${y - r * 0.9 * k}L${x} ${y}Z`;
+  return (
+    <g strokeLinejoin="round">
+      <path d={shape(1)} fill="#2a1430" stroke="#fffaf0" strokeWidth={r * 0.13} paintOrder="stroke" />
+      <path d={shape(0.9)} fill="#c21f3c" />
+    </g>
   );
 }
 

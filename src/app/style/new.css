@@ -7,7 +7,7 @@
 .new [role=alert]:empty { display: none }
 
 .table-photo { position: relative }
-.table-picture { position: relative; width: 100%; max-height: 44svh; overflow: hidden; background: #1d0510 }
+.table-picture { position: relative; width: 100%; max-height: max(33svh, 250px); overflow: hidden; background: #1d0510 }
 .table-picture img, .table-picture svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
 .table-picture.sending img, .table-picture.cutting img { filter: saturate(.75) brightness(.86) }
 .table-picture.failed img { filter: grayscale(.8) brightness(.6) }
@@ -67,7 +67,20 @@
 .closed-door > div { display: flex; gap: 12px }
 .closed-door p { color: var(--sun); font-weight: 700 }
 
+.choose-phone { display: none }
+@media (max-width: 899px) {
+  /* The photo reaches up to the edge, the logo lies on it. */
+  .has-table .bar { position: absolute; z-index: 2; left: 0; right: 0; background: linear-gradient(rgba(30, 4, 16, .72), transparent); padding-bottom: 34px; pointer-events: none }
+  .has-table .bar a { pointer-events: auto }
+  .new-form { gap: 16px }
+  .new-form h2 { font-size: 26px; margin-bottom: 10px }
+  .ask-box textarea { font-size: 27px }
+  .tickets { gap: 10px }
+  .ticket, .ticket img { min-height: 70px }
+}
 @media (min-width: 900px) {
+  .choose-phone { position: absolute; right: max(var(--edge), calc(50vw - 640px)); top: 128px; display: grid; justify-items: center; gap: 12px; width: 250px; padding: 20px; text-align: center; rotate: 2deg }
+  .choose-phone .qr { width: 176px } .choose-phone b { display: block; font: 400 21px/1.2 var(--loud) }
   .new-both { width: 100%; grid-template-columns: minmax(0, 1.15fr) minmax(400px, .85fr); align-items: start; gap: 44px; max-width: 1360px; margin: 0 auto; padding: 8px var(--edge) 0 }
   .new-both > .choose { grid-column: 1 / -1; max-width: 700px }
   .table-picture { max-height: 74svh; border: 8px solid #fffdf6; border-radius: 6px; box-shadow: var(--lift); rotate: -1deg }

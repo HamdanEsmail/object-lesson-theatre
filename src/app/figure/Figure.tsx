@@ -53,11 +53,12 @@ export const Figure = memo(function Figure({ thing, photo, wears = [], mood = 'c
     <svg className={`figure ${className}`} viewBox={view.map((v) => v.toFixed(1)).join(' ')} aria-hidden="true">
       <clipPath id={id}><path d={path} /></clipPath>
       <g className="figure-sway" style={{ transformOrigin: `${b.x}px ${b.bottom}px`, animationDelay: `${-late}s` }}>
+        <Garments build={b} wears={wears} layer="back" />
         {arms && <Arms build={b} />}
         <path d={path} fill="#fffaf0" stroke="#fffaf0" strokeWidth={rim * 2} strokeLinejoin="round" className="figure-rim" />
         <g clipPath={`url(#${id})`}><image href={photo.url} width={photo.width} height={photo.height} preserveAspectRatio="none" transform={turn} /></g>
         <Garments build={b} wears={wears} layer="body" />
-        <Face build={b} mood={mood} late={late} lashes={wears.includes('lipstick') || wears.includes('pearls')} />
+        <Face build={b} mood={mood} late={late} who={thing.id} lashes={wears.includes('lipstick') || wears.includes('pearls')} />
         <Garments build={b} wears={wears} layer="head" />
       </g>
     </svg>

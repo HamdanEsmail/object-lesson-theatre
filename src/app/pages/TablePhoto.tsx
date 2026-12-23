@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { pathOf, points } from '../figure/geometry';
 import { Peeping } from '../figure/Peeping';
 import { Camera } from './icons';
+import { Qr } from './Qr';
 import type { Table } from './useTable';
 
 /** The photo with the scissors at work: a dashed line around everything that can act. */
@@ -70,6 +71,10 @@ export function ChooseTable({ take, useOurs }: { take(file: File): void; useOurs
       </button>
     </section>
       <Peeping />
+      <aside className="choose-phone paper">
+        <Qr url={`${location.origin}/new`} label="QR code for this page" />
+        <p><b>Easier with your phone</b>Point its camera here, then at your table.</p>
+      </aside>
     </>
   );
 }

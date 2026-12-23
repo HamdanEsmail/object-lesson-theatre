@@ -21,18 +21,19 @@ const MOODS: Record<Mood, { lid: number; tilt: number; up: number; mouth: string
   tired: { lid: 0.6, tilt: -4, up: -0.02, mouth: 'M-.14 .55Q0 .5 .14 .55' },
 };
 
-const IRIS = ['#8a5a1e', '#2f6d9e', '#3c8050', '#6b4aa0'];
+const IRIS = ['#9a5f1c', '#3c8050', '#2f6d9e', '#8a4a16', '#6b4aa0'];
 
-export function Face({ build: { x, y, r, colour }, mood, late, lashes }: { build: Build; mood: Mood; late: number; lashes: boolean }) {
-  const m = MOODS[mood], iris = IRIS[Math.round(x + y) % IRIS.length];
+export function Face({ build: { x, y, r, colour }, mood, late, lashes, who }: { build: Build; mood: Mood; late: number; lashes: boolean; who: string }) {
+  const m = MOODS[mood], iris = IRIS[[...who].reduce((n, letter) => n + letter.charCodeAt(0), 0) % IRIS.length];
   const eye = (side: -1 | 1) => (
     <g transform={`translate(${side * 0.31} -.08)`} key={side}>
       <ellipse cx=".02" cy=".04" rx=".28" ry=".31" fill="#1d0510" opacity=".25" />
       <ellipse rx=".27" ry=".3" fill="#fff" />
       <g className="figure-look">
-        <circle r=".155" cy="-.02" fill={iris} />
-        <circle r=".085" cy="-.02" fill="#1a0a0a" />
-        <circle r=".05" cx="-.06" cy="-.09" fill="#fff" />
+        <circle r=".18" cy="-.01" fill={iris} />
+        <circle r=".18" cy="-.01" fill="none" stroke="#1a0a0a" strokeOpacity=".45" strokeWidth=".03" />
+        <circle r=".105" cy="-.01" fill="#1a0a0a" />
+        <circle r=".055" cx="-.065" cy="-.085" fill="#fff" />
       </g>
       <clipPath id={`lid${side}${Math.round(x)}`}><ellipse rx=".285" ry=".315" /></clipPath>
       <g clipPath={`url(#lid${side}${Math.round(x)})`}>

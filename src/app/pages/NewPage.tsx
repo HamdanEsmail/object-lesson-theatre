@@ -62,7 +62,7 @@ export default function NewPage() {
   };
 
   return (
-    <main className="page velvet new">
+    <main className={`page velvet new ${table ? 'has-table' : ''}`}>
       <header className="bar"><a className="logo" {...linkTo('/')}>Object Lesson</a></header>
       {house && !house.open ? (
         <ClosedDoor say={house.say} />
