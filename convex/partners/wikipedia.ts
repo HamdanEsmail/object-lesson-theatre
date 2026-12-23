@@ -1,9 +1,11 @@
 import type { RawPage } from '../../writer';
-import { within } from '../lib/time';
+import { sleep, within } from '../lib/time';
 import { address } from './address';
 
-const PATIENCE = 7_000;
+const PATIENCE = 9_000;
 const ARTICLES = 3;
+/** It turns away whoever sends many questions at once, so they go one after the other, and twice they may be sent back. */
+const TRIES = 3;
 
 /**
  * The encyclopedia answers in a second, without a key and without a price. It steps in when Firecrawl has no time for us,
@@ -11,9 +13,18 @@ const ARTICLES = 3;
  */
 export const encyclopedia = (queries: string[]): Promise<RawPage[]> =>
   within(PATIENCE, 'Wikipedia', async (signal) => {
-    const lists = await Promise.all([...new Set(queries)].map((q) => titles(q, signal)));
+    const lists: string[][] = [];
+    for (const q of new Set(queries)) lists.push(await titles(q, signal));
     const best = Array.from({ length: 10 }, (_, i) => lists.flatMap((l) => l[i] ?? [])).flat();
-    return (await Promise.all([...new Set(best)].slice(0, ARTICLES).map((title) => article(title, signal)))).flat();
+    const pages: RawPage[] = [];
+    for (const title of [...new Set(best)].slice(0, ARTICLES)) {
+      // Two articles are better than none.
+      pages.push(...await article(title, signal).catch((e) => {
+        if (!pages.length) throw e;
+        return [];
+      }));
+    }
+    return pages;
   });
 
 /** It looks for articles with every one of the words. A long question has none, so any of the words will do then. */
@@ -34,9 +45,12 @@ async function article(title: string, signal: AbortSignal): Promise<RawPage[]> {
 
 /** mediawiki.org/wiki/API:Search and Extension:TextExtracts. Whoever asks says who they are. */
 async function ask<T>(what: Record<string, string>, signal: AbortSignal): Promise<{ query?: T }> {
-  const res = await fetch(address(`https://en.wikipedia.org/w/api.php?${new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', ...what })}`), {
-    signal, headers: { 'User-Agent': `ObjectLesson/1.0 (${process.env.CONVEX_SITE_URL ?? 'a school project'})` },
-  });
-  if (!res.ok) throw new Error(`Wikipedia says ${res.status}`);
-  return (await res.json()) as { query?: T };
+  for (let turn = 1; ; turn++) {
+    const res = await fetch(address(`https://en.wikipedia.org/w/api.php?${new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', ...what })}`), {
+      signal, headers: { 'User-Agent': `ObjectLesson/1.0 (${process.env.CONVEX_SITE_URL ?? 'a school project'})` },
+    });
+    if (res.ok) return (await res.json()) as { query?: T };
+    if (turn === TRIES || (res.status !== 429 && res.status < 500)) throw new Error(`Wikipedia says ${res.status}`);
+    await sleep(Math.min(3, Number(res.headers.get('retry-after') ?? turn) || turn) * 1000);
+  }
 }

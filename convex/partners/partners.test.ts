@@ -168,6 +168,17 @@ describe('Wikipedia', () => {
     expect(await encyclopedia(['why is a candle hot'])).toHaveLength(1);
     expect(asked).toEqual(['why is a candle hot', 'why OR candle OR hot']);
   });
+  test('waits and asks again when it was too much at once', async () => {
+    const found = () => Response.json({ query: { search: [{ title: 'Wax' }, { title: 'Wick' }] } });
+    const page = () => Response.json({ query: { pages: [{ title: 'Wax', extract: 'It melts.' }] } });
+    const calls = answers(() => new Response('', { status: 429, headers: { 'Retry-After': '0.01' } }), found, page);
+    expect((await encyclopedia(['wax']))[0]).toMatchObject({ title: 'Wax', markdown: 'It melts.' });
+    expect(calls).toHaveLength(4);
+  });
+  test('gives what it has when the next article does not come', async () => {
+    answers(() => Response.json({ query: { search: [{ title: 'Wax' }, { title: 'Wick' }] } }), () => Response.json({ query: { pages: [{ title: 'Wax', extract: 'It melts.' }] } }), () => new Response('', { status: 404 }));
+    expect(await encyclopedia(['wax'])).toHaveLength(1);
+  });
 });
 
 describe('AssemblyAI', () => {
