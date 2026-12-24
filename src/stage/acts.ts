@@ -8,7 +8,7 @@ import { quoteCard, signCard, stampArt } from './cards';
 import type { Subject } from './camera';
 import { HOLD, hitOf } from './coverage';
 import { textureOf } from './canvas';
-import { touch } from './contact';
+import { ride, touch } from './contact';
 import { AMOUNT, BURST, FEELING, type Fire, type Shape, affect, burn, clean, shapeAfter, stay } from './effects';
 import { bigMoment } from './big-moment';
 import { HudCard } from './hud';
@@ -41,15 +41,18 @@ const state = moodFace('calm'), point = new THREE.Vector3();
 
 const NOISE: Partial<Record<Act, Cue['noise']>> = {
   enter: 'whoosh', leave: 'whoosh', jump: 'boing', faint: 'thud', slap: 'slap', show: 'pop', hide: 'flap', sign: 'pop', thunder: 'thunder', spot: 'lamp',
-  pin: 'pin', clear: 'stamp', arrest: 'clang', kneel: 'thud', push: 'whoosh', give: 'flap', petals: 'sting-love', strings: 'stretch',
+  pin: 'pin', clear: 'stamp', arrest: 'clang', kneel: 'thud', push: 'whoosh', give: 'flap', petals: 'sting-love', strings: 'stretch', sit: 'boing', stick: 'whoosh',
 };
 const FX_NOISE: Partial<Record<Effect, Cue['noise']>> = {
   grow: 'stretch', shrink: 'squeeze', swell: 'stretch', squash: 'squeeze', stretch: 'stretch', wrinkle: 'fold', fill: 'bubble', freeze: 'freeze',
-  crack: 'crack', split: 'crack', sparkle: 'sparkle', multiply: 'burst', vanish: 'pop', drip: 'drip', smoke: 'sizzle', glow: 'hum', open: 'squeeze', out: 'sizzle', lit: 'pop', foam: 'bubble', bag: 'flap', drain: 'bubble',
+  crack: 'crack', split: 'crack', sparkle: 'sparkle', multiply: 'burst', vanish: 'pop', drip: 'drip', smoke: 'sizzle', glow: 'hum', open: 'squeeze', out: 'sizzle', lit: 'pop', foam: 'bubble', bag: 'flap', drain: 'bubble', bitten: 'crack', splash: 'splash',
 };
 
 /** How one looks while doing it, unless one is just saying something. */
 const LOOKS: Partial<Record<Act, FaceMood>> = { jump: 'happy', kneel: 'sad', shake: 'scared', hug: 'loving', push: 'angry', slap: 'angry', give: 'happy', arrest: 'shocked', strings: 'shocked' };
+
+/** Whoever does one of these gets up, or lets go. */
+const MOVES_AWAY = new Set(['go', 'leave', 'sit', 'stick', 'faint', 'kneel', 'hug', 'slap', 'push']);
 
 /** What stands behind the effect: a colour, how much of it. */
 const wordsOf = ({ args }: Doing): Pick<Lasting, 'amount' | 'colour'> => {
@@ -349,6 +352,14 @@ export class Acts {
         s.scale = 0.55;
         hold(pose!, body, side > 0 ? 1 : 0, 'out', 'open', fade);
         hold(to.puppet.pose, to.puppet.build, side > 0 ? 0 : 1, 'out', 'open', ramp(p, 0.4, 0.3));
+        break;
+      }
+      case 'sit':
+      case 'stick': {
+        // it lasts until they go, or somebody pushes them off
+        const end = this.doing.find((x) => x.a > d.a && ((x.args[0] === d.args[0] && MOVES_AWAY.has(x.verb)) || (x.verb === 'push' && x.args[1] === d.args[0])));
+        const on = this.shapeOf(d.args[1]!);
+        if (who && on) ride(who.puppet, on, d.verb, u - d.a, d.b - d.a, end ? 1 - ramp(u, end.a, 0.35) : 1);
         break;
       }
       case 'strings': this.stretch(d, u, p); break;

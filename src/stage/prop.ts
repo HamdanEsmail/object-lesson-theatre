@@ -68,8 +68,9 @@ export function drawProp(p: Prop, u: number, touched: Doing | undefined): void {
   if (!real) return;
   for (const name of ['empty', 'frost', 'wrinkle', 'crack'] as const) real[name].value = s.surface[name].value;
   for (const name of ['fill', 'inside', 'turn'] as const) real[name].value.copy(s.surface[name].value);
+  real.bite.value.copy(s.surface.bite.value);
   if (s.surface.fill.value.w > 0.01) real.tint.value.w = 0;
   real.gap.value = s.gap;
   inner.scale.x *= 1 + s.gap + s.sag * 0.25;
-  inner.children[1]!.visible = inner.children[1]!.visible && s.gap < 0.01;
+  inner.children[1]!.visible = inner.children[1]!.visible && s.gap < 0.01 && !s.surface.bite.value.z;
 }

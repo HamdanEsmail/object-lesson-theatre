@@ -48,6 +48,7 @@ export function clean(s: Surface): void {
   s.tint.value.w = s.fill.value.w = s.empty.value = 0;
   s.inside.value.w = s.turn.value.w = 0;
   s.crop.value = WHOLE;
+  s.bite.value.z = 0;
   s.frost.value = s.wrinkle.value = s.crack.value = s.vanish.value = s.glow.value = s.half.value = s.gap.value = 0;
 }
 
@@ -59,6 +60,7 @@ export function stay(s: Surface, { effect, colour: name, amount }: Lasting, flam
   if (effect === 'drain') s.empty.value = 0.6 * amount;
   if (effect === 'tint') paint(s.tint.value, name ?? 'red', 0.78 * amount);
   if (effect === 'wrinkle') s.wrinkle.value = amount;
+  if (effect === 'bitten') s.bite.value.z = amount;
   if (effect === 'crack' || (effect === 'split' && !halves(amount))) s.crack.value = amount;
   if (effect !== 'open') return;
   if (s.inside.value.w < 0.01) return paint(s.inside.value, name ?? 'cream', 1);
@@ -88,10 +90,12 @@ export const FEELING: Partial<Record<Effect, Mood>> = {
   grow: 'proud', shrink: 'scared', swell: 'shocked', squash: 'shocked', stretch: 'shocked', wrinkle: 'shocked', smooth: 'happy', limp: 'tired', stiff: 'shocked',
   tilt: 'puzzled', fill: 'shocked', drain: 'sad', glow: 'happy', smoke: 'angry', freeze: 'scared', melt: 'crying', shiver: 'scared', drip: 'sad', crack: 'shocked',
   split: 'shocked', multiply: 'shocked', sink: 'scared', float: 'happy', spin: 'puzzled', sparkle: 'happy', vanish: 'scared', tint: 'shocked',
-  open: 'shocked', out: 'shocked', lit: 'happy', foam: 'shocked', bag: 'puzzled',
+  open: 'shocked', out: 'shocked', lit: 'happy', foam: 'shocked', bag: 'puzzled', bitten: 'hurt', splash: 'shocked',
 };
 /** When a body that becomes many bursts, in seconds after the beginning. */
 export const BURST = 0.55;
+/** What splashes ducks for so long. */
+const DUCK = 0.4;
 
 /** In three jerks, each a little too far: funnier than one smooth line, and one sees that it goes on and on. */
 const jerks = (k: number) => {
@@ -242,6 +246,27 @@ export function affect(effect: Effect, s: Shape, m: Moment, bits: Bits): void {
       bits.add('bag', s.x, s.y - 0.12 + (tall * up) / 2, s.z + 0.62, tall * up, 0.012 * Math.sin(u * 1.6), { wide: (s.width * s.scale + 0.75) / tall / Math.max(0.2, up) });
       break;
     }
+    case 'bitten': {
+      // three mouthfuls, each with its crumbs
+      const n = Math.min(3, Math.ceil(clamp(k / amount) * 3));
+      f.bite.value.z = Math.max(f.bite.value.z, (amount * n) / 3);
+      s.squash += 0.1 * Math.abs(Math.sin(clamp(k / amount) * TAU * 1.5)) * (k < amount ? 1 : 0);
+      crumbs(s, bits, since);
+      break;
+    }
+    case 'splash': {
+      // it ducks, and then it goes in all directions
+      const q = since - DUCK, tone = m.colour ? PAINTS[m.colour] : '#4aa3e8', from = s.y + s.height * s.scale * 0.45;
+      s.squash += 0.22 * pulse(since, 0, DUCK * 1.6) - 0.12 * pulse(q, 0, 0.35);
+      for (let i = 0; i < 34; i++) {
+        const v = q - 0.3 * hash(i + 5), a = Math.PI * (0.06 + 0.88 * hash(i + 3)), fast = 3.4 + 4 * hash(i + 8);
+        const y = from + Math.sin(a) * fast * v * 1.3 - 5.5 * v * v;
+        if (v <= 0 || y < 0.05) continue;
+        bits.add('drop', s.x + Math.cos(a) * (0.35 * s.width + fast * v * 0.85), y, front + 0.2 * hash(i), (0.3 + 0.36 * hash(i + 13)) * amount, -Math.cos(a) * (1.2 - v), { colour: tone });
+      }
+      pool(s, bits, amount * ramp(q, 0.35, 0.7, ease.out), 1.8, tone);
+      break;
+    }
     case 'shiver': s.x += 0.06 * Math.sin(u * 41) * k; s.rz += 0.045 * Math.sin(u * 37) * k; s.squash += 0.03 * Math.sin(u * 53) * k; break;
     case 'drip': drips(s, k, u, bits, 9); pool(s, bits, k * 0.7, 1, '#4aa3e8'); break;
     case 'crack':
@@ -328,6 +353,15 @@ function shards(s: Shape, bits: Bits, q: number, n: number) {
   for (let i = 0; i < n; i++) {
     const a = Math.PI * hash(i + 3), far = (1 + 1.6 * hash(i + 8)) * (1 - Math.exp(-q * 3));
     bits.add('shard', s.x + Math.cos(a) * far, Math.max(0.08, s.y + s.height * 0.5 + Math.sin(a) * far - 3.2 * q * q), s.z + 0.4, 0.2 + 0.2 * hash(i), i + q * 6, { colour: i % 3 ? s.colour : '#fffdf6' });
+  }
+}
+/** What falls down while somebody is being eaten. */
+function crumbs(s: Shape, bits: Bits, q: number) {
+  const { x, y } = s.surface.bite.value;
+  for (let i = 0; i < 18; i++) {
+    const v = q - 0.45 * (i % 3) - 0.1 * hash(i), side = (hash(i + 3) - 0.35) * Math.sign(x - 0.5);
+    const fall = s.y + s.height * s.scale * y + 1.1 * v - 4.4 * v * v;
+    if (v > 0 && fall > 0.05) bits.add('shard', s.x + (x - 0.5) * s.width * 0.85 + side * 2.4 * v, fall, s.z + 0.45, 0.13 + 0.16 * hash(i + 6), i + v * 7, { colour: i % 3 ? s.colour : '#fff6e2' });
   }
 }
 /** A cloud of dust along the floor. */

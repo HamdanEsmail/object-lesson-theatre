@@ -29,10 +29,10 @@ export const BIG_SECONDS = 2.5;
 const MOVE_SECONDS: Record<string, number> = {
   enter: 1.3, leave: 1.2, go: 1.1, turn: 1.3, jump: 0.6, faint: 1.3, wake: 1.1, kneel: 0.8, shake: 1.1, nod: 0.7, hug: 1.4, push: 0.8,
   slap: 0.9, give: 1.3, strings: 2.2, show: 0.9, hide: 0.6, sign: 0.7, light: 0.9, spot: 0.8, thunder: 1.1, smoke: 1.2, petals: 1.2, pin: 2.6, link: 0.9,
-  clear: 1.2, arrest: 1.2, fx: 1.6, wait: 1.1,
+  clear: 1.2, arrest: 1.2, sit: 1.3, stick: 1.1, fx: 1.6, wait: 1.1,
 };
 /** What needs longer than other effects before one has understood it. */
-const FX_SECONDS: Record<string, number> = { open: 2.2, out: 1.9, foam: 2, drain: 2 };
+const FX_SECONDS: Record<string, number> = { open: 2.2, out: 1.9, foam: 2, drain: 2, bitten: 1.8, splash: 1.9 };
 /** Moves of a paper model take a little longer: one has to see what happens. */
 const RIG_SECONDS = 1.7;
 /** A whole month in a hurry: nobody would see the shapes of the Moon come and go. */

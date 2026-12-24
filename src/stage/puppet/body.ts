@@ -149,6 +149,8 @@ export class Puppet {
       this.cloth.push(piece);
       this.group.add(mesh);
     }
+    // nobody bites into a face or a hat
+    this.material.surface.bite.value.set(face.x > 0.1 * this.build.width ? 0.08 : 0.92, this.hat > 0 || face.y > 0.55 * h ? 0.18 : 0.76, 0);
     if (this.hat > 0) this.flame = null; // nobody sees it under the hat: when it matters, one of paper burns on top
 
     const limb = sleeveOf(wears) ?? css(light(colour) > 0.62 ? scaled(vivid(colour, 1.7), 0.62) : scaled(vivid(colour, 1.4), 0.7));
@@ -181,7 +183,7 @@ export class Puppet {
     this.material.surface.time.value = t;
     this.material.surface.gap.value = p.gap;
     const gone = this.material.surface.vanish.value, left = 1 - clamp(gone * 1.4 - 0.1);
-    this.stack.visible = p.gap < 0.01 && gone < 0.25 && this.material.surface.crop.value >= 1;
+    this.stack.visible = p.gap < 0.01 && gone < 0.25 && this.material.surface.crop.value >= 1 && !this.material.surface.bite.value.z;
     if (left < 1) for (const part of ['face', 'kit', 'arms', 'legs'] as const) p[part] *= left; // nothing stays behind in the air
     this.shape(this.front, 1, t);
     this.front.geometry.computeVertexNormals();

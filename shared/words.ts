@@ -179,6 +179,8 @@ export const ACTS = {
   hug: { args: 'a:role b:role', does: 'a hugs b' },
   push: { args: 'a:role b:who', does: 'a pushes b away' },
   slap: { args: 'a:role b:role', does: 'a slaps b' },
+  sit: { args: 'a:role b:who', does: 'a climbs on top of b and stays sitting there' },
+  stick: { args: 'a:role b:who', does: 'a flies to b and hangs on it, like a magnet' },
   give: { args: 'a:role what:paper b:role', does: 'a hands something to b' },
   show: { args: 'what:paper at?:role', does: 'the paper pops up large, or in the hand of a role' },
   hide: { args: 'what:paper', does: 'the paper vanishes' },
@@ -209,6 +211,7 @@ export const EFFECTS = {
   crack: 'cracks run through it', split: 'breaks into two halves', multiply: 'becomes many small copies', sink: 'sinks into the ground',
   float: 'rises into the air', spin: 'turns round', sparkle: 'sparkles clean', vanish: 'dissolves',
   foam: 'foam wells up over its brim', bag: 'sits in a clear airtight bag',
+  bitten: 'crunch: a piece is bitten out of it', splash: 'drops fly out of it on all sides, a puddle stays',
 } as const;
 export type Effect = keyof typeof EFFECTS;
 

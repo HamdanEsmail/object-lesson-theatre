@@ -7,9 +7,9 @@ import type { Film } from './pieces/api';
  */
 export interface Lasting { who: string; effect: Effect; colour: Colour | undefined; amount: number }
 /** Of those with the same word only the last one counts: who runs empty and is filled up again is full. */
-const LASTS: Partial<Record<Effect, 'cut' | 'flame' | 'inside' | 'colour' | 'size' | 'folds' | 'whole' | 'firm'>> = {
+const LASTS: Partial<Record<Effect, 'cut' | 'flame' | 'inside' | 'colour' | 'size' | 'folds' | 'whole' | 'firm' | 'eaten'>> = {
   open: 'cut', out: 'flame', lit: 'flame', fill: 'inside', drain: 'inside', tint: 'colour', grow: 'size', shrink: 'size', wrinkle: 'folds', smooth: 'folds',
-  crack: 'whole', split: 'whole', melt: 'firm',
+  crack: 'whole', split: 'whole', melt: 'firm', bitten: 'eaten',
 };
 /** What takes back what: afterwards everything is as it was in the beginning. */
 const UNDONE: Partial<Record<Effect, Effect>> = { drain: 'fill', grow: 'shrink', shrink: 'grow' };

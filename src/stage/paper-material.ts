@@ -25,6 +25,8 @@ export interface Surface {
   turn: { value: THREE.Vector4 };
   /** Above this height there is nothing: a flame that has gone out. */
   crop: { value: number };
+  /** Where somebody has bitten into it, and how much is gone. */
+  bite: { value: THREE.Vector3 };
   time: { value: number };
 }
 /** A value of `crop` that takes nothing away. */
@@ -35,6 +37,7 @@ export const newSurface = (): Surface => ({
   empty: { value: 0 }, frost: { value: 0 }, wrinkle: { value: 0 }, crack: { value: 0 }, vanish: { value: 0 }, glow: { value: 0 },
   half: { value: 0 }, gap: { value: 0 }, time: { value: 0 },
   inside: { value: new THREE.Vector4(1, 1, 1, 0) }, turn: { value: new THREE.Vector4(1, 1, 1, 0) }, crop: { value: WHOLE },
+  bite: { value: new THREE.Vector3(0.92, 0.76, 0) },
 });
 
 /**
@@ -75,6 +78,7 @@ export function inLimelight<T extends THREE.Material>(material: T, rim = false):
 
 const DECLARE = /* glsl */ `
 uniform vec4 uTint, uFill, uInside, uTurn;
+uniform vec3 uBite;
 uniform float uCrop, uEmpty, uFrost, uWrinkle, uCrack, uVanish, uGlow, uHalf, uGap, uTime;
 float speck(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float jag(float v) { return abs(fract(v) - 0.5); }
@@ -120,6 +124,12 @@ const PAINT = /* glsl */ `
   float brim = uCrop + 0.012 * sin(q.x * 31.0);
   if (q.y > brim) discard;
   if (q.y > brim - 0.016) diffuseColor.rgb = vec3(1.0, 0.99, 0.96); // the rim of the paper
+  if (uBite.z > 0.001) {
+    vec2 size = vec2(textureSize(map, 0)), away = (q - uBite.xy) * size / min(size.x, size.y);
+    float teeth = length(away) - 0.37 * uBite.z * (0.84 + 0.16 * abs(sin(atan(away.y, away.x) * 4.5)));
+    if (teeth < 0.0) discard;
+    if (teeth < 0.022) diffuseColor.rgb = vec3(1.0, 0.99, 0.96);
+  }
   if (uInside.a > 0.001) diffuseColor.rgb = opened(map, q, diffuseColor.rgb, grain);
   float edge = 0.5 + 0.05 * (jag(q.y * 9.0) + jag(q.y * 23.0) - 0.5);
   if (uHalf < -0.5 && q.x > edge) discard;
@@ -167,6 +177,7 @@ export function paperMaterial(map: THREE.Texture, surface: Surface = newSurface(
     u.uInside = surface.inside;
     u.uTurn = surface.turn;
     u.uCrop = surface.crop;
+    u.uBite = surface.bite;
     u.uTime = surface.time;
     lime(shader, true);
     shader.fragmentShader = shader.fragmentShader

@@ -4,8 +4,38 @@ import type { Performance } from './performance';
 import type { Film } from './pieces/api';
 import { mixFace, moodFace } from './puppet/moods';
 import { both, hold } from './puppet/pose';
+import type { Puppet } from './puppet/body';
+import type { Shape } from './effects';
 
 const stung = moodFace('hurt');
+
+/** One climbs on top of the other and sits there, or flies to them and hangs on, off the floor. `k` goes back to 0 when it is over. */
+export function ride(rider: Puppet, on: Shape, how: string, since: number, long: number, k: number): void {
+  const { pose, build } = rider, side = Math.sign(pose.x - on.x) || 1, wide = build.width * pose.scale;
+  const come = ramp(since, how === 'sit' ? 0 : long * 0.2, long * (how === 'sit' ? 0.7 : 0.35), how === 'sit' ? ease.soft : ease.in) * k;
+  if (how === 'sit') {
+    const seat = on.top(), hop = Math.sin(Math.PI * come);
+    pose.x = mix(pose.x, seat.x, come);
+    pose.y = mix(pose.y, seat.y - 0.12, come) + 0.7 * hop;
+    pose.z = mix(pose.z, on.z + 0.12, come);
+    pose.legs = mix(pose.legs, 0.3, come);
+    // the one below feels the weight
+    on.squash += (0.07 + 0.12 * pulse(since, long * 0.62, 0.35)) * come;
+    pose.squash += 0.1 * pulse(since, long * 0.62, 0.35);
+    return;
+  }
+  // only the edges overlap, so that both faces stay to be seen
+  const at = on.x + side * ((on.width * on.scale + wide) / 2 - 0.16 * Math.min(on.width * on.scale, wide));
+  const lean = 0.12 * Math.sin((since - long * 0.55) * 26) * Math.exp(-Math.max(0, since - long * 0.55) * 5) * (come >= 1 ? 1 : 0);
+  pose.x = mix(pose.x, at, come);
+  pose.y = mix(pose.y, clamp(on.y + (on.height * on.scale - build.height * pose.scale) * 0.5, 0.6, 1.5), come);
+  pose.z = mix(pose.z, on.z + 0.22 + 0.06 * wide, come);
+  pose.legs = mix(pose.legs, 0.6, come);
+  pose.ry *= 1 - come;
+  pose.rz += side * (0.1 * come + lean);
+  on.rz += side * lean * 0.6;
+  hold(pose, build, side > 0 ? 0 : 1, 'out', 'open', come, 0.1, 0.3);
+}
 
 /** Two bodies touch: a hug, a push, a slap. */
 export function touch(show: Performance, d: Doing, u: number, p: number, fade: number, mood: Mood, film: Film): void {
