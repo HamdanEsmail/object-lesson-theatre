@@ -2,8 +2,8 @@ import { HOUR, MINUTE, RateLimiter } from '@convex-dev/rate-limiter';
 import { ConvexError } from 'convex/values';
 import { components } from '../_generated/api';
 import type { MutationCtx, QueryCtx } from '../_generated/server';
-import { WHOLE_SHOW, spendLimit } from './money';
-import { DAY, dayOf, monthOf } from './time';
+import { WHOLE_SHOW, reserve, spendLimit } from './money';
+import { DAY, dayInWords, dayOf, monthOf } from './time';
 
 const showsADevice = () => Number(process.env.SHOWS_A_DEVICE ?? 2);
 const TRAFFIC_LIMIT = 700e6;
@@ -22,7 +22,10 @@ const PACES = {
   listenOfAll: { kind: 'token bucket', rate: 120, period: HOUR, capacity: 60 },
   /** The code of the door has 32 bits. At this pace guessing it takes longer than the hackathon. */
   door: { kind: 'token bucket', rate: 30, period: HOUR, capacity: 30 },
-  vote: { kind: 'token bucket', rate: 60, period: MINUTE, capacity: 60 },
+  /** A whole class sits down, guesses and thinks again within a minute. */
+  vote: { kind: 'token bucket', rate: 160, period: MINUTE, capacity: 160 },
+  room: { kind: 'token bucket', rate: 30, period: HOUR, capacity: 12 },
+  roomsOfAll: { kind: 'token bucket', rate: 600, period: HOUR, capacity: 200 },
 } as const;
 export const limiter = new RateLimiter(components.rateLimiter, PACES);
 
@@ -69,8 +72,9 @@ export async function doors(ctx: Db, device: string): Promise<Doors> {
 
   if (process.env.DOOR && !guest) return closed('The theatre has not opened yet. Until then you can watch the recorded shows.');
   const spend = await ctx.db.query('spend').first();
-  if ((spend?.spent ?? 0) + (spend?.reserved ?? 0) + WHOLE_SHOW > spendLimit()) {
-    return closed('The money for new shows is used up. The recorded shows still play.');
+  if ((spend?.spent ?? 0) + (spend?.reserved ?? 0) + WHOLE_SHOW > spendLimit(now)) {
+    const later = reserve(now);
+    return closed(later ? `The money for new shows is used up until ${dayInWords(later.until)}. The recorded shows still play.` : 'The money for new shows is used up. The recorded shows still play.');
   }
   if (((await fact(ctx, `traffic:${monthOf(now)}`))?.n ?? 0) > TRAFFIC_LIMIT) {
     return closed('So many people came that this month’s free data is used up. The recorded shows still play.');

@@ -50,6 +50,17 @@ describe('limits', () => {
     expect(asked).not.toHaveBeenCalled();
   });
 
+  test('a part of the money is kept for a later day, and the house says when', async () => {
+    vi.stubEnv('SPEND_LIMIT_CENTS', '160');
+    vi.stubEnv('RESERVE_CENTS', '101');
+    vi.stubEnv('RESERVE_UNTIL', '2027-01-16');
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.UTC(2027, 0, 15, 23, 59));
+    const t = backend(), house = () => t.query(api.house.status, { device: DEVICE });
+    expect(await house()).toMatchObject({ open: false, say: 'The money for new shows is used up until January 16. The recorded shows still play.' });
+    now.mockReturnValue(Date.UTC(2027, 0, 16, 0, 1));
+    expect(await house()).toMatchObject({ open: true });
+  });
+
   test('when the money runs out on the way the next call is not made, and what was reserved is given back', async () => {
     const sheet = vi.fn();
     instead.sheet = sheet;

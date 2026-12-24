@@ -111,7 +111,12 @@ export default defineSchema({
     .index('by_show', ['show'])
     .index('by_photo', ['photo']),
 
-  votes: defineTable({ show: v.id('shows'), voter: v.string(), name: v.string(), round, choice: v.number() })
+  /** A finished film is playing somewhere: at a table, in a class. Others vote along from their own phones. For a day. */
+  rooms: defineTable({ code: v.string(), device: v.string(), film: v.string(), mark, expiresAt: v.number() })
+    .index('by_code', ['code'])
+    .index('by_expiry', ['expiresAt']),
+
+  votes: defineTable({ show: v.union(v.id('shows'), v.id('rooms')), voter: v.string(), name: v.string(), round, choice: v.number() })
     .index('by_show', ['show', 'voter', 'round']),
 
   /** A sandbox at Daytona. While it is taken nobody else may use it. */

@@ -30,7 +30,13 @@ export const expected = (ask: string): number => (EXPECTED[ask] ?? 5) * MICROS_A
 /** There has to be money for a whole show before one may start. */
 export const WHOLE_SHOW = 60 * MICROS_A_CENT;
 
-export const spendLimit = (): number => {
-  const cents = Number(process.env.SPEND_LIMIT_CENTS ?? 2500);
-  return (Number.isFinite(cents) ? cents : 0) * MICROS_A_CENT;
+const cents = (name: string, otherwise: number): number => {
+  const n = Number(process.env[name] ?? otherwise);
+  return (Number.isFinite(n) ? n : 0) * MICROS_A_CENT;
 };
+/** A part of the money is kept for a later day, so that a busy first week does not leave the last one with nothing. */
+export const reserve = (at: number): { micros: number; until: number } | null => {
+  const micros = cents('RESERVE_CENTS', 0), until = Date.parse(process.env.RESERVE_UNTIL ?? '');
+  return micros > 0 && at < until ? { micros, until } : null;
+};
+export const spendLimit = (at: number): number => cents('SPEND_LIMIT_CENTS', 2500) - (reserve(at)?.micros ?? 0);

@@ -2,12 +2,13 @@ import { v } from 'convex/values';
 import { internal } from './_generated/api';
 import type { Doc } from './_generated/dataModel';
 import { type MutationCtx, internalMutation, mutation } from './_generated/server';
+import { byCode } from './lib/codes';
 import { OLD_DAYS } from './lib/limits';
-import { byCode } from './shows';
+import { removeVotes } from './rooms';
 import { DAY, HOUR, MINUTE, dayOf } from './lib/time';
 
 /** A show has up to a hundred files and rows, so only a few go at a time. */
-const AT_ONCE = 8;
+const AT_ONCE = 8, ROOMS_AT_ONCE = 20;
 
 /** Once an hour: photos and shows that are older than a day and were not kept, with everything that belongs to them. */
 export const sweep = internalMutation({
@@ -18,7 +19,12 @@ export const sweep = internalMutation({
     for (const show of shows) await removeShow(ctx, show);
     const photos = await ctx.db.query('photos').withIndex('by_expiry', (q) => q.lt('expiresAt', now)).take(AT_ONCE);
     for (const photo of photos) await removePhoto(ctx, photo);
-    if (shows.length === AT_ONCE || photos.length === AT_ONCE) return void (await ctx.scheduler.runAfter(0, internal.cleaning.sweep, {}));
+    const rooms = await ctx.db.query('rooms').withIndex('by_expiry', (q) => q.lt('expiresAt', now)).take(ROOMS_AT_ONCE);
+    for (const room of rooms) {
+      await removeVotes(ctx, room._id);
+      await ctx.db.delete(room._id);
+    }
+    if (shows.length === AT_ONCE || photos.length === AT_ONCE || rooms.length === ROOMS_AT_ONCE) return void (await ctx.scheduler.runAfter(0, internal.cleaning.sweep, {}));
     const old = await ctx.db.query('days').withIndex('by_day', (q) => q.lt('day', dayOf(now - OLD_DAYS))).take(100);
     for (const row of old) await ctx.db.delete(row._id);
   },
@@ -68,7 +74,8 @@ async function removeShow(ctx: MutationCtx, show: Doc<'shows'>) {
     for (const { file } of scene.clips) await ctx.storage.delete(file);
     await ctx.db.delete(scene._id);
   }
-  for (const table of ['steps', 'votes', 'drafts'] as const) {
+  await removeVotes(ctx, show._id);
+  for (const table of ['steps', 'drafts'] as const) {
     for (const row of await ctx.db.query(table).withIndex('by_show', (q) => q.eq('show', show._id)).collect()) await ctx.db.delete(row._id);
   }
   await ctx.db.delete(show._id);

@@ -59,7 +59,7 @@ export const RIGS = {
       sleep: { args: 'who:a|b', does: 'turn grey, droop and hold still: there, but out of work' },
       wake: { args: 'who:a|b', does: 'have their colours back and work again' },
       mix: { args: '', does: 'the two kinds mingle' },
-      sort: { args: '', does: 'the two kinds separate' },
+      sort: { args: '', does: 'the two kinds separate; as the first move a wall keeps them apart until burst or mix' },
       pair: { args: '', does: 'every b takes hold of an a and stays with it; take as many b as a' },
       turn: { args: 'who:a|b into:paper', does: 'change into this paper' },
       colour: { args: 'who:a|b colour:colour', does: 'take on this colour one after the other, for example brown' },
@@ -167,7 +167,7 @@ export const RIGS = {
     verbs: {
       slide: { args: 'who?:thing|other', does: 'it is pushed as far as the edge, half of it hangs over; without from= it slides along the ground' },
       tip: { args: '', does: 'it tilts over the edge and begins to turn' },
-      fall: { args: 'turn?:none|quarter|half|full who?:thing|other', does: 'it falls, turns this far, and pale copies of it stay in the air; with other= both fall at once, unless one is named' },
+      fall: { args: 'turn?:none|quarter|half|full who?:thing|other', does: 'it falls, turns this far, and pale copies of it stay in the air, so it comes before any line about the landing; with other= both fall at once, unless one is named' },
       drift: { args: 'who?:thing|other', does: 'it comes down slowly and sways, like a feather' },
       toss: { args: 'turn?:none|half|full', does: 'it is thrown up into the air, turns and comes down again' },
       bounce: { args: 'who?:thing|other', does: 'it falls and jumps up again, lower every time' },

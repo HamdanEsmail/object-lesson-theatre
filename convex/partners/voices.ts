@@ -5,7 +5,7 @@ import { address } from './address';
 
 /**
  * Who speaks which part. The voices come from AssemblyAI's own library (assemblyai.com/docs/tts/voices), none of them
- * belongs to a famous person. For now chosen by their descriptions; the final choice is made by ear.
+ * belongs to a famous person. Chosen by their descriptions, two of them in a casting.
  */
 export const VOICE_IDS: Record<Voice, string> = {
   velvet: 'aai-gregorio', // deep, warm, smooth

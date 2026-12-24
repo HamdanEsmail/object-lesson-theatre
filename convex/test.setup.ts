@@ -12,7 +12,7 @@ import schema from './schema';
 export const DEVICE = 'device-of-the-family';
 export const OTHER = 'device-of-the-neighbour';
 
-const VARIABLES = ['DOOR', 'DAY_LIMIT', 'SHOWS_A_DEVICE', 'SPEND_LIMIT_CENTS', 'WORKSHOP_SNAPSHOT', 'ANTHROPIC_API_KEY', 'DAYTONA_API_KEY'];
+const VARIABLES = ['DOOR', 'DAY_LIMIT', 'SHOWS_A_DEVICE', 'SPEND_LIMIT_CENTS', 'RESERVE_CENTS', 'RESERVE_UNTIL', 'WORKSHOP_SNAPSHOT', 'ANTHROPIC_API_KEY', 'DAYTONA_API_KEY'];
 
 beforeEach(() => {
   for (const name of VARIABLES) vi.stubEnv(name, undefined);

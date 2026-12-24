@@ -10,7 +10,7 @@ import '../style/vote.css';
 /** On everybody else's phone: a name, three answers, and later who was right. Nothing here gives the answer away early. */
 export default function VotePage({ code }: { code: string }) {
   const board = useQuery(api.votes.board, { code });
-  const put = useMutation(api.votes.put);
+  const put = useMutation(api.votes.put), sit = useMutation(api.votes.sit);
   const [name, setName] = useState(memo.get('name') ?? '');
   const [mine, setMine] = useState<number | null>(() => {
     const kept = memo.get(`vote:${code}`);
@@ -31,6 +31,9 @@ export default function VotePage({ code }: { code: string }) {
       setSent(sentenceOf(error, 'Your guess did not get through. Tap it again.'));
     }
   };
+  // The screen counts who is here, and the film waits a little for them.
+  const early = mark === 'before' || mark === 'guess';
+  useEffect(() => void (early && sit({ code, voter: device }).catch(report)), [early, code]);
   // A guess from the dressing room counts for the vote too, without a second tap.
   useEffect(() => {
     if (mark === 'guess' && mine !== null) void vote(mine);

@@ -6,6 +6,8 @@ export const DAY = 24 * HOUR;
 export const NEVER = 8e15;
 
 export const dayOf = (at: number): string => new Date(at).toISOString().slice(0, 10);
+/** "January 15" */
+export const dayInWords = (at: number): string => new Date(at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
 export const monthOf = (at: number): string => new Date(at).toISOString().slice(0, 7);
 
 export const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));

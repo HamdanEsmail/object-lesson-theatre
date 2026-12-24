@@ -3,6 +3,7 @@
 .shows > ul { display: grid; gap: 24px; margin: 6px 0 10px }
 .poster { display: grid; gap: 4px; padding: 12px 12px 16px; background: var(--cream); border-radius: 6px; box-shadow: var(--lift); text-decoration: none; text-align: center; transition: rotate .2s, scale .2s; justify-items: center }
 li:nth-child(odd) .poster { rotate: -1.2deg } li:nth-child(even) .poster { rotate: 1deg }
+.with-phones { display: block; margin-top: 12px; text-align: center }
 .poster:hover { rotate: 0deg !important; scale: 1.02 }
 .poster img { width: 100%; height: auto; aspect-ratio: 16 / 9.5; object-fit: cover; border-radius: 3px }
 .poster-title { margin-top: -28px; font: 400 40px/1 var(--show); color: var(--sun); -webkit-text-stroke: 9px #5a0a1e; paint-order: stroke fill }

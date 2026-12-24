@@ -37,6 +37,10 @@
 .curtain-up { position: sticky; z-index: 5; bottom: calc(14px + env(safe-area-inset-bottom)); display: grid; gap: 14px; padding: 16px 20px 20px; border-radius: 18px; background: repeating-linear-gradient(90deg, #b01f3f 0 18px, #9a1836 18px 36px); box-shadow: 0 0 0 4px var(--sun), var(--lift); text-align: center; animation: pop .5s both }
 /* Nothing is still to come in a finished film: the button stands right under its question. */
 .is-kept .curtain-up { position: relative; bottom: auto; order: -1 } .is-kept .asked { order: -2 }
+.seats { order: -1; display: flex; align-items: center; gap: 18px; padding: 14px 20px 14px 14px; animation: pop .5s both }
+.seats .qr { flex: none; width: min(170px, 38vw) }
+.seats h2 { margin-bottom: 6px }
+.seats-here { margin-top: 8px; color: var(--berry); font: 400 20px/1.15 var(--loud) }
 .curtain-up h1 { font: 400 31px/1.05 var(--show); color: var(--sun); text-shadow: 0 3px 0 #5a0a1e }
 .curtain-up i { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--plum); color: var(--sun); font: 400 18px/35px var(--loud); animation: pop .3s }
 .first-guess { display: grid; gap: 10px; animation: rise .5s both }
@@ -114,7 +118,9 @@
 .guess-qr .qr { width: 120px }
 .guess-qr p { display: grid; line-height: 1.2 }
 .guess-qr b { font: 400 18px/1.2 var(--loud) }
-.guess-qr span { font-size: 15px; color: var(--blush); word-break: break-all }
+.guess-qr span { font-size: 15px; color: var(--blush) }
+.vote-address { overflow-wrap: anywhere } .vote-address b, .guess-qr .vote-address b { font: inherit; white-space: nowrap }
+.guess-qr i { font: 400 16px/1.2 var(--loud); color: var(--sun) }
 
 /* With room around: the question above the stage, the answers below it, and nobody's face is covered. */
 @media (min-aspect-ratio: 1/1) and (min-height: 481px) {
@@ -125,7 +131,7 @@
   .guess-picks { left: 34px; right: 34px; bottom: 98px } .guess-picks .pick { font-size: 21px; min-height: 64px }
   .guess-side { left: 34px; bottom: 22px } .guess-go { right: 34px; bottom: 20px; min-height: 56px }
   .guess-qr { display: grid; justify-items: center; gap: 6px; position: fixed; left: auto; right: 26px; top: 22px; bottom: auto; width: 150px; padding: 10px 10px 9px; border-radius: 14px; background: var(--cream); color: var(--plum); box-shadow: var(--lift); text-align: center }
-  .guess-qr .qr { width: 126px } .guess-qr b { font-size: 16px } .guess-qr span { color: #6d3b52; font-size: 13px }
+  .guess-qr .qr { width: 126px } .guess-qr b { font-size: 16px } .guess-qr span { color: #6d3b52; font-size: 13px } .guess-qr i { color: var(--berry) }
 }
 /* A phone on its side: the stage on the left, the ballot on the right. */
 @media (min-aspect-ratio: 1/1) and (max-height: 480px) {
@@ -178,6 +184,7 @@
 .quotes figure p { margin-bottom: 5px; font-weight: 800 }
 .quotes figcaption { margin-top: 4px; color: var(--teal); font: 700 15px/1.2 var(--text) }
 .quotes a { text-underline-offset: 3px }
+.quotes .rest, .on-paper { display: none }
 .quotes .more { justify-self: start; padding: 6px 0; color: var(--teal); font-weight: 700; text-decoration: underline; text-underline-offset: 3px }
 .sheet-doubt { font: 600 16px/1.35 var(--text) }
 .sheet-doubt b { color: var(--berry); font-weight: 800 }
@@ -192,6 +199,7 @@
 .explain { display: grid; gap: 10px; padding: 0 4px }
 .explain ol { display: grid; gap: 10px }
 .explain p { color: var(--blush) }
+.explain ul { display: grid; gap: 10px } .explain ul li { padding: 11px 16px; font: 600 17px/1.3 var(--text) }
 .explain .wrong { animation: shake .3s 2 }
 @keyframes shake { 25% { translate: -7px } 75% { translate: 7px } }
 .try-it { padding: 16px 18px; background: #bfe8b4; rotate: -1deg }
@@ -221,6 +229,7 @@
   .is-dressing .over-table { position: sticky; top: 24px; grid-column: 1; grid-row: 1 }
   .behind { grid-column: 2; padding: 0; max-width: none }
   .bubble { font-size: 23px; max-width: 340px; padding: 14px 20px 11px }
+  .seats .qr { width: min(230px, 17vw) }
   .found li { font-size: 17px; max-width: 220px; padding: 10px 15px 7px }
   .found { left: 22px; bottom: 22px }
   .programme { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); max-width: 1200px; gap: 44px; padding: 4px var(--edge) 20px; align-items: start }
@@ -245,4 +254,27 @@
   .behind:has(.pick + .pick) .curtain-up { padding: 9px 10px; gap: 0 }
   .behind:has(.pick + .pick) .curtain-up h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
   .behind:has(.pick + .pick) .curtain-up .btn { min-height: 54px }
+}
+
+/* ---------------------------------------------------------------- on paper: one page for the wall or the exercise book */
+@media print {
+  @page { size: A4; margin: 14mm }
+  html, body, .page.velvet { background: #fff; color: #111; min-height: 0; padding: 0 }
+  .is-programme .bar, .is-programme .house, .aside, .quotes .more, .sheet-poster:not(.titled), .sheet-hint, .score, .offline { display: none }
+  .programme { display: block; max-width: none; padding: 0 }
+  .sheet { position: relative; overflow: visible; background: none; color: #111; box-shadow: none; animation: none }
+  .sheet-poster.titled { position: absolute; right: 0; top: 0; width: 200px; min-height: 0; background: none }
+  .sheet-poster.titled img { width: 100%; height: auto; aspect-ratio: 16 / 9.6; border-radius: 6px }
+  .sheet-poster.titled ~ .sheet-text > .cray, .sheet-poster.titled ~ .sheet-text > .sheet-answer { margin-right: 220px }
+  .sheet-text { gap: 9px; padding: 0 }
+  .sheet-text h2.cray { font-size: 32px; margin: 0 }
+  .sheet-cast { display: none }
+  .sheet-answer { font-size: 17px }
+  .verdicts, .sheet-doubt { font-size: 13.5px } .quotes figure { font-size: 12px }
+  .quotes { display: block; columns: 2; column-gap: 18px }
+  .quotes figure, .quotes .rest { display: block; margin-bottom: 9px; padding: 0 0 0 9px; border-left: 3px solid #d9c2a4; border-radius: 0; background: none; break-inside: avoid }
+  .quotes figcaption { font-size: 10.5px; overflow-wrap: anywhere } .quotes figcaption a { text-decoration: none } .quotes figcaption .on-paper { display: inline; font-weight: 600 }
+  .sheet-text > .on-paper { display: grid; gap: 5px; font-size: 14px }
+  .on-paper h3 { font-size: 19px; margin-top: 5px } .on-paper ol { list-style: decimal; padding-left: 22px } .on-paper ul { list-style: disc; padding-left: 22px }
+  .sheet-text > .from { padding-top: 6px; border-top: 1px solid #d9c2a4; font-size: 11px }
 }

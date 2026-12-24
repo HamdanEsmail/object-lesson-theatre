@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 
-/** "Now you explain it": the steps of the mechanism, to be tapped in the right order. */
-export function Explain({ steps, known }: { steps: string[]; known(atOnce: boolean): void }) {
+/** "Now you explain it": the steps of the mechanism, to be tapped in the right order, where there is one. */
+export function Explain({ steps, ordered, known }: { steps: string[]; ordered: boolean; known(atOnce: boolean): void }) {
   const mixed = useMemo(() => mix(steps), [steps]);
   const [done, setDone] = useState<number[]>([]);
   const [wrong, setWrong] = useState<number | null>(null);
@@ -17,6 +17,13 @@ export function Explain({ steps, known }: { steps: string[]; known(atOnce: boole
     setDone([...done, i]);
     if (done.length + 1 === steps.length) known(slips === 0);
   };
+  if (!ordered) return (
+    <section className="explain">
+      <h2>Now you explain it</h2>
+      <p>Tell it to somebody who missed the film:</p>
+      <ul>{steps.map((s) => <li key={s} className="paper">{s}</li>)}</ul>
+    </section>
+  );
   return (
     <section className="explain">
       <h2>Now you explain it</h2>

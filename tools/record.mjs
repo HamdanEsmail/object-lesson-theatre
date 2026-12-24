@@ -3,6 +3,7 @@
 // Nothing about the film is changed: its script, its voices, its answer sheet and the photo go to public/shows/<name>/.
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { build } from 'esbuild';
+import { writeBallots } from './ballots.mjs';
 
 const [from, name] = process.argv.slice(2);
 if (!from || !/^[a-z0-9-]+$/.test(name ?? '')) throw new Error('node tools/record.mjs <folder> <name>');
@@ -34,4 +35,5 @@ const steps = [...dossier.photoSteps, ...dossier.steps].map(({ key, partner, not
 // a scene can be repaired while the last ones are still being written, so the play is not always the first draft
 const texts = dossier.drafts.map((d) => d.text), play = texts.find((t) => !t.startsWith('BEFORE')) ?? '', repairs = texts.filter((t) => t !== play);
 writeFileSync(`${to}/making.json`, JSON.stringify({ curtain: after(curtainAt), steps: steps.sort((a, b) => a.from - b.from), play, repairs }));
+writeBallots();
 console.log(`${name}: "${view.header.title}", ${view.question} Made in ${view.cost?.seconds} s for ${view.cost?.cents} cents.`);

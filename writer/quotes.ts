@@ -2,6 +2,8 @@ import type { Sheet } from '../shared/types';
 import type { Page } from './research';
 
 const FEWEST_WORDS = 4;
+/** Wikipedia's readers write "citation needed" behind a sentence that nobody has proven yet. */
+const DOUBTED = 'citationneeded', DOUBTS = /\[\s*(?:citation needed|better source needed|dubious)[^[\]]*\]/gi;
 
 /** Two texts are the same when only marks, spaces, capitals or invisible signs differ. Every letter and number counts. */
 export const bare = (s: string): string =>
@@ -9,11 +11,12 @@ export const bare = (s: string): string =>
     .normalize('NFKC')
     .replace(/[\u00AD\u200B-\u200D\uFEFF]/g, '')
     .replace(/\[\d+\]/g, '')
+    .replace(DOUBTS, ` ${DOUBTED} `)
     .toLowerCase()
     .replace(/[^\p{L}\p{N}%°]+/gu, ' ')
     .trim();
 
-/** Is this quote on the page, word for word? An ellipsis may leave something out, in the right order. */
+/** Is this quote on the page, word for word, and does the page itself stand by it? An ellipsis may leave something out, in the right order. */
 export function isOnPage(quote: string, pageBare: string): boolean {
   const parts = quote.split(/\s*(?:\.{3}|…|\[\.{3}\]|\[…\])\s*/).map(bare).filter(Boolean);
   if (!parts.length || parts.some((p) => p.split(' ').length < FEWEST_WORDS)) return false;
@@ -24,7 +27,7 @@ export function isOnPage(quote: string, pageBare: string): boolean {
     if (found < 0) return false;
     from = found + part.length;
   }
-  return true;
+  return !page.startsWith(` ${DOUBTED} `, from + 1);
 }
 
 /** Throws out every fact whose quote is not on a page. A quote found on another page than named gets the right source. */

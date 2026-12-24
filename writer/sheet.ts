@@ -21,6 +21,7 @@ facts: 5 to ${MOST_FACTS} statements that explain WHY or HOW, each proven by a q
 Try hard to have two to four steps of the mechanism, one piece of evidence against the common belief, and one doubt. Two numbers that seem to contradict each other (the Moon goes round in 27 days, its shapes start over after 29 and a half) only with the reason why both are right; otherwise keep one of them.
 chain: the facts that ARE the mechanism, in the order of cause and effect, two to four of them.
 - simply: this step as a child tells it to somebody who missed the film. At most ten words, no expert's word, no more than the fact says. Every step is something new; none says again what another one said. Read one after the other they explain it, each because of the one before: "The nerves feel the water." "They tell the vessels to get tight." "The skin above them sinks into folds."
+ordered: true when these steps are events and each one happens after the one before, so that a child could put them in order: the knife cuts, the helpers get out, the gas rises. false when one of them is a reason or a property ("glass hardly gives", "the Sun lights one half").
 
 answer: one or two sentences that a ten-year-old understands and can repeat. The first one answers the question directly, with its own key word. If the question assumes something false, say kindly that it is not so, and what is true instead. If the answer holds only sometimes and a page says so (only for some cheeses, only from far away), say that too, in a few words.
 picture: the one visible change that is the answer, something that can be shown with paper: "the vessels under the skin get tight, and the skin above them sinks into folds". Not a summary, one thing that moves.
@@ -56,6 +57,7 @@ const SCHEMA = obj({
   helps: list(int(), 'pages that explain a piece of it'),
   facts: list(obj({ id: str('f1, f2, …'), kind: one(KINDS), quote: str(), say: str(), page: int() })),
   chain: list(obj({ fact: str(), simply: str() })),
+  ordered: yes('does every step happen after the one before it?'),
   answer: str(),
   picture: str(),
   ask: str(),
@@ -73,6 +75,7 @@ interface Answer {
   helps?: number[];
   facts: { id: string; kind: Fact['kind']; quote: string; say: string; page: number }[];
   chain: { fact: string; simply: string }[];
+  ordered?: boolean;
   answer: string;
   picture: string;
   ask: string;
@@ -134,7 +137,7 @@ function readSheet(a: Answer, question: string, pages: Page[], gentle: boolean):
     tone: gentle ? 'gentle' : 'playful',
     answer: a.answer.trim(),
     facts: facts.map((f, i) => ({ id: `f${i + 1}`, kind: f.kind, say: f.say.trim(), ...(simply.get(f.id) && { simply: simply.get(f.id)! }), quote: f.quote.trim(), source: f.page - 1 })),
-    chain: a.chain.flatMap((c) => id.get(c.fact) ?? []),
+    chain: a.chain.flatMap((c) => id.get(c.fact) ?? []), ...(a.ordered === false && { ordered: false }),
     picture: a.picture.trim(),
     ask: gentle ? '' : a.ask.trim(),
     choices,

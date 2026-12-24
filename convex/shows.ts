@@ -9,6 +9,7 @@ import { internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
 import { type MutationCtx, type QueryCtx, internalMutation, internalQuery, mutation, query } from './_generated/server';
 import { advance, fail, tableOf } from './lib/advance';
+import { byCode, newCode } from './lib/codes';
 import { EVERYBODY, checkDevice, countShow, countTraffic, doors } from './lib/limits';
 import { MICROS_A_CENT } from './lib/money';
 import { tell } from './telemetry';
@@ -16,6 +17,7 @@ import { close, closeAll, ending, stepView, stepsOf } from './lib/steps';
 import { ownTable, tableView } from './lib/tables';
 import { DAY, MINUTE, NEVER, SECOND } from './lib/time';
 import { photoView } from './photos';
+import { isLater } from './rooms';
 import { clip, grumble, header, kind, mark, paper, pin, problemKind, scene, sheet } from './schema';
 
 type No = { no: { kind: ShowProblem; say: string } };
@@ -56,17 +58,6 @@ export const ask = mutation({
     return { code: (await ctx.db.get(show))!.code };
   },
 });
-
-/** Without letters and numbers that look alike. Easy to say across a table, too many to guess. */
-const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789';
-async function newCode(ctx: MutationCtx): Promise<string> {
-  for (;;) {
-    const code = Array.from({ length: 6 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
-    if (!(await byCode(ctx, code))) return code;
-  }
-}
-export const byCode = (ctx: { db: QueryCtx['db'] }, code: string): Promise<Doc<'shows'> | null> =>
-  ctx.db.query('shows').withIndex('by_code', (q) => q.eq('code', code.toLowerCase().slice(0, 12))).unique();
 
 export const view = query({
   args: { code: v.string(), device: v.string() },
@@ -109,7 +100,7 @@ async function photoOf(ctx: QueryCtx, show: Doc<'shows'>) {
 /** The things grumble before anybody knows the answer. When one of them has said it by chance, that remark is not heard. */
 const discreet = (show: Doc<'shows'>) => show.grumbles.filter((g) => !leaksIn([g.text], show.sheet?.secret ?? []).length);
 
-export const choicesOf = (show: Doc<'shows'>) => (show.sheet?.choices ?? []).map(({ text }) => ({ text }));
+const choicesOf = (show: Doc<'shows'>) => (show.sheet?.choices ?? []).map(({ text }) => ({ text }));
 
 async function costOfShow(ctx: QueryCtx, show: Doc<'shows'>, steps: Doc<'steps'>[]) {
   const all = [...steps, ...(show.photo ? await stepsOf(ctx, { photo: show.photo }) : [])];
@@ -135,12 +126,11 @@ export const scenes = query({
   },
 });
 
-const ORDER = ['before', 'guess', 'voted', 'revealed', 'finished'] as const;
 const markShow = mutation({
   args: { device: v.string(), code: v.string(), mark },
   handler: async (ctx, a): Promise<null> => {
     const show = await byCode(ctx, a.code);
-    if (show && show.device === a.device && ORDER.indexOf(a.mark) > ORDER.indexOf(show.mark)) await ctx.db.patch(show._id, { mark: a.mark });
+    if (show && show.device === a.device && isLater(a.mark, show.mark)) await ctx.db.patch(show._id, { mark: a.mark });
     return null;
   },
 });

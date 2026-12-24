@@ -39,6 +39,7 @@ function pageAt(path: string): ReactNode {
   if (!first) return <FrontPage />;
   if (first === 'new') return <NewPage />;
   if (first === 's' && code) return <ShowPage key={code} code={code} />;
+  if (first === 't' && code) return <ShowPage key={code} code={code} together />;
   if (first === 'v' && code) return <VotePage code={code} />;
   if (first === 'shows') return <ShowsPage />;
   if (first === 'how') return <HowPage />;

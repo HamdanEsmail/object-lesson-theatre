@@ -7,12 +7,11 @@ import { useOwnEvening } from './own';
 
 /** Films that the app made itself, from one photo and one question, kept with their voices by `tools/record.mjs`. */
 export const KEPT = {
+  'the-fall-guy': { kind: 'detective', title: 'The Fall Guy', question: 'Why does toast always fall butter side down?' },
   'the-way-you-look-tonight': { kind: 'soap', title: 'The Way You Look Tonight', question: 'Why does the moon change its shape?' },
   'is-this-seat-taken': { kind: 'detective', title: 'Is This Seat Taken?', question: 'Why does coffee keep people awake?' },
-  'the-fall-guy': { kind: 'detective', title: 'The Fall Guy', question: 'Why does toast always fall butter side down?' },
   'give-me-a-break': { kind: 'detective', title: 'Give Me a Break', question: 'Why does a glass break but a plastic cup doesn’t?' },
   'made-from-scratch': { kind: 'soap', title: 'Made from Scratch', question: 'Why do onions make us cry but not carrots?' },
-  'falling-for-you': { kind: 'soap', title: 'Falling for You', question: 'Why do we feel sleepy after eating?' },
   'the-songs-that-stay': { kind: 'soap', title: 'The Songs That Stay', question: 'Why does Grandpa forget my name but still know all his old songs?', quiet: true },
 } as const satisfies Record<string, { kind: FilmKind; title: string; question: string; quiet?: true }>;
 /** The two plays that people wrote as models for the writer. They have no voices, only words, and stand on no poster. */
@@ -24,10 +23,10 @@ export type RecordedId = keyof typeof KEPT | keyof typeof MODELS;
 export const isRecorded = (code: string): code is RecordedId => code in KEPT || code in MODELS;
 
 /** A recorded show in the same shape as a live one. */
-export function useRecordedShow(id: RecordedId): ShowData | undefined {
+export function useRecordedShow(id: RecordedId, together: boolean): ShowData | undefined {
   const [show, setShow] = useState<Whole>();
   useEffect(() => void open(id).then(setShow), [id]);
-  return useOwnEvening(show?.view ?? null, show?.scenes ?? [], show?.view.programme ?? null) ?? undefined;
+  return useOwnEvening(show?.view ?? null, show?.scenes ?? [], show?.view.programme ?? null, together) ?? undefined;
 }
 
 interface Whole {

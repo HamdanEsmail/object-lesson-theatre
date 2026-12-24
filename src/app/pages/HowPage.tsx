@@ -114,7 +114,7 @@ function Honest() {
           <tbody>{ROUNDS.map(([n, a, b, wrong]) => <tr key={n}><th scope="row">{n}</th><td>{a} of 10</td><td>{b} of 10</td><td>{wrong}</td></tr>)}</tbody>
         </table>
       </div>
-      <p>We wanted six from each, so the critic is not convinced yet. The four pictures have been repaired since. Another strict critic then saw nine of these films again, with the same scripts, and “Give Me a Break”: seven of ten, and no wrong explanation. We do not count that as a sixth test. Half of the nine films of the last test began within 72 seconds; the fastest took 62, the slowest 112.</p>
+      <p>We wanted six from each, so the critic is not convinced yet. The four pictures have been repaired since. Another strict critic then saw nine of these films again, with the same scripts, and “Give Me a Break”: seven of ten. We do not count that as a sixth test. It missed two weak explanations in the films we had recorded for this site. One is corrected, the other film is gone. Half of the nine films of the last test began within 72 seconds; the fastest took 62, the slowest 112.</p>
       <h2>What we promise</h2>
       <p>Where experts still argue, or where we made something simpler, the programme says so. Where we find nothing we trust, there is no show. Questions about illness or grief get a quiet scene without jokes.</p>
       <p>Photos, spoken questions and shows are deleted after a day, unless you press “Keep the film”. “Delete photo and film” does it at once. Only people who have the link of a show can open it. When something breaks, Sentry tells us what and where, without your photo or your question.</p>

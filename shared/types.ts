@@ -80,6 +80,8 @@ export interface Sheet {
   facts: Fact[];
   /** The mechanism: fact ids in the order of cause and effect. */
   chain: string[];
+  /** Do these steps happen one after the other? Only then the family can be asked to put them in order. */
+  ordered?: boolean;
   /** The one visible change that is the answer: "the skin is pulled into folds from below". */
   picture: string;
   /** What the family votes on. The question itself, or what happens next: "What keeps the tears away?" */
@@ -289,6 +291,8 @@ export interface Programme {
   why: string[];
   /** The mechanism as two to four short steps in the right order, for "Now you explain it". */
   steps: string[];
+  /** false: reasons rather than events, so there is no first and no last. */
+  ordered?: boolean;
 }
 
 export type Round = 'before' | 'during' | 'after';
@@ -302,6 +306,8 @@ export interface Board {
   /** null until the mark is `revealed`. */
   right: number | null;
   votes: { name: string; round: Round; choice: number }[];
+  /** Phones that are here and have not decided yet. */
+  thinking: number;
 }
 
 export interface HouseView {

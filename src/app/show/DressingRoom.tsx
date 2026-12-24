@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Theatre } from '../../stage/api';
 import { memo } from '../backend';
 import { desk } from '../desk';
+import { VoteAddress, VoteCode } from '../pages/Qr';
 import { CallSheet } from './CallSheet';
 import { callSheet, placesIn } from './callsheet';
 import type { ShowData } from './data';
@@ -21,12 +22,12 @@ interface Props {
 
 /** A minute behind the stage. Everything the backend tells becomes something to look at. */
 export function DressingRoom({ data, stage, ready, touched, raise }: Props) {
-  const { view, recorded } = data;
+  const { view, together } = data, kept = data.recorded || together;
   const { photo } = view;
   const steps = [...photo.steps, ...view.steps];
   const places = placesIn(steps);
   // A finished film was picked with a tap, and that was enough. One's own play gets a drum roll.
-  const left = useCountdown(ready && desk.state() === 'on', recorded ? 0 : COUNT);
+  const left = useCountdown(ready && !together && desk.state() === 'on', kept ? 0 : COUNT);
   useEffect(() => void (left === 0 && raise()), [left, raise]);
 
   return (
@@ -44,12 +45,13 @@ export function DressingRoom({ data, stage, ready, touched, raise }: Props) {
           {places.slice(-4).map((p, i) => <li key={p} style={{ rotate: `${[-4, 3, -2, 4][i % 4]}deg` }}><span>We read</span><b>{p}</b></li>)}
         </ul>
       </div>
-      <div className={`behind wrap ${recorded ? 'is-kept' : ''}`}>
+      <div className={`behind wrap ${kept ? 'is-kept' : ''}`}>
         <p className="cray asked">{view.question}</p>
         {!ready && <h1 className="unseen">The dressing room</h1>}
-        {!recorded && <FirstGuess data={data} />}
+        {together && <Seats data={data} />}
+        {!kept && <FirstGuess data={data} />}
         <Mirror view={view} />
-        {!recorded && <CallSheet rows={callSheet(steps, view.last)} begun={steps.length > 0} />}
+        {!kept && <CallSheet rows={callSheet(steps, view.last)} begun={steps.length > 0} />}
         {ready && left !== 0 && (
           <section className="curtain-up">
             <div role="status"><h1>{view.header?.title ?? 'Everybody is dressed.'}</h1></div>
@@ -58,6 +60,22 @@ export function DressingRoom({ data, stage, ready, touched, raise }: Props) {
         )}
       </div>
     </>
+  );
+}
+
+/** Everybody votes: the code hangs on the wall until all have found their seats. */
+function Seats({ data: { poll, board } }: { data: ShowData }) {
+  if (!poll) return null;
+  const here = board?.thinking ?? 0, guesses = (board?.votes ?? []).filter((v) => v.round === 'before').length;
+  return (
+    <section className="seats paper">
+      <VoteCode poll={poll} />
+      <div>
+        <h2>Everybody votes</h2>
+        <p>Point your phone’s camera at the code, or open <b><VoteAddress poll={poll} /></b></p>
+        <p className="seats-here" role="status">{here ? `${here} ${here === 1 ? 'phone is' : 'phones are'} here${guesses ? `, ${guesses} ${guesses === 1 ? 'has' : 'have'} guessed already` : ''}` : 'Nobody is here yet'}</p>
+      </div>
+    </section>
   );
 }
 

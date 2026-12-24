@@ -97,6 +97,9 @@ export const crowd: MakeRig = (ctx) => {
   set.add(fire);
   if (boxed) set.add(back);
   const walls = [-1, 1].map((side) => ({ side, strip: new Strip(24, wood(tones.dark, tones.wall), { rim: 0.06 }) }));
+  /** Two kinds that are kept apart until the box bursts or somebody mixes them: a wall stands between them from the start. */
+  const apartFirst = two && boxed && moves[0]?.verb === 'sort' && moves.some((m) => m.verb === 'burst' || m.verb === 'mix');
+  const between = apartFirst ? new Strip(12, wood(tones.dark, tones.wall), { rim: 0.05 }) : null;
   const base = new Strip(24, wood(tones.dark, tones.wall), { rim: 0.06 }), lid = new Strip(24, wood(tones.dark, tones.wall), { rim: 0.06 });
   const jambs = [-1, 1].map((side) => ({ side, strip: new Strip(12, wood('#000000', tones.dark), { rim: 0, shadow: false }) }));
   if (boxed) set.add(base.group, ...walls.map((w) => w.strip.group), ...jambs.map((j) => j.strip.group));
@@ -104,6 +107,7 @@ export const crowd: MakeRig = (ctx) => {
   for (const s of [base, lid, ...walls.map((w) => w.strip)]) s.group.position.z = 0.32;
   for (const j of jambs) j.strip.group.position.z = -0.9;
   if (!boxed) base.group.visible = false;
+  if (between) set.add(between.group), (between.group.position.z = 0.2);
   for (const k of kinds) set.add(k.swarm.mesh);
   const name = ctx.label(opts.box ?? ''), called = CLOSED.test(opts.box ?? '') ? ctx.label(opts.box!.replace(CLOSED, 'open')) : null;
   if (opts.box) group.add(name.group);
@@ -117,12 +121,14 @@ export const crowd: MakeRig = (ctx) => {
   /** From when on the box is open. */
   let opened = Infinity;
   let spreading: { a: number; long: number } | null = null, wild: 'calm' | 'wander' | 'rush' = 'wander';
-  if (moves[0]?.verb === 'calm' && !a.aims) wild = 'calm';
+  if ((moves[0]?.verb === 'calm' && !a.aims) || apartFirst) wild = 'calm';
   else {
     // unless somebody calls for order the crowd is already on its way
     const first = moves.find((m) => ['calm', 'wander', 'rush'].includes(m.verb));
     if (first?.verb === 'rush') wild = 'calm';
   }
+  const wall = new Track(apartFirst ? 1 : 0);
+  if (apartFirst) for (const [q, side] of [[a, -1], [b!, 1]] as const) q.home(-1, -0.9, upright ? 0 : 0.52 * side, upright ? -0.5 * side : 0, upright ? 1 : 0.44, upright ? 0.44 : 1);
   loose.to(-1, -0.9, wild === 'calm' ? 0 : 1);
   speed.to(-1, -0.9, wild === 'calm' ? 0.2 : 0.55);
   /** The box stands a little above the middle of the picture: below it is the room for the captions. */
@@ -186,6 +192,7 @@ export const crowd: MakeRig = (ctx) => {
       for (const q of kinds) q.home(m.a, end, 0, 0, 1, 1);
       if (wild === 'calm') loose.to(m.a, end, 1);
       paired.to(m.a, end, 0);
+      wall.to(m.a, m.a + 0.4, 0);
       noise('bubble');
     } else if (m.verb === 'sort') {
       a.home(m.a, end, upright ? 0 : -0.52, upright ? 0.5 : 0, upright ? 1 : 0.44, upright ? 0.44 : 1);
@@ -215,6 +222,7 @@ export const crowd: MakeRig = (ctx) => {
     } else if (m.verb === 'burst') {
       const bang = m.a + long * (m.big ? 0.34 : 0.22), only = m.args.length > 0;
       opened = Math.min(opened, bang);
+      wall.to(bang, bang + 0.3, 0);
       if (bulge.end < 1) bulge.to(m.a, bang, 1.25, ease.in);
       open.to(bang, bang + 0.9, 3, ease.out);
       if (only) {
@@ -336,6 +344,15 @@ export const crowd: MakeRig = (ctx) => {
         out[1] = floor - (0.2 * swell) * Math.cos((k - 0.5) * Math.PI) * (gone ? 0 : 1);
         out[3] = out[1] - T;
       });
+      const stands = wall.at(u);
+      if (between) {
+        between.group.visible = stands > 0.01;
+        between.lay((k, out) => {
+          const t = 0.13 * stands, along = (k - 0.5) * (upright ? W : H) * stands;
+          if (upright) (out[0] = out[2] = along), (out[1] = middle + t), (out[3] = middle - t);
+          else (out[1] = out[3] = middle + along), (out[0] = -t), (out[2] = t);
+        });
+      }
       lid.lay((k, out) => {
         out[0] = out[2] = (k - 0.5) * (W + 2 * T);
         out[1] = floor + H + T + 0.26 * swell * Math.cos((k - 0.5) * Math.PI);

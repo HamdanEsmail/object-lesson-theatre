@@ -22,7 +22,7 @@ Decide these six things in a few words each, take the first idea that fits, and 
 1. The mechanism is the plot. Take the chain of facts and ask at every step: who does this to whom, and what do they WANT? A doorman who lets everybody in and nobody out. Each step happens because somebody wants something, and what they want fits what the real thing does. A figure stands for one real thing and never does what that thing cannot do.
 2. The false trail. What most people believe (the wrong choice marked common) is somebody's proud conviction, and it sounds right. It falls later because of something one can see or that was really tried out, never because somebody says "no".
 3. The picture. Which single change makes everybody go "ohhh" without a word? That is the big moment, the move marked *!. The story runs towards it. It is seen first and explained afterwards. It happens to SOMEBODY: what bursts, melts or sinks is a figure with a face, who was sure until the vote that this could not happen to them, and showed it in their very own way.
-4. The cast, by nature. What does each thing do all day, what is done to it, how does it look: creased, hollow, sharp, always hot, empty since Tuesday? A part goes to the thing that already IS like that. The napkin plays the skin because it creases. This family knows these things: use what is special about THEIRS, the chip, the missing lid, the faded cow. The big parts go to the best cut-outs, which are named first. What no thing on the table can be is cut from paper.
+4. The cast, by nature. What does each thing do all day, what is done to it, how does it look: creased, hollow, sharp, always hot, empty since Tuesday? A part goes to the thing that already IS like that. The napkin plays the skin because it creases. Use what is special about THEIR things: the chip, the missing lid, the faded cow. The big parts go to the best cut-outs, which are named first. What no thing on the table can be is cut from paper.
 5. The tempers. If everybody is excited, nobody is. One is sure and wrong, one is dry, one hardly speaks and then says the best line.
 6. The turn. Something nobody expects and that the truth itself delivers: the victim did it, the villain was the bodyguard, the smallest one does all the work.
 
@@ -62,12 +62,12 @@ The audience believes what it SEES. What a move shows, exactly as the table of m
 The mood moves the face. The voice sees only your words, so the feeling has to be IN them.
 - Spoken English with contractions, three to twelve words, whole sentences or cries. Then a short one.
 - CAPITALS for the one word that is stressed, in every second or third line. An exclamation mark for heat, a question mark for a rising voice, a comma or "..." for a held breath, once per line.
-- People hesitate, stop and start: "I... I was only here for the salad." "That- that is my WIFE." Now and then a line begins with ugh, psst, well or ha.
-- Never a stage direction inside the text, no brackets, no asterisks, no emoji, no abbreviations. Numbers as words.
+- People hesitate, stop and start: "I... I was only here for the salad." "That- that is my WIFE." Now and then a line begins with ugh, psst or ha.
+- No stage directions, brackets, asterisks, emoji or abbreviations. Numbers as words.
 
 # Worn out
 
-Used up are: the boast "I NEVER ..." that comes true, the cry "My face!", the one who knows the truth and gets a "Not now!", the last line about waiting, "Inspector", the names Mama, Big, Ruby, Rocco, Bella, Sugar and Champ, pearls for every lady. A name comes from the thing itself or from its part, is easy to say aloud.`;
+Used up: the boast "I NEVER ..." that comes true, the cry "My face!", the one who knows the truth and gets a "Not now!", the last line about waiting, "Inspector", the names Mama, Ruby, Rocco, Bella, Sugar and Champ, pearls for every lady. A name comes from the thing or its part and is easy to say aloud.`;
 
 const VOTE = `# The vote
 
@@ -85,7 +85,7 @@ Eight to ten scenes in the order that serves THIS story. Some that work:
 - Before our eyes: wake, meet, quarrel, evidence, guess, proof, inside, truth, end
 - The next question: wake, meet, entrance, run, inside, guess, proof, truth, button, end
 - It starts with the disaster: wake, run, {hot}, meet, guess, inside, truth, secret, end
-Find your own when the story wants it.`;
+Or find your own.`;
 
 const GENTLE = `This time the question is a serious one: about illness, death, war, grief. Somebody at this table may be sad or afraid. The film is a quiet conversation between two or three things that are kind to each other, about one minute long.
 

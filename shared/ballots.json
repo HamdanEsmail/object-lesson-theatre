@@ -1,0 +1,52 @@
+{
+  "give-me-a-break": {
+    "question": "Why does a glass break but a plastic cup doesn't?",
+    "ask": "Why does glass break, but plastic doesn’t?",
+    "choices": [
+      "The plastic can give, which stops cracks",
+      "The plastic is harder, which stops cracks",
+      "The glass is runny, which starts cracks"
+    ],
+    "right": 0
+  },
+  "is-this-seat-taken": {
+    "question": "Why does coffee keep people awake?",
+    "ask": "Why does coffee keep you awake?",
+    "choices": [
+      "It flushes the sleepy stuff away",
+      "It stops your brain's sleepy signal",
+      "It gives your body extra energy"
+    ],
+    "right": 1
+  },
+  "made-from-scratch": {
+    "question": "Why do onions make us cry but not carrots?",
+    "ask": "Why do onions make you cry?",
+    "choices": [
+      "A stinging gas waits trapped inside",
+      "Its sour juice splashes your eyes",
+      "Cutting it makes a new stinging gas"
+    ],
+    "right": 2
+  },
+  "the-fall-guy": {
+    "question": "Why does toast always fall butter side down?",
+    "ask": "Why does toast always land butter side down?",
+    "choices": [
+      "Not always. It's how it falls",
+      "The buttered side is much heavier",
+      "Butter makes the air flip it"
+    ],
+    "right": 0
+  },
+  "the-way-you-look-tonight": {
+    "question": "Why does the moon change its shape?",
+    "ask": "Why does the moon change its shape?",
+    "choices": [
+      "It doesn't. Our view of it changes",
+      "Its own glow fades in some places",
+      "Each month, Earth's shadow hides some"
+    ],
+    "right": 0
+  }
+}

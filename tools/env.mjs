@@ -7,12 +7,15 @@ import { deployKey, doorCode } from './deployment.mjs';
 const KEYS = ['ANTHROPIC_API_KEY', 'FIRECRAWL_API_KEY', 'ASSEMBLYAI_API_KEY', 'DAYTONA_API_KEY'];
 const values = Object.fromEntries(KEYS.map((name) => [name, (process.env[name] ?? '').trim()]));
 
-// The rules of the house: whether everybody may make films, how many a day, and when the money is used up.
+// The rules of the house: whether everybody may make films, how many a day, when the money is used up, and how much of it
+// is kept until a later day.
 const house = JSON.parse(readFileSync(new URL('../.github/house.json', import.meta.url), 'utf8'));
 values.DOOR = house.open === true ? '' : doorCode();
 values.SHOWS_A_DEVICE = String(house.filmsADevice);
 values.DAY_LIMIT = String(house.filmsADay);
 values.SPEND_LIMIT_CENTS = String(house.cents);
+values.RESERVE_CENTS = String(house.kept?.cents ?? 0);
+values.RESERVE_UNTIL = house.kept?.until ?? 'never';
 values.WORKSHOP_SNAPSHOT = JSON.parse(readFileSync(process.argv[2], 'utf8')).snapshot;
 
 // The second librarian and the address for error reports: without them the app works too.

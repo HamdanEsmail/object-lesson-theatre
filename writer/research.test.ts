@@ -176,6 +176,13 @@ describe('quotes', () => {
     expect(isOnPage('pulled down', page)).toBe(false);
     expect(isOnPage('', page)).toBe(false);
   });
+  it('does not take a sentence that the page itself doubts', () => {
+    // As it comes from Firecrawl, before tidy() has taken the links and marks off.
+    const wiki = bare(tidy('Hot water freezes sooner than cold.\\[ _[citation needed](https://en.wikipedia.org/wiki/Wikipedia:Citation_needed "Wikipedia:Citation needed")_\\] The effect is named after a schoolboy from Tanzania.[4]'));
+    expect(isOnPage('Hot water freezes sooner than cold.', wiki)).toBe(false);
+    expect(isOnPage('The effect is named after a schoolboy from Tanzania', wiki)).toBe(true);
+    expect(isOnPage('Water boils at 100 degrees.', bare('Water boils at 100 degrees.[citation needed]'))).toBe(false);
+  });
 
   const pages: Page[] = bathSheet.sources.map((s, i) => ({ ...s, text: bathSheet.facts.filter((f) => f.source === i).map((f) => `Before it. ${f.quote} After it.`).join(' ') }));
 

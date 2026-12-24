@@ -39,7 +39,7 @@ async function book(ctx: MutationCtx, spent: number, reserved: number, mayFail: 
   if (!spent && !reserved) return true;
   const row = await ctx.db.query('spend').first();
   const now = { spent: (row?.spent ?? 0) + spent, reserved: Math.max(0, (row?.reserved ?? 0) + reserved) };
-  if (mayFail && now.spent + now.reserved > spendLimit()) return false;
+  if (mayFail && now.spent + now.reserved > spendLimit(Date.now())) return false;
   if (row) await ctx.db.patch(row._id, now);
   else await ctx.db.insert('spend', now);
   return true;

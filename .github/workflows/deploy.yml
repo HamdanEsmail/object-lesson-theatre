@@ -1,8 +1,8 @@
 name: Deploy
 
 # By hand, or with [deploy] in the message of a push. Whether the theatre is open for everybody, and how many films there
-# are a day, stands in .github/house.json. What happened is left on the branch notes/deploy, and as long as this
-# repository is private the code of the door on notes/door.
+# are a day, stands in .github/house.json. As long as this repository is private, what happened is left on the branch
+# notes/deploy and the code of the door on notes/door.
 on:
   workflow_dispatch:
   push:
@@ -42,9 +42,10 @@ jobs:
           mkdir -p /tmp/deploy
           set -o pipefail
           git fetch -q --depth 1 origin notes/workshop && git show FETCH_HEAD:workshop.json > /tmp/workshop.json
-          node tools/deploy.mjs /tmp/workshop.json 2>&1 | tee /tmp/deploy/log.txt
+          # Convex names the team in its report; nobody needs that name here.
+          node tools/deploy.mjs /tmp/workshop.json 2>&1 | sed -uE 's#(/t/)[^/ ]+#\1…#g; s#(\[Production\] )[^: ]+:#\1#g' | tee /tmp/deploy/log.txt
       - name: Leave the result on its own branch
-        if: always()
+        if: always() && github.event.repository.private
         run: |
           mkdir -p /tmp/deploy && echo "$GITHUB_SHA" > /tmp/deploy/commit.txt
           tools/leave.sh notes/deploy /tmp/deploy "Deployment of ${GITHUB_SHA:0:7}: ${{ job.status }}"

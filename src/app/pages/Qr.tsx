@@ -16,3 +16,9 @@ export function Qr({ url, label }: { url: string; label: string }) {
     </svg>
   );
 }
+
+/** Where other phones vote on this film. */
+const voteAt = (poll: string) => `${location.origin}/v/${poll}`;
+export const VoteCode = ({ poll }: { poll: string }) => <Qr url={voteAt(poll)} label={`QR code for ${voteAt(poll)}`} />;
+/** To be typed by hand, so the code at its end is never torn apart. */
+export const VoteAddress = ({ poll }: { poll: string }) => <span className="vote-address">{location.host}<wbr /><b>/v/{poll}</b></span>;

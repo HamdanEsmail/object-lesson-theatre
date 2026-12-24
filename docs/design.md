@@ -135,7 +135,7 @@ One TypeScript package (Vite, React, three.js, Convex) and one small Python serv
 | `src/app/` | pages | all of `src`, `shared` |
 | `public/tables/` | our own tables: `photo.jpg`, `empty.jpg`, `table.json` | |
 | `public/shows/` | recorded shows | |
-| `eval/` | strangers' tables, questions, results | |
+| `eval/` | where the strangers' tables came from; plays and verdicts of round 5 | |
 
 ## The photo
 
@@ -152,7 +152,7 @@ minutes. Four cores and 5 GB each. A cut must take 10 seconds or less on them.
 
 ## Data and functions (Convex)
 
-Tables: `photos`, `shows`, `scenes`, `steps`, `votes`, `workshops`, `spend`, `days`, `house`.
+Tables: `photos`, `shows`, `scenes`, `steps`, `votes`, `rooms`, `workshops`, `spend`, `days`, `house`.
 What the app sees are the types `PhotoView`, `ShowView`, `ReadyScene`, `Board` and `HouseView` in
 [`shared/types.ts`](../shared/types.ts).
 
@@ -168,7 +168,10 @@ What the app sees are the types `PhotoView`, `ShowView`, `ReadyScene`, `Board` a
 | `shows.mark({device, code, mark})` | mutation | the playing device says how far the film is: `guess`, `revealed`, `finished`; never backwards |
 | `shows.keep({device, code})` | mutation | not deleted after 24 hours |
 | `votes.put({code, voter, name, round, choice})` | mutation | round `before`, `during` (only while the mark is `guess`) or `after`; one per voter and round, the last one counts |
-| `votes.board({code})` → `Board \| null` | query | all that other phones get to know |
+| `votes.sit({code, voter})` | mutation | a phone has opened `/v/`: the screen counts it as thinking until it has voted |
+| `votes.board({code, without?})` → `Board \| null` | query | all that other phones get to know; `without` leaves out the votes of one device |
+| `rooms.open({device, film})` → code or null | mutation | a finished film is playing somewhere: others vote on it with this code, for a day. The backend knows the ballot itself (`shared/ballots.json` or the show), so no text comes from a visitor |
+| `rooms.mark({device, code, mark})` | mutation | how far the film has come, like `shows.mark`; only from the screen on which it plays |
 | `house.status({device})` → `HouseView` | query | open or closed, new shows left, the reason |
 | `house.warm({device})` | mutation | wakes a workshop |
 | `house.door({device, code})` → `boolean` | mutation | lets a device in before the opening |

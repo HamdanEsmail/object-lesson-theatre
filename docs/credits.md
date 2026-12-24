@@ -10,7 +10,6 @@ All tables that come with the app are in the public domain (CC0), found through 
 |---|---|---|
 | Breakfast | "Use our breakfast", *The Fall Guy* | `bcf198bad101c5a17a1f91456762df16`, from Wikimedia Commons |
 | Waffles | *Made from Scratch* | [`bed97c23bac01b30be432237d02edfe9`](https://pd12m.s3.us-west-2.amazonaws.com/images/5615d1c4-7659-5a96-861e-8121b74a8dc3.jpeg) |
-| Tray | *Falling for You* | [`71b8821962ca7f68fb2a7196241385cc`](https://pd12m.s3.us-west-2.amazonaws.com/images/f9c401fb-604c-50f8-bb4a-8b0f485c975d.jpeg) |
 | Cheese board | *The Way You Look Tonight* | [`261d712b9e08d53a956894354150e64a`](https://pd12m.s3.us-west-2.amazonaws.com/images/deea1e46-1ae4-5eba-95db-14367d5332e3.jpeg) |
 | Puzzle desk | *Is This Seat Taken?* | [`e8724a2322c87368d7c912f655d72264`](https://pd12m.s3.us-west-2.amazonaws.com/images/1c6bfffe-e574-58bb-86df-cbd9e0a3ca08.jpeg) |
 | Desk | *Give Me a Break* | [`91c1c2091fbeeda75d0b13fe5f1da6b9`](https://pd12m.s3.us-west-2.amazonaws.com/images/1ccd484d-466b-53fb-ab94-6efcf25cd1b5.jpeg) |
@@ -18,13 +17,17 @@ All tables that come with the app are in the public domain (CC0), found through 
 
 ## The recorded films
 
-The seven films under "Watch a film" were made by the app itself, from the photo to the last voice. After strict critics had seen them, we changed five of them by hand. No spoken word was altered; three sentences were cut, because the scene after them says the same. The page "Now showing" tells it too.
+The six films under "Watch a film" were made by the app itself, from the photo to the last voice. After strict critics had seen them, we changed five of them by hand. No spoken word was altered; three sentences were cut because the scene after them says the same, and half of one because it was wrong. The page "Now showing" tells it too.
 
 - *The Way You Look Tonight*: the dark part of the thin Moon is painted darker, one sentence is cut, and the programme says why 27 days for one trip and 29 and a half from shape to shape are both right.
 - *Is This Seat Taken?*: the scene inside plays on the paper model of parts that fit together, where caffeine takes the seat of the sleepy stuff; before, it plugged a pipe. Caffeine's picture wears the detective's hat. Two sentences are cut.
-- *The Fall Guy*: the scene inside plays on the paper model of a fall instead of two parts that fit together.
+- *The Fall Guy*: the scene inside plays on the paper model of a fall instead of two parts that fit together, and the toast falls before the line that explains how it landed, not after it.
 - *Give Me a Break*: the stamp says "NO GIVE" instead of "IT GAVE WAY", which was the opposite of the answer, and the question above the vote got its missing verb.
-- *Made from Scratch*: the juice splashes when it says so.
+- *Made from Scratch*: the narrator said "and air gets in", as if that started it. It does not: the cut mixes an enzyme with a substance that the cell keeps apart from it ([source](https://pmc.ncbi.nlm.nih.gov/articles/PMC11668612)). Those words are cut, a wall keeps the two apart until the knife comes, and the programme names the steps correctly. The juice splashes when it says so.
+
+The steps of *The Way You Look Tonight*, *Is This Seat Taken?* and *Give Me a Break* are reasons and not events, so their programmes no longer ask for the order. New films get that from the answer sheet.
+
+A seventh film, *Falling for You* ("Why do we feel sleepy after eating?"), was taken out. It named one cause, and the page it quotes calls that one of several ideas that hardly anybody has tested.
 
 ## Voices
 

@@ -10,11 +10,11 @@ import { type RecordedId, isRecorded, useRecordedShow } from './recorded';
 import '../style/show.css';
 
 /** One show, from the dressing room to the programme. The same address works on every phone and after a reload. */
-export default function ShowPage({ code }: { code: string }) {
-  return isRecorded(code) ? <Recorded id={code} /> : <Live code={code} />;
+export default function ShowPage({ code, together = false }: { code: string; together?: boolean }) {
+  return isRecorded(code) ? <Recorded id={code} together={together} /> : <Live code={code} together={together} />;
 }
-const Recorded = ({ id }: { id: RecordedId }) => <Page data={useRecordedShow(id)} />;
-const Live = ({ code }: { code: string }) => <Page data={useLiveShow(code)} />;
+const Recorded = ({ id, together }: { id: RecordedId; together: boolean }) => <Page data={useRecordedShow(id, together)} />;
+const Live = ({ code, together }: { code: string; together: boolean }) => <Page data={useLiveShow(code, together)} />;
 
 function Page({ data }: { data: ShowData | null | undefined }) {
   const title = data?.view.header?.title ?? data?.view.question;
