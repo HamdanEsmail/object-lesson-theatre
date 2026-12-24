@@ -8,8 +8,8 @@
  *   node tools/demo.mjs <folder> film                sound and pictures together: <folder>/demo.mp4
  *
  * What is in it stands in tools/demo/shots.ts. <folder> holds the sound of every film, made by
- * `node tools/sound/mixdown.mjs show public/shows/<film> <folder>/<film>.wav untuned`, and three pictures of the app:
- * guess-0.png, guess-1.png (the vote, without its stage) and sheet.png (the programme).
+ * `node tools/sound/mixdown.mjs show public/shows/<film> <folder>/<film>.wav untuned`, and pictures of the app: sheet.png
+ * (the programme), and from tools/demo/screens.mjs big-0 to big-2.png (the vote without its stage) and phone-a0 to phone-b2.png.
  */
 import { execFileSync } from 'node:child_process';
 import { createReadStream, existsSync, mkdirSync, writeFileSync } from 'node:fs';

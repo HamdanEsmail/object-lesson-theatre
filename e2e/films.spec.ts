@@ -29,7 +29,7 @@ test('a class: the phones sit down before the curtain, vote, and learn the answe
   await page.setViewportSize({ width: 1280, height: 760 });
   await page.goto('/shows?rate=8');
   await page.getByRole('link', { name: 'Play it for a class' }).first().click();
-  const address = page.locator('.seats b');
+  const address = page.locator('.seats b').first();
   await expect(address).toHaveText(/\/v\/[a-z0-9]{6}$/, { timeout: 20_000 });
   const code = (await address.innerText()).split('/').at(-1)!;
 

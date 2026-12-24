@@ -244,27 +244,25 @@ const cards: Record<Drawn['card'], (t: number, long: number) => Promise<void> | 
     g.fillRect(0, 0, WIDE, HIGH);
     if (t > long - 0.35) return;
     shout('Usually 60 to 90 seconds later…', 250, 112, ramp(t, 0.1, 0.4, ease.back));
-    chip('Firecrawl', 'has read the sources.', WIDE / 2, 470, ramp(t, 0.7, 0.3, ease.back), 56);
-    chip('Claude', 'has written a play and checked it.', WIDE / 2, 600, ramp(t, 1.1, 0.3, ease.back), 56);
-    chip('AssemblyAI', 'gives everybody a voice.', WIDE / 2, 730, ramp(t, 1.5, 0.3, ease.back), 56);
-    chip('Convex', 'runs all of it, live.', WIDE / 2, 860, ramp(t, 1.9, 0.3, ease.back), 56);
+    chip('Firecrawl', 'has read the sources.', WIDE / 2, 470, ramp(t, 0.6, 0.3, ease.back), 56);
+    chip('Claude', 'has written a play and checked it.', WIDE / 2, 600, ramp(t, 1.2, 0.3, ease.back), 56);
+    chip('AssemblyAI', 'gives everybody a voice.', WIDE / 2, 730, ramp(t, 1.8, 0.3, ease.back), 56);
+    chip('Convex', 'runs all of it, live.', WIDE / 2, 860, ramp(t, 2.4, 0.3, ease.back), 56);
   },
-  /** The real ballot of the app, around the stage: the same layout, a second and a half after somebody has guessed. */
+  /** The real screens of the app: the big one with its stage, and two phones that vote on it. */
   async vote(t) {
-    const { film, world, reels } = await hallOf(FIRST.show), top = 156, high = 660;
-    const ground = g.createRadialGradient(WIDE / 2, 430, 60, WIDE / 2, 430, 1250);
-    ground.addColorStop(0, '#6d1839');
-    ground.addColorStop(0.6, '#3a0a20');
-    ground.addColorStop(1, '#1a0510');
-    g.fillStyle = ground;
-    g.fillRect(0, 0, WIDE, HIGH);
-    world.resize(WIDE, high, SHARP);
-    project(film, reels.get('guess')!, reels.get('guess')!.length + t);
-    g.drawImage(world.canvas, 0, top, WIDE, high);
-    world.resize(WIDE, HIGH, SHARP);
-    g.globalAlpha = ramp(t, 0, 0.3);
-    g.drawImage(await picture(`/outside/guess-${t > 2.4 ? 1 : 0}.png`), 0, 0, WIDE, HIGH);
-    g.globalAlpha = 1;
+    velvet();
+    shout('First, everybody guesses.', 92, 92, ramp(t, 0.05, 0.4, ease.back));
+    const heard = [1.95, 3.35].filter((at) => t > at).length;
+    await television(t, heard);
+    await phone('a', t > 1.75 ? 1 : 0, 1402, ramp(t, 0.35, 0.5, ease.out), t - 1.7, 0.44);
+    await phone('b', t > 3.15 ? 1 : 0, 1660, ramp(t, 0.5, 0.5, ease.out), t - 3.1, 0.575);
+  },
+  async learn(t) {
+    velvet();
+    shout('Then every phone learns it.', 110, 104, ramp(t, 0.05, 0.4, ease.back));
+    await phone('a', 2, 560, ramp(t, 0, 0.45, ease.out), -1, 0, 390);
+    await phone('b', 2, 990, ramp(t, 0.12, 0.45, ease.out), -1, 0, 390);
   },
   async answer(t, long) {
     velvet();
@@ -293,12 +291,12 @@ const cards: Record<Drawn['card'], (t: number, long: number) => Promise<void> | 
   async work(t) {
     velvet();
     const { steps, curtain } = (await (await fetch('/shows/the-way-you-look-tonight/making.json')).json()) as Making;
-    const now = clamp((t - 0.9) / 7.2) * 96, end = 96, left = 640, wide = 1130, at = (s: number) => left + (s / end) * wide;
+    const now = clamp((t - 0.7) / 6.6) * 96, end = 96, left = 640, wide = 1130, at = (s: number) => left + (s / end) * wide;
     g.textAlign = 'center';
     font(68, SHOW);
     g.fillStyle = SUN;
     g.fillText('How the Moon film was made, in real seconds', WIDE / 2, 100);
-    const high = 96, top = 214;
+    const high = 88, top = 200;
     ROWS.forEach(({ name, partner, of }, i) => {
       const y = top + i * high;
       g.textAlign = 'right';
@@ -321,6 +319,7 @@ const cards: Record<Drawn['card'], (t: number, long: number) => Promise<void> | 
     g.fillText(clock(now), at(now), low + 34);
     if (now >= curtain) {
       const k = ramp(now, curtain, 6, ease.back);
+      chip('Sentry', 'keeps a timeline like this of every new film.', WIDE / 2, 1010, ramp(now, curtain, 5, ease.back), 44);
       g.fillStyle = SUN;
       g.fillRect(at(curtain) - 4, top - 8, 8, low - top);
       g.save();
@@ -349,6 +348,47 @@ const cards: Record<Drawn['card'], (t: number, long: number) => Promise<void> | 
     g.globalAlpha = 1;
   },
 };
+/** The big screen: the ballot as the app shows it, around the stage that goes on. `heard`: how many guesses are in. */
+async function television(t: number, heard: number) {
+  const { film, world, reels } = await hallOf(FIRST.show), top = 156, high = 660, near = 0.667;
+  g.save();
+  g.translate(74, 236);
+  g.scale(near, near);
+  rounded(-24, -24, WIDE + 48, HIGH + 48, 40, '#170309');
+  g.beginPath();
+  g.roundRect(0, 0, WIDE, HIGH, 18);
+  g.clip();
+  const ground = g.createRadialGradient(WIDE / 2, 430, 60, WIDE / 2, 430, 1250);
+  ground.addColorStop(0, '#6d1839');
+  ground.addColorStop(0.6, '#3a0a20');
+  ground.addColorStop(1, '#1a0510');
+  g.fillStyle = ground;
+  g.fillRect(0, 0, WIDE, HIGH);
+  world.resize(WIDE, high, SHARP);
+  project(film, reels.get('guess')!, reels.get('guess')!.length + t);
+  g.drawImage(world.canvas, 0, top, WIDE, high);
+  world.resize(WIDE, HIGH, SHARP);
+  g.drawImage(await picture(`/outside/big-${heard}.png`), 0, 0, WIDE, HIGH);
+  g.restore();
+}
+/** A phone with one of its real screens. `since`: seconds since a finger came down at `low`, as a part of its height. */
+async function phone(who: 'a' | 'b', state: number, x: number, k: number, since: number, low: number, wide = 234) {
+  const screen = await picture(`/outside/phone-${who}${state}.png`), high = (wide * screen.height) / screen.width, y = 236 + (1 - k) * 900;
+  rounded(x - 12, y - 12, wide + 24, high + 24, wide * 0.13, '#170309');
+  g.save();
+  g.beginPath();
+  g.roundRect(x, y, wide, high, wide * 0.09);
+  g.clip();
+  g.drawImage(screen, x, y, wide, high);
+  if (since > -0.25 && since < 0.45) {
+    const p = clamp((since + 0.25) / 0.25), gone = clamp(since / 0.45);
+    g.fillStyle = `rgba(255,255,255,${0.75 * p * (1 - gone)})`;
+    g.beginPath();
+    g.arc(x + wide * 0.55, y + high * low, mix(46, 20, p) + gone * 44, 0, 7);
+    g.fill();
+  }
+  g.restore();
+}
 const ROWS: { name: string; partner: keyof typeof PARTNERS; of?: RegExp }[] = [
   { name: 'Running the show', partner: 'Convex' },
   { name: 'Looking at the table', partner: 'Claude', of: /^(look|gate|glance|grumble)$/ },
