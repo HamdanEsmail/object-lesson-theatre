@@ -20,5 +20,6 @@ export function useOwnEvening(view: ShowView | null, scenes: ReadyScene[], progr
     view: mine, scenes, recorded: true, mark: setMark, vote,
     board: { question: mine.question, ask: mine.ask, choices: mine.choices, mark, right, votes },
     async keep() {},
+    forget: async () => false,
   };
 }

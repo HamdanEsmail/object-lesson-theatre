@@ -1,7 +1,7 @@
 import { v } from 'convex/values';
 import { internal } from './_generated/api';
 import type { Doc } from './_generated/dataModel';
-import { type MutationCtx, internalMutation } from './_generated/server';
+import { type MutationCtx, internalMutation, mutation } from './_generated/server';
 import { OLD_DAYS } from './lib/limits';
 import { byCode } from './shows';
 import { DAY, HOUR, MINUTE, dayOf } from './lib/time';
@@ -29,14 +29,27 @@ export const forget = internalMutation({
   args: { code: v.string() },
   handler: async (ctx, { code }): Promise<number> => {
     const show = await byCode(ctx, code);
-    if (!show) return 0;
-    const photo = show.photo && (await ctx.db.get(show.photo));
-    const shows = photo ? await ctx.db.query('shows').withIndex('by_photo', (q) => q.eq('photo', photo._id)).collect() : [show];
-    for (const s of shows) await removeShow(ctx, s);
-    if (photo) await removePhoto(ctx, photo);
-    return shows.length;
+    return show ? await removeTable(ctx, show) : 0;
   },
 });
+
+/** The same for the family itself, from the phone that asked. While a show is still being made there is nothing to press. */
+export const forgetMine = mutation({
+  args: { device: v.string(), code: v.string() },
+  handler: async (ctx, { device, code }): Promise<boolean> => {
+    const show = await byCode(ctx, code);
+    if (!show || show.device !== device || show.status !== 'done') return false;
+    return (await removeTable(ctx, show)) > 0;
+  },
+});
+
+async function removeTable(ctx: MutationCtx, show: Doc<'shows'>): Promise<number> {
+  const photo = show.photo && (await ctx.db.get(show.photo));
+  const shows = photo ? await ctx.db.query('shows').withIndex('by_photo', (q) => q.eq('photo', photo._id)).collect() : [show];
+  for (const s of shows) await removeShow(ctx, s);
+  if (photo) await removePhoto(ctx, photo);
+  return shows.length;
+}
 
 async function removeShow(ctx: MutationCtx, show: Doc<'shows'>) {
   for (const scene of await ctx.db.query('scenes').withIndex('by_show', (q) => q.eq('show', show._id)).collect()) {

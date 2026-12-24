@@ -25,7 +25,7 @@ export function Timeline({ making: { steps, curtain } }: { making: Making }) {
             <div className="line-track">
               {bars(work).map((b) => (
                 <span key={b.from} data-hue={hue} style={{ left: at(b.from), width: at(b.to - b.from) }}>
-                  <em>{`${clock(b.from)} to ${clock(b.to)}${b.many > 1 ? `, ${b.many} steps` : ''}`}</em>
+                  <em>{`From ${clock(b.from)}, ${(b.to - b.from).toFixed(1)} seconds${b.many > 1 ? `, ${b.many} steps` : ''}`}</em>
                 </span>
               ))}
             </div>

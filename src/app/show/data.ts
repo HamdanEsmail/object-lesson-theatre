@@ -16,6 +16,8 @@ export interface ShowData {
   /** `who` numbers the people who share this phone. */
   vote(who: number, name: string, round: Round, choice: number): Promise<boolean>;
   keep(): Promise<void>;
+  /** Photo and film, for good and at once. false: not possible. */
+  forget(): Promise<boolean>;
 }
 
 /** undefined: still asking. null: there is no such show. */
@@ -23,7 +25,7 @@ export function useLiveShow(code: string): ShowData | null | undefined {
   const view = useQuery(api.shows.view, { code, device });
   const scenes = useQuery(api.shows.scenes, view ? { code } : 'skip');
   const board = useQuery(api.votes.board, view ? { code } : 'skip');
-  const markIt = useMutation(api.shows.mark), put = useMutation(api.votes.put), keepIt = useMutation(api.shows.keep);
+  const markIt = useMutation(api.shows.mark), put = useMutation(api.votes.put), keepIt = useMutation(api.shows.keep), forgetIt = useMutation(api.cleaning.forgetMine);
   const photo = useSteady(view?.photo);
   const yours = !!view?.yours;
   // Decided once: a guest who came while the film was being made stays with the family that asked.
@@ -42,13 +44,14 @@ export function useLiveShow(code: string): ShowData | null | undefined {
     [code, put],
   );
   const keep = useCallback(async () => void (await keepIt({ device, code })), [code, keepIt]);
+  const forget = useCallback(() => forgetIt({ device, code }), [code, forgetIt]);
   const all = view?.programme ?? programme ?? null;
   const steady = useMemo(() => view && { ...view, photo: photo ?? view.photo }, [view, photo]);
   const own = useOwnEvening(steady ?? null, scenes ?? NONE, all);
   if (!steady) return steady;
   if (guest.current && own) return { ...own, mark: (m) => (own.mark(m), mark(m)) };
   // On a guest's phone the evening begins with the film, also when the family has finished theirs.
-  return { view: { ...steady, programme: yours || seen ? all : null }, scenes: scenes ?? NONE, board: board ?? null, recorded: false, mark, vote, keep };
+  return { view: { ...steady, programme: yours || seen ? all : null }, scenes: scenes ?? NONE, board: board ?? null, recorded: false, mark, vote, keep, forget };
 }
 const NONE: ReadyScene[] = [];
 

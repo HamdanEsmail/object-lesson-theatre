@@ -115,7 +115,7 @@ function Honest() {
       <p>We wanted six from each, so the critic is not convinced yet. The four pictures are repaired since. In the last test the curtain rose after 72 seconds in the middle of nine films; the fastest took 62, the slowest 112.</p>
       <h2>What we promise</h2>
       <p>Where experts still argue, or where we made something simpler, the programme says so. Where we find nothing we trust, there is no show. Questions about illness or grief get a quiet scene without jokes.</p>
-      <p>Photos, spoken questions and shows are deleted after a day, unless you press “Keep the film”. Only people who have the link of a show can open it. When something breaks, Sentry tells us what and where, without your photo or your question.</p>
+      <p>Photos, spoken questions and shows are deleted after a day, unless you press “Keep the film”. “Delete photo and film” does it at once. Only people who have the link of a show can open it. When something breaks, Sentry tells us what and where, without your photo or your question.</p>
     </section>
   );
 }

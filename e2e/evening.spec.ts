@@ -66,6 +66,15 @@ for (const e of EVENINGS) test(`from the front page to the programme: ${e.name}`
   // The next question goes to the same table, without a new photo.
   await page.getByRole('button', { name: 'Ask the next one' }).click();
   await expect(page.getByText('8 things here can act')).toBeVisible();
+
+  // Whoever does not want to wait for a day deletes photo and film at once, on every phone.
+  await page.goBack();
+  await page.getByRole('button', { name: 'Delete photo and film' }).click();
+  await look('forget');
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /Your table plays the answer/ })).toBeVisible();
+  await other.reload();
+  await expect(other.getByRole('heading', { name: /I do not know this show/ })).toBeVisible();
   expect(problems).toEqual([]);
 });
 

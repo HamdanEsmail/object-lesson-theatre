@@ -102,6 +102,22 @@ describe('cleaning', () => {
     expect(await t.query(api.photos.view, { photoId })).toBeNull();
   });
 
+  test('the family can delete photo and film itself, nobody else can', async () => {
+    instead.speak = () => ({ mp3: new ArrayBuffer(1000), seconds: 1 });
+    const t = backend();
+    const { photoId } = await photograph(t);
+    const { code } = (await t.mutation(api.shows.ask, { device: DEVICE, photoId, question: again(1), kind: 'detective' })) as { code: string };
+    expect(await t.mutation(api.cleaning.forgetMine, { device: DEVICE, code })).toBe(false); // still being made
+    await theEnd(t, code);
+    await t.mutation(api.shows.keep, { device: DEVICE, code });
+    expect(await t.mutation(api.cleaning.forgetMine, { device: OTHER, code })).toBe(false);
+    expect(await t.query(api.shows.view, { code, device: DEVICE })).toMatchObject({ status: 'done' });
+    expect(await t.mutation(api.cleaning.forgetMine, { device: DEVICE, code })).toBe(true);
+    expect(await t.query(api.shows.view, { code, device: DEVICE })).toBeNull();
+    expect(await t.query(api.photos.view, { photoId })).toBeNull();
+    expect(await t.run(async (ctx) => (await ctx.db.system.query('_storage').collect()).length)).toBe(0);
+  });
+
   test('uploads that nobody used and voices of scenes that never came go, everything else stays', async () => {
     instead.speak = () => ({ mp3: new ArrayBuffer(1000), seconds: 1 });
     const t = backend();

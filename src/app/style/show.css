@@ -193,6 +193,8 @@
 .doors > div:first-of-type { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 14px }
 .doors .plain { font-size: 18px; padding: 6px 10px }
 .doors-links { display: flex; flex-wrap: wrap; gap: 2px 24px; justify-content: center }
+.forget { display: flex; flex-wrap: wrap; gap: 10px 14px; justify-content: center; align-items: center; width: 100%; padding: 12px 16px; border-radius: 16px; background: rgba(255, 223, 231, .12); font-weight: 700 }
+.forget p { width: 100%; text-align: center }
 .made-in { text-align: center; color: var(--blush); font-size: 15px }
 
 .no-show { display: grid; gap: 20px; padding-top: 40px }
