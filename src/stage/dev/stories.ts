@@ -162,6 +162,16 @@ narrator: Soap holds both.
 *! hold
 * free
 * split a` },
+  seat: { kind: 'detective', papers: 'PAPER: sleepy = sleepy stuff | draw=one green jigsaw puzzle piece\nPAPER: joe = caffeine | art=molecule\nPAPER: spot = its spot in the brain | art=brain', scene: `SCENE: inside | rig=lock | a=sleepy | b=spot | c=joe
+* fit
+narrator: The sleepy stuff goes to its spot, and you get sleepy.
+*! take
+narrator: Caffeine is built like it, and fits the same spot.
+* miss
+narrator: So the sleepy stuff has to wait outside.
+* free
+narrator: Hours later the caffeine leaves.
+* fit` },
   flips: { kind: 'detective', papers: 'PAPER: key = key | art=key\nPAPER: lock = lock | art=lock', scene: `SCENE: inside | rig=lock | a=key | b=lock
 narrator: Not like this.
 * miss

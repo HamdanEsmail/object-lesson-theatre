@@ -21,7 +21,7 @@ export const end: Piece = {
     // the one who speaks stands in the middle
     const row = ids.filter((id) => !speaking.includes(id));
     row.splice(Math.floor(row.length / 2), 0, ...speaking);
-    const places: Place[] = lineUp(film, row, narrow ? 0.1 : -0.3);
+    const places: Place[] = lineUp(film, row, narrow ? 0.1 : row.length < 5 ? 0.6 : 0);
     // On an upright phone every second one stands on a bench behind the others.
     const bench = narrow && row.length > 2 ? film.hang(crate(film.table, 9, 2.1, 1)) : null;
     bench?.position.set(0, 0, -1.2);
@@ -31,7 +31,7 @@ export const end: Piece = {
     }
     const last = new HudCard(world, bigWords(film.kind === 'soap' ? 'The End' : 'Case closed', film.kind, 1), 590), lands = bow + 0.75;
     return talk(ctx, {
-      cast: row, places: () => places, light: 'gold', tune: 'finale',
+      cast: row, places: () => places, light: 'gold', tune: 'finale', rise: bow - 0.6,
       cues: [{ t: bow, noise: 'applause' }, { t: bow, noise: 'tada' }, { t: lands + 0.14, noise: 'stamp' }, { t: length - 1.5, noise: 'curtain' }],
       cut: (shots) => [...shots.filter((s) => s.a < bow - 1.4).map((s) => ({ ...s, b: Math.min(s.b, bow - 0.3) })), { a: bow - 0.3, b: length, size: 'full', who: row, yaw: 0, via: 'cut' }],
       dress(u, { show }) {

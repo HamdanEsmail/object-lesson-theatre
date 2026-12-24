@@ -12,7 +12,7 @@ import { ride, touch } from './contact';
 import { AMOUNT, BURST, FEELING, type Fire, type Shape, affect, burn, clean, shapeAfter, stay } from './effects';
 import { bigMoment } from './big-moment';
 import { HudCard } from './hud';
-import { type Lasting, lasting } from './lasting';
+import { type Lasting, lasting, seated } from './lasting';
 import { wetOf } from './liquids';
 import { type LightName, LIGHTS, mixLight, type Light } from './light';
 import { clamp, ease, mix, pulse, ramp } from './math';
@@ -82,11 +82,16 @@ export class Acts {
   /** The evidence wall, when the scene has one; without it cards hang in front of the lens. */
   readonly board: Pinboard | null = null;
 
-  /** `board`: what is pinned goes to a wall on the stage. */
-  constructor(private readonly ctx: PieceContext, private readonly show: Performance, o: { board?: boolean } = {}) {
+  /**
+   * `board`: what is pinned goes to a wall on the stage. `seats`: whoever sat on somebody in the scene before still sits there.
+   * `rise`: the second at which everybody gets down again.
+   */
+  constructor(private readonly ctx: PieceContext, private readonly show: Performance, private readonly o: { board?: boolean; seats?: boolean; rise?: number } = {}) {
     this.doing = ctx.beats.flatMap(({ beat, a, b, index }) => (isLine(beat) ? [] : [{ verb: beat.verb, args: beat.args, text: beat.text ?? '', big: beat.big, a, b, index }]));
     if (o.board) this.board = this.pinboard();
     for (const d of this.doing) this.prepare(d);
+    const sitting = [...seated(ctx.film, ctx.scene.n, this.doing)].filter(([who, on]) => o.seats && show.part(who) && show.part(on) && !this.doing.some((d) => d.verb === 'enter' && (d.args[0] === who || d.args[0] === on)));
+    this.doing.unshift(...sitting.map((args, i): Doing => ({ verb: 'sit', args, text: '', big: false, a: -9, b: -8, index: -1 - i })));
     const done = this.doing.flatMap((d): Lasting[] => (d.verb === 'fx' ? [{ who: d.args[0]!, effect: d.args[1] as Effect, ...wordsOf(d) }] : []));
     this.before = lasting(ctx.film, ctx.scene.n, done);
     // Whoever is going to be blown out burns until then, with a flame of paper when the photo has none.
@@ -360,7 +365,7 @@ export class Acts {
         // it lasts until they go, or somebody pushes them off
         const end = this.doing.find((x) => x.a > d.a && ((x.args[0] === d.args[0] && MOVES_AWAY.has(x.verb)) || (x.verb === 'push' && x.args[1] === d.args[0])));
         const on = this.shapeOf(d.args[1]!);
-        if (who && on) ride(who.puppet, on, d.verb, u - d.a, d.b - d.a, end ? 1 - ramp(u, end.a, 0.35) : 1);
+        if (who && on) ride(who.puppet, on, d.verb, u - d.a, d.b - d.a, 1 - ramp(u, Math.min(end?.a ?? 1e9, this.o.rise ?? 1e9), 0.35));
         break;
       }
       case 'strings': this.stretch(d, u, p); break;

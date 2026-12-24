@@ -144,7 +144,7 @@ export const RIGS = {
   },
   lock: {
     shows: 'Two or three pieces that fit together, or don’t.',
-    goodFor: 'soap, enzymes, chemistry, magnets, glue, vaccines, digestion',
+    goodFor: 'soap, enzymes, magnets, glue, vaccines, taking another’s place (caffeine)',
     parts: { a: 'paper', b: 'paper', c: 'paper?' },
     verbs: {
       meet: { args: '', does: 'a and b come close' },
@@ -155,6 +155,7 @@ export const RIGS = {
       split: { args: 'who:a|b|c', does: 'this one breaks into two' },
       become: { args: '', does: 'a and b turn into c' },
       hold: { args: '', does: 'c takes a in one hand and b in the other' },
+      take: { args: '', does: 'c, built like a, sits beside b first; a bounces off until free' },
       free: { args: '', does: 'they let go' },
       flip: { args: 'who:a|b|c', does: 'this one turns round' },
     },
@@ -223,7 +224,7 @@ export const RIGS = {
     verbs: {
       shine: { args: '', does: 'light falls on one half, the other half is dark' },
       spin: { args: '', does: 'the planet turns once: day, night, day' },
-      circle: { args: 'who:planet|moon much?:quarter|half|full|nearly', does: 'it travels along its path. nearly = the planet stops a little before the flag where it set out; the missing bit is red and grows with every such lap' },
+      circle: { args: 'who:planet|moon much?:quarter|half|full|nearly', does: 'it travels along its path. nearly = it stops short of the flag where it set out; the red gap grows with every such lap' },
       catchup: { args: '', does: 'the planet goes the missing bit too, the red gap is closed' },
       tilt: { args: '', does: 'the axis of the planet tilts' },
       line: { args: '', does: 'all three stand in one line, a shadow falls' },
@@ -255,10 +256,10 @@ export const RIGS = {
     goodFor: 'history, words, reasons side by side: when nothing else fits',
     parts: { c1: 'paper', t1: 'text', c2: 'paper', t2: 'text', c3: 'paper?', t3: 'text?', c4: 'paper?', t4: 'text?' },
     verbs: {
-      flip: { args: 'card:card', does: 'the card turns and shows its picture' },
-      arrow: { args: 'from:card to:card', does: 'an arrow leads from one card to the other' },
-      tick: { args: 'card:card', does: 'the card is open and gets a green tick' },
-      cross: { args: 'card:card', does: 'the card is open, turns pale and gets a red cross' },
+      flip: { args: 'card:card', does: 'it turns and shows its picture' },
+      arrow: { args: 'from:card to:card', does: 'an arrow leads from one to the other' },
+      tick: { args: 'card:card', does: 'open, with a green tick' },
+      cross: { args: 'card:card', does: 'open, pale, with a red cross' },
     },
   },
 } as const satisfies Record<string, Rig>;

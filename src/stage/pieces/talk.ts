@@ -18,6 +18,8 @@ const ASIDE = 3.4;
 /** So many have room on the stage. */
 const MOST = 5;
 const TOUCH = new Set(['slap', 'push', 'hug']);
+/** Under the lamp and when they take their bow nobody sits on anybody's head, unless this very scene says so. */
+const STANDING = new Set(['grill', 'end']);
 /** What makes somebody taller while it happens. */
 const RISES = new Set(['grow', 'swell', 'stretch', 'float']);
 
@@ -47,6 +49,8 @@ export interface TalkOptions {
   scenery?(u: number, stage: Stage): SetState;
   /** Cards go to the evidence wall. */
   board?: boolean;
+  /** The second at which whoever sits on somebody gets down again. */
+  rise?: number;
   /** Room above the heads, in world units: for a lamp that has to be in the picture. */
   headroom?: number;
   /** Last word on the list of shots. */
@@ -79,7 +83,7 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
   const { film, beats, length } = ctx;
   const ids = o.cast ?? present(ctx);
   const show = new Performance(ctx, ids, o.places?.(ids) ?? lineUp(film, ids));
-  const acts = new Acts(ctx, show, { board: o.board ?? false });
+  const acts = new Acts(ctx, show, { board: o.board ?? false, seats: !o.board && !STANDING.has(ctx.scene.piece), ...(o.rise ? { rise: o.rise } : {}) });
   const stage: Stage = { ctx, show, acts, measuring: true };
   const set = o.set ?? (film.kind === 'soap' ? 'villa' : 'office');
   const base: LightName = film.gentle ? 'gentle' : (o.light ?? (film.kind === 'soap' ? 'warm' : 'office'));

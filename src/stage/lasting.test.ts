@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Film } from './pieces/api';
-import { type Lasting, lasting } from './lasting';
+import { type Lasting, lasting, seated } from './lasting';
 
 const happens = (who: string, effect: Lasting['effect'], colour?: Lasting['colour']): Lasting => ({ who, effect, colour, amount: 1 });
 
@@ -29,4 +29,18 @@ it('who broke stays broken', () => {
   const film = {} as Film, two = happens('glass', 'split');
   expect(lasting(film, 1, [happens('glass', 'crack'), two])).toEqual([]);
   expect(lasting(film, 2, [])).toEqual([two]);
+});
+
+it('who has sat down on somebody sits there in the scenes after it, until something takes them off', () => {
+  const move = (verb: string, ...args: string[]) => ({ verb, args }), film = {} as Film;
+  const at = (n: number, ...moves: { verb: string; args: string[] }[]) => [...seated(film, n, moves)];
+  expect(at(3, move('sit', 'pen', 'box'), move('fx', 'moss', 'grow'))).toEqual([]);
+  expect(at(4)).toEqual([['pen', 'box']]);
+  // another one climbs up there: the first has to go
+  expect(at(5, move('sit', 'cup', 'box'))).toEqual([['pen', 'box']]);
+  expect(at(6, move('push', 'moss', 'cup'))).toEqual([['cup', 'box']]);
+  expect(at(7, move('sit', 'cup', 'box'))).toEqual([]);
+  // whoever is sat upon walks away, and nobody hangs in the air
+  expect(at(8, move('go', 'box', 'moss'))).toEqual([['cup', 'box']]);
+  expect(at(9)).toEqual([]);
 });

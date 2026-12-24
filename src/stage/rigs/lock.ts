@@ -18,7 +18,7 @@ const SHAPES = {
   whole: `${BODY.top}${BODY.low}V26A16 16 0 0 1 66 10Z`,
 };
 const TILES = {
-  a: ['#177b80', '#35b8b2'], b: ['#b8501a', '#f58a3a'], c: ['#6a3b9e', '#a36ad6'],
+  a: ['#177b80', '#35b8b2'], b: ['#b8501a', '#f58a3a'], c: ['#6a3b9e', '#a36ad6'], rival: ['#b98200', '#ffcf3d'],
 } as const;
 
 type Name = 'a' | 'b' | 'c';
@@ -27,14 +27,16 @@ interface Piece { name: Name; holder: THREE.Group; tile: THREE.Group; whole: She
 /** Two or three pieces that fit together, or don't. */
 export const lock: MakeRig = (ctx) => {
   const { opts, moves } = ctx, upright = ctx.aspect < 1, group = new THREE.Group(), cues: Cue[] = [];
-  const three = !!opts.c && moves.some((m) => m.verb === 'hold'), S = three ? (upright ? 2.15 : 2.65) : upright ? 2.85 : 3.1, middle = upright ? 3.85 : 2.75, TOUCH = S / 2, NEAR = S * 0.72, FAR = upright ? S * 0.86 : S * 1.08;
+  // somebody else takes the seat: c is built like a, comes to b first, and a stands outside
+  const rival = !!opts.c && moves.some((m) => m.verb === 'take'), three = rival || (!!opts.c && moves.some((m) => m.verb === 'hold'));
+  const S = rival ? (upright ? 1.85 : 2.3) : three ? (upright ? 2.15 : 2.65) : upright ? 2.85 : 3.1, middle = upright ? 3.85 : 2.75, TOUCH = S / 2, NEAR = S * 0.72, FAR = upright ? S * 0.86 : S * 1.08;
   const verbs = moves.map((m) => m.verb), fits = verbs.some((v) => v === 'fit' || v === 'become'), misses = verbs.indexOf('miss');
   // whoever has to turn round before it fits stands the wrong way at first
   const firstFit = verbs.findIndex((v) => v === 'fit' || v === 'become'), turns = moves.slice(0, firstFit < 0 ? undefined : firstFit).filter((m) => m.verb === 'flip').map((m) => m.args[0]);
-  const shapeOf = (n: Name) => (n === 'a' ? SHAPES.knob : n === 'c' ? SHAPES.whole : misses >= 0 && !fits ? SHAPES.wrong : SHAPES.hole);
+  const shapeOf = (n: Name) => (n === 'a' || (n === 'c' && rival) ? SHAPES.knob : n === 'c' ? SHAPES.whole : misses >= 0 && !fits && !rival ? SHAPES.wrong : SHAPES.hole);
 
   const piece = (name: Name, id: string): Piece => {
-    const [dark, light] = TILES[name], shape = shapeOf(name), art = ctx.paper(id), label = ctx.label(id);
+    const [dark, light] = TILES[name === 'c' && rival ? 'rival' : name], shape = shapeOf(name), art = ctx.paper(id), label = ctx.label(id);
     const svg = `<path d="${shape}" fill="${dark}"/><path d="${shape}" fill="${light}" transform="translate(6 4.5) scale(.957)"/><rect x="72" y="32" width="136" height="136" rx="18" fill="#fff4de"/>`;
     const whole = sheet(svg, 280, 200, (S * 280) / 180, { pixels: 520, rim: 4 }), tile = new THREE.Group(), holder = new THREE.Group();
     // the same tile with its picture on it, as one sheet that can break
@@ -62,16 +64,48 @@ export const lock: MakeRig = (ctx) => {
   const a = piece('a', opts.a!), b = piece('b', opts.b!), c = opts.c ? piece('c', opts.c) : null, all = c ? [a, b, c] : [a, b];
   const pieceOf = (word?: string) => all.find((p) => p.name === word) ?? a;
 
-  const apart = new Track(FAR), hold = new Track(0), spin = new Track(0), pulls = new Track(0), pushes = new Track(0), hits: number[] = [], shakes: [number, number][] = [];
+  const apart = new Track(FAR), hold = new Track(0), spin = new Track(0), pulls = new Track(0), pushes = new Track(0), seat = new Track(0), back = new Track(0), hits: number[] = [], shakes: [number, number][] = [];
   const flash = place(glow('#fff2b0', S * 2.6), 0, middle, 0.7), rays = place(rayWheel(S * 2.5), 0, middle, -0.35);
   const flashes: { t: number; much: number }[] = [], shine = new Track(0);
   group.add(flash, rays);
   const eye = new Eye(ctx, { x: 0, y: middle - 0.12, w: upright ? S * 1.75 : S * (three ? 4 : 3.7), h: upright ? S * (three ? 3.7 : 3.05) : S * 1.78 });
+  /** a in front of the taken seat: touching c with its knob, and waiting. */
+  const KNOCK = S * 0.24, WAITS = S * 0.42;
+  let taken = false;
   moves.forEach((m, i) => {
     const long = m.b - m.a, end = m.a + long * 0.92, p = pieceOf(m.args[0]);
     const noise = (n: Cue['noise'], t = m.a, gain = 1) => n && cues.push({ t, noise: n, gain });
     const span = Math.max(apart.end, m.verb === 'fit' || m.verb === 'become' ? 0 : NEAR);
     let look = { x: 0, y: middle, w: 0, h: 0 };
+    if (rival && c && (taken || m.verb === 'take')) {
+      const bang = m.a + long * (m.verb === 'take' ? 0.7 : 0.38);
+      if (m.verb === 'take' && !taken) {
+        apart.to(m.a, m.a + long * 0.4, S, heavy);
+        back.to(m.a, m.a + long * 0.4, WAITS, heavy);
+        c.there.to(m.a + long * 0.12, m.a + long * 0.3, 1, ease.back);
+        seat.to(m.a + long * 0.36, bang, 1, ease.in);
+        flashes.push({ t: bang, much: 0.75 });
+        noise('whoosh', m.a + long * 0.3);
+        noise('click', bang);
+        taken = true;
+      } else if (m.verb === 'free' || (m.verb === 'split' && m.args[0] === 'c')) {
+        seat.to(m.a, m.a + long * 0.7, 0, ease.in);
+        c.there.to(m.a + long * 0.62, m.a + long * 0.8, 0);
+        noise('pop');
+        taken = false;
+      } else if (m.verb === 'flip') p.flip.to(m.a, end, p.flip.end + 1, ease.back), noise('flap');
+      else if (m.verb !== 'push') {
+        // whatever a tries, the seat is taken
+        back.to(m.a, bang, KNOCK, ease.in).to(bang, end, WAITS, springy);
+        shakes.push([bang, bang + 0.6]);
+        noise('boing', bang);
+      }
+      if (m.verb !== 'flip' && m.verb !== 'free') hits.push(bang);
+      const x = upright ? 0 : -S * 0.21, y = upright ? middle + S * 0.21 : middle;
+      eye.follow(m, upright ? { x, y, w: S * 1.9, h: S * 4.9 } : { x, y, w: S * 4.7, h: S * 1.75 }, moves[i + 1]);
+      return;
+    }
+    if (back.end > 0) back.to(m.a, m.a + long * 0.36, 0, ease.soft);
     const joined = apart.end <= TOUCH + 0.01;
     if (m.verb === 'meet') apart.to(m.a, end, NEAR, heavy), noise('slide-up', m.a, 0.6);
     if (m.verb === 'fit') {
@@ -159,11 +193,12 @@ export const lock: MakeRig = (ctx) => {
       for (const [x, y] of shakes) shiver += tremble(u, x, y, 34);
       all.forEach((p, i) => {
         const side = p.name === 'a' ? -1 : p.name === 'b' ? 1 : 0, there = p.there.at(u), float = 0.05 * Math.sin(u * 1.5 + i * 2);
-        const angle = turn * Math.PI * 2.5, along = side * d * (1 - 0.75 * turn);
+        const angle = turn * Math.PI * 2.5, outside = p.name === 'a' ? back.at(u) : 0, along = rival && side === 0 ? d - S : side * (d + outside) * (1 - 0.75 * turn);
         const px = upright ? -along * Math.sin(angle) : along * Math.cos(angle), py = upright ? -along * Math.cos(angle) : along * Math.sin(angle);
+        const comes = rival && side === 0 ? 1 - seat.at(u) : 0, dx = upright ? comes * S * 1.25 : 0, dy = upright ? 0 : comes * S * 1.3;
         const arrive = ramp(u, 0.15 + i * 0.22, 0.7, ease.back);
         p.holder.visible = there * arrive > 0.01;
-        place(p.holder, px + (upright ? 0.06 * shiver : 0.03 * shiver), middle + py + float * (d > TOUCH + 0.05 || side === 0 ? 1 : 0.2), side === 0 ? 0.12 : 0.02 * i, angle + 0.05 * shiver + 0.02 * Math.sin(u * 1.1 + i));
+        place(p.holder, px + dx + (upright ? 0.06 * shiver : 0.03 * shiver), middle + py + dy + float * (rival ? 0.3 : d > TOUCH + 0.05 || side === 0 ? 1 : 0.2), side === 0 ? (rival ? 0 : 0.12) : 0.02 * i, angle + 0.05 * shiver + 0.02 * Math.sin(u * 1.1 + i));
         const squeeze = 1 - 0.08 * bump * (side ? 1 : 0), big = side === 0 && held < 0.01 && turn > 0.5 ? 1.16 : side === 0 && (held > 0 || hold.end > 0) ? 0.94 : 1;
         p.holder.scale.set(there * arrive * big * (upright ? 1 / squeeze : squeeze), there * arrive * big * (upright ? squeeze : 1 / squeeze), 1);
         const face = Math.cos(p.flip.at(u) * Math.PI), broken = p.split.at(u);
@@ -181,7 +216,7 @@ export const lock: MakeRig = (ctx) => {
         else p.art.group.scale.x *= thin;
         const shown = ramp(u, 0.7 + i * 0.2, 0.4, ease.back) * clamp(there * 1.6 - 0.6) * (1 - clamp(turn * 6) * (side ? 1 : 0));
         // upright the name sticks out at the side, so that it never lies between two pieces
-        const under = middle + py - S * 0.5 * big - 0.02, tag = upright && side !== 0 ? eye.inside(px + S * 0.42 + p.label.w / 2, middle + py - S * 0.3, 0.55, p.label, cam) : upright && c && held + hold.end > 0 ? eye.inside(S * 0.42 + p.label.w / 2, middle - S * 0.3, 0.55, p.label, cam) : { x: px, y: under, k: 1 };
+        const under = middle + py + dy - S * 0.5 * big - 0.02, tag = upright && (side !== 0 || rival) ? eye.inside(px + dx + S * 0.42 + p.label.w / 2, middle + py - S * 0.3, 0.55, p.label, cam) : upright && c && held + hold.end > 0 ? eye.inside(S * 0.42 + p.label.w / 2, middle - S * 0.3, 0.55, p.label, cam) : { x: px, y: under, k: 1 };
         p.label.set({ x: tag.x, y: tag.y, z: 0.55, k: shown * tag.k, lit: side === 0 ? shine.at(u) * 0.8 : 0 });
       });
 

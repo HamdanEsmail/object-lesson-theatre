@@ -1,4 +1,5 @@
 import type { Colour, Effect } from '@shared/words';
+import type { Move } from '@shared/types';
 import type { Film } from './pieces/api';
 
 /**
@@ -32,4 +33,35 @@ export function doneBefore(film: Film, n: number): Lasting[] {
     const before = all.slice(0, i).findLast((x) => same(x, l));
     return !all.slice(i + 1).some((x) => same(x, l)) && !(before && UNDONE[l.effect] === before.effect);
   });
+}
+
+/** Who sits on whose head at the end of a scene. Whoever has sat down keeps the seat until something takes them off it. */
+export type Seats = ReadonlyMap<string, string>;
+const GETS_UP: ReadonlySet<string> = new Set(['go', 'enter', 'leave', 'stick', 'faint', 'kneel', 'hug', 'slap', 'push', 'arrest']);
+export function seatsAfter(before: Seats, moves: readonly Pick<Move, 'verb' | 'args'>[]): Seats {
+  const seats = new Map(before);
+  const free = (id: string) => {
+    seats.delete(id);
+    for (const [rider, on] of seats) if (on === id) seats.delete(rider);
+  };
+  for (const { verb, args: [who = '', other = ''] } of moves) {
+    if (verb === 'sit') {
+      free(who); // nobody sits on somebody who climbs
+      for (const [rider, on] of seats) if (on === other) seats.delete(rider);
+      seats.set(who, other);
+    } else if (verb === 'push') {
+      seats.delete(who);
+      free(other);
+    } else if (GETS_UP.has(verb)) free(who);
+  }
+  return seats;
+}
+
+const chairs = new WeakMap<Film, Map<number, readonly Pick<Move, 'verb' | 'args'>[]>>();
+/** Notes the moves of scene `n`, and tells who comes into it sitting. */
+export function seated(film: Film, n: number, moves: readonly Pick<Move, 'verb' | 'args'>[]): Seats {
+  let scenes = chairs.get(film);
+  if (!scenes) chairs.set(film, (scenes = new Map()));
+  scenes.set(n, moves);
+  return [...scenes].filter(([m]) => m < n).toSorted(([a], [b]) => a - b).reduce<Seats>((seats, [, list]) => seatsAfter(seats, list), new Map());
 }
