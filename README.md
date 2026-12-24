@@ -119,7 +119,7 @@ To run it with real partners, copy the names of the keys from [`tools/env.mjs`](
 
 ## Privacy and limits
 
-No accounts. Photos, recordings and films are deleted after a day unless you press "Keep the film", or at once if you press "Delete photo and film", and only people with the link can open one. Two new films a day per device, about ten a day for everybody: they cost 19 to 43 cents each and come out of one person's pocket. When the money is used up the recorded films go on playing and the site says so.
+No accounts. Photos, recordings and films are deleted after a day unless you press "Keep the film", or at once if you press "Delete photo and film", and only people with the link can open one. Two new films a day per device, about twenty a day for everybody: they cost 19 to 43 cents each and come out of one person's pocket. When the money is used up the recorded films go on playing and the site says so.
 
 ## Made with
 
