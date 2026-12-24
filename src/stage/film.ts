@@ -120,7 +120,7 @@ export function* producing(world: World, table: TablePhoto, o: FilmOptions): Ste
       return art;
     },
     paper: (id, height = 1.9): PaperSprite => makeSprite(film.picture(id), { id, height }),
-    label: (words) => makeLabel(papers.get(words)?.label ?? roles.get(words)?.really ?? roles.get(words)?.name ?? words),
+    label: (words) => makeLabel(papers.get(words)?.label ?? roles.get(words)?.really ?? roles.get(words)?.name ?? (ARTS as Record<string, string>)[words] ?? words),
     rig: (id) => RIG_MAKERS[id as RigId],
     hang(thing) {
       hung.add(thing);

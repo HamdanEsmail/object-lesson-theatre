@@ -8,13 +8,14 @@ import { type Sheet, Strip, cardboard, place, sheet } from './cut';
 import { Eye } from './eye';
 import { Stream } from './stream';
 import { Swarm } from './swarm';
+import { mergeColour } from './tints';
 import { Track, heavy, springy } from './track';
 
 const SPEED: Record<string, number> = { slow: 0.75, steady: 1.7, fast: 4.4, stop: 0, back: -1.9 };
 const MUCH: Record<string, number> = { little: 0.34, half: 0.54, nearly: 0.74 };
 /** Walls and inside of the channel by what it is. */
 const KINDS: [RegExp, { wall: [string, string]; inside: [string, string] }][] = [
-  [/vein|vessel|arter|blood|heart|body|throat|gut|nose|lung/i, { wall: ['#f5897f', '#c23b48'], inside: ['#8c1f35', '#5a1230'] }],
+  [/vein|vessel|arter|blood|heart|body|throat|gut|nose|lung|mouth|tongue/i, { wall: ['#f5897f', '#c23b48'], inside: ['#8c1f35', '#5a1230'] }],
   [/wire|cable|electr|copper/i, { wall: ['#f3a45c', '#b3591f'], inside: ['#4a2a1c', '#2d1813'] }],
   [/road|street|way|bridge/i, { wall: ['#8fce6a', '#4b8f3d'], inside: ['#5d6472', '#3f4552'] }],
   [/pipe|tap|drain|tube|hose|straw|nozzle/i, { wall: ['#b9c7d6', '#6c7f95'], inside: ['#1f6187', '#123a5c'] }],
@@ -34,7 +35,7 @@ export const flow: MakeRig = (ctx) => {
   group.add(backdrop(ctx.kind, 0, upright ? 4 : 3.1, upright ? 6.4 : 12.4, upright ? 8.6 : 7.2, -2.1));
 
   // ---------------------------------------------------------------- what the moves do
-  const speed = new Track(SPEED.steady!), tight = new Track(0), plugged = new Track(0), shut = new Track(0), hole = new Track(0), press = new Track(0);
+  const speed = new Track(SPEED.steady!), tight = new Track(0), plugged = new Track(0), shut = new Track(0), hole = new Track(0), press = new Track(0), dried = new Track(0), melted = new Track(0);
   const firstRun = moves.find((m) => m.verb === 'run')?.args[0];
   if (firstRun === 'fast') speed.to(-1, -0.9, SPEED.slow!);
   const firstDoor = verbs.find((v) => v === 'open' || v === 'close'), gated = !!opts.gate || !!firstDoor;
@@ -50,6 +51,7 @@ export const flow: MakeRig = (ctx) => {
       const v = SPEED[m.args[0] ?? 'steady'] ?? 1.7;
       speed.to(m.a, m.a + long * 0.4, v);
       runs.push(m.a);
+      if (dried.end > 0) dried.to(m.a, m.a + long * 0.7, 0);
       noise(v > 2 ? 'whoosh' : v < 0 ? 'slide-down' : v === 0 ? 'thud' : 'hum', m.a, 0.7);
     }
     if (m.verb === 'narrow') tight.to(m.a, end, MUCH[m.args[0] ?? 'half'] ?? 0.54, heavy), noise('squeeze'), (view = at(0.5, upright ? 3.6 : 5));
@@ -73,6 +75,14 @@ export const flow: MakeRig = (ctx) => {
       view = at(GATE + 0.03, upright ? 3.6 : 5);
     }
     if (m.verb === 'leak') hole.to(m.a, m.a + long * 0.5, 1, springy), noise('crack'), noise('drip', m.a + long * 0.6), (view = { ...at(HOLE, upright ? 3.7 : 5.2), y: path.y(HOLE) - 0.7 });
+    if (m.verb === 'dry') {
+      dried.to(m.a, end, 1, ease.line);
+      speed.to(m.a, end, SPEED.slow!);
+      noise('slide-down', m.a, 0.7);
+      for (const j of [0, 1, 2]) noise('drip', m.a + long * (0.15 + 0.3 * j ** 1.4), 0.8 - 0.2 * j);
+    }
+    if (m.verb === 'dissolve') melted.to(m.a, end, 1, ease.line), noise('bubble'), noise('sparkle', m.a + long * 0.4, 0.5);
+    if (m.verb === 'load' && melted.end > 0) melted.to(m.a, m.a + 0.1, 0);
     if (m.verb === 'load') noise('pop'), (view = at(upright ? 0.3 : 0.28, upright ? 4 : 6.4));
     if (m.verb === 'unload') noise('pop', m.a + 0.2), (view = { ...at(upright ? 0.76 : 0.78, upright ? 4 : 5.6), y: path.y(0.78) - 0.6 });
     if (m.verb === 'drain') {
@@ -168,6 +178,12 @@ export const flow: MakeRig = (ctx) => {
         beside(k, to(k), p);
         [out[2], out[3]] = [p.x, p.y];
       };
+      const dry = dried.at(u), melt = melted.at(u);
+      for (const strip of [inside, ...lining.map((l) => l.strip), ...walls.map((w) => w.strip)]) {
+        const c = mergeColour('#e9d3b4'), s = strip.material.surface;
+        s.tint.value.set(c.r, c.g, c.b, 0.62 * dry);
+        s.wrinkle.value = 0.55 * dry;
+      }
       inside.lay(across((k) => wide(k) + 0.1, (k) => -wide(k) - 0.1));
       for (const { side, strip } of lining) strip.lay(across((k) => side * (wide(k) + (side > 0 ? 0.2 : -0.16)), (k) => side * (wide(k) - (side > 0 ? 0.16 : -0.2) - (side > 0 ? 0 : 0.36))));
       for (const { side, strip } of walls) {
@@ -191,14 +207,15 @@ export const flow: MakeRig = (ctx) => {
           spin += q * 4 * (hash(i) - 0.5);
           k *= 1 - ramp(q, 1.05, 0.4);
         }
-        const inView = d.k > -0.05 && d.k < 1.05;
-        if (inView) stuff.put(i, x, y, z, k, spin, { squash: clamp(run * 0.03, -0.1, 0.14), tint: '#6a1238', tintK: dark ? 0.55 * (d.load < 0 ? 1 : 1 - ramp(d.load, 0.3, 0.4)) : 0 });
+        const left = clamp(((1 - dry) * 1.2 - hash(i + 0.33)) * 5), inView = d.k > -0.05 && d.k < 1.05 && left > 0, gone = clamp(melt * 1.7 - 0.7 * hash(i + 0.21));
+        // what has melted in it can still be told from its light
+        if (inView) stuff.put(i, x, y, z, k * left, spin, { squash: clamp(run * 0.03, -0.1, 0.14), tint: '#6a1238', tintK: dark ? 0.55 * (d.load < 0 ? 1 : 1 - ramp(d.load, 0.3, 0.4)) : 0, glow: d.load < 0 ? 0 : 0.35 * gone });
         else stuff.hide(i);
         if (!cargo) continue;
         if (d.load < 0 || !inView) cargo.hide(i);
         else {
           const q = d.load > ctx.length ? 1 : ramp(d.load, 0, 0.5, ease.soft), c = heap(i % 14, false);
-          cargo.put(i, mix(c.x, x + s * 0.2, q), mix(c.y, y + s * 0.22, q) + Math.sin(q * Math.PI) * 0.6, q < 1 ? 0.6 : z + 0.03, size * 0.62, spin * 0.5, { glow: 0.35 });
+          cargo.put(i, mix(c.x, x + s * 0.2, q), mix(c.y, y + s * 0.22, q) + Math.sin(q * Math.PI) * 0.6, q < 1 ? 0.6 : z + 0.03, size * 0.62 * (1 - gone) * left, spin * 0.5, { glow: 0.35 });
         }
       }
       stuff.done();

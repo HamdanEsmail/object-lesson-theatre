@@ -72,6 +72,37 @@ narrator: And then they hold each other tight.
 narrator: A toaster lets them go again.
 * unlink
 * part` },
+  cat: { kind: 'detective', scene: `SCENE: inside | rig=twist | thing=catside | ground=the floor
+narrator: She falls with her legs in the air.
+* drop
+narrator: Front legs in, and the front half turns.
+*! front
+narrator: Then the back half follows.
+* back
+narrator: Four feet down.
+* land` },
+  eyes: { kind: 'soap', scene: `SCENE: inside | rig=crowd | a=cone | na=9 | b=rod | nb=12 | box=your eye at night | shell=none
+narrator: By day the cells for colour work.
+* sort
+narrator: In the dark they give up.
+*! sleep a
+narrator: Only the others go on.
+* wake a` },
+  soda: { kind: 'detective', papers: 'PAPER: gas = gas | art=bubble\nPAPER: water = water | art=drop', scene: `SCENE: inside | rig=crowd | a=gas | na=12 | b=water | nb=10 | box=the sealed bottle | shell=closed
+narrator: The gas is locked in.
+* press
+narrator: Now somebody opens it.
+*! burst a
+narrator: And out it goes.` },
+  mouth: { kind: 'soap', papers: 'PAPER: spit = saliva | art=drop\nPAPER: salt = salt | art=salt', scene: `SCENE: inside | rig=flow | stuff=spit | tube=your mouth | carry=salt
+narrator: Saliva takes the salt along.
+* load
+narrator: It melts in it.
+* dissolve
+narrator: In a dry cabin less and less comes.
+*! dry
+narrator: A sip of water helps.
+* run steady` },
   fibres: { kind: 'detective', papers: 'PAPER: hand = your hand | art=hand\nPAPER: weight = the weight | art=weight', scene: `SCENE: inside | rig=threads | strands=hair | left=hand | right=weight
 narrator: Bridges hold the hair in shape.
 * link

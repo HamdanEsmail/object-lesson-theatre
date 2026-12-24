@@ -16,15 +16,15 @@ const p = (list: string) => list.split(', ').map((pair) => { const [id, art] = p
 export const TRIALS: Record<RigId, Trial> = {
   flow: {
     papers: p('blood, oxygen, plug=fat'), opts: 'stuff=blood | tube=blood vessel | gate=valve | carry=oxygen | from=lungs | to=muscle',
-    verbs: { run: ['run fast'], narrow: ['narrow nearly'], widen: ['widen half'], block: ['block plug'], clear: ['block plug', 'clear'], open: ['close', 'open'], close: ['close'], leak: ['leak'], load: ['load'], unload: ['load', 'unload'], drain: ['drain'] },
+    verbs: { run: ['run fast'], narrow: ['narrow nearly'], widen: ['widen half'], block: ['block plug'], clear: ['block plug', 'clear'], open: ['close', 'open'], close: ['close'], leak: ['leak'], load: ['load'], unload: ['load', 'unload'], dissolve: ['load', 'dissolve'], drain: ['drain'], dry: ['dry'] },
   },
   crowd: {
     papers: p('water=molecule, oxygen, brown=rock'), opts: 'a=water | na=12 | b=oxygen | nb=8 | box=a closed bottle | shell=closed',
-    verbs: { calm: ['rush', 'calm'], wander: ['calm', 'wander'], rush: ['calm', 'rush'], spread: ['huddle', 'spread'], huddle: ['huddle'], rise: ['rise b'], sink: ['sink b'], escape: ['escape b all'], add: ['add b 6'], fade: ['fade b'], mix: ['sort', 'mix'], sort: ['sort'], pair: ['pair'], turn: ['turn a brown'], colour: ['colour a brown'], press: ['press'], burst: ['burst'] },
+    verbs: { calm: ['rush', 'calm'], wander: ['calm', 'wander'], rush: ['calm', 'rush'], spread: ['huddle', 'spread'], huddle: ['huddle'], rise: ['rise b'], sink: ['sink b'], escape: ['escape b all'], add: ['add b 6'], fade: ['fade b'], sleep: ['sleep a'], wake: ['sleep a', 'wake a'], mix: ['sort', 'mix'], sort: ['sort'], pair: ['pair'], turn: ['turn a brown'], colour: ['colour a brown'], press: ['press'], burst: ['burst a'] },
   },
   threads: {
     papers: p('fat'), opts: 'strands=wool | between=fat',
-    verbs: { tangle: ['link', 'tangle'], pull: ['pull'], stretch: ['stretch'], snap: ['snap'], curl: ['curl'], link: ['link'], unlink: ['link', 'unlink'], slide: ['slide'], swell: ['swell'], shrink: ['shrink'] },
+    verbs: { tangle: ['link', 'tangle'], pull: ['pull'], stretch: ['stretch'], snap: ['snap'], curl: ['curl'], link: ['link'], unlink: ['link', 'unlink'], gather: ['gather'], part: ['gather', 'part'], slide: ['slide'], swell: ['swell'], shrink: ['shrink'] },
   },
   layers: {
     papers: p('sun'), opts: 'l1=the outermost layer of skin | l2=blood vessels | l3=fat | l4=muscle | through=sun',
@@ -45,6 +45,10 @@ export const TRIALS: Record<RigId, Trial> = {
   fall: {
     papers: p('cup=weight, feather'), opts: 'thing=cup | other=feather | from=the table | ground=the floor',
     verbs: { slide: ['slide'], tip: ['slide', 'tip'], fall: ['fall half'], drift: ['drift other'], toss: ['toss full'], bounce: ['bounce'], roll: ['roll left'], float: ['float'], sink: ['sink'], rise: ['rise'], arrow: ['arrow down'], higher: ['higher'], again: ['fall', 'again'] },
+  },
+  twist: {
+    papers: '', opts: 'thing=catside | ground=the floor',
+    verbs: { drop: ['drop'], front: ['front'], back: ['front', 'back'], land: ['front', 'back', 'land'], again: ['front', 'again'] },
   },
   balance: {
     papers: p('feather, weight'), opts: 'left=a kilo of feathers | right=a kilo of iron | lp=feather | rp=weight',
