@@ -1,5 +1,117 @@
 # Object Lesson
 
-Photograph your table, ask any question, and your own things get up and play the answer.
+**Photograph your table, ask any question, and your own things get up and play the answer.**
 
-In the making for [Build Break](https://buildbreak.sh/), week 2.
+![Left: a photo of a desk with a glass of water and a phone. Right: the same glass, furious, beside the phone as a detective](docs/pictures/from-table-to-film.webp)
+
+*"Why does a glass break but a plastic cup doesn't?" Left the photo, right a scene of the film that the app made from it.*
+
+A child asks something at dinner. Nobody knows, somebody guesses, a phone comes out and the moment is gone. Object Lesson keeps the moment at the table. You take one photo and ask one question. A little over a minute later the teapot, the napkin and the butter dish, cut out of that very photo, get up as paper actors and play the answer as a soap opera or a detective case, with voices, music and a vote before the answer is revealed.
+
+- **Watch one at once, no waiting:** https://aromatic-llama-220.convex.site/shows
+- **Make your own:** https://aromatic-llama-220.convex.site/new
+- **Build log:** [hackathon.md](hackathon.md)
+
+Made for [Build Break](https://buildbreak.sh/), week 2. Convex runs all of it.
+
+## What happens at the table
+
+1. **One photo, one question.** Scissors lines show which things can act. Type the question or say it.
+2. **The dressing room.** The things wake up in your own photo and grumble about the question. You guess for the first time. A list shows who is working on what, with real seconds.
+3. **The film.** About two and a half minutes. It is not a video: your browser plays a paper theatre live, in 3D. One scene goes inside and shows how it really works, as a paper model.
+4. **The vote.** Before the answer the film stops. Everybody votes, also from other phones with a QR code.
+5. **The programme.** The answer in two sentences, every claim with its quote and source, what experts still argue about, who guessed right, the steps to put in order yourself, and an experiment for the table.
+
+## How a show is made
+
+```mermaid
+flowchart LR
+  subgraph phone[The family's phone]
+    cam[Photo and question] --> ui[App]
+    ui --> stage[Paper theatre in three.js]
+  end
+  ui <-- live queries --> convex[(Convex)]
+  convex -- names the things --> look[Claude Sonnet 5.6]
+  convex -- cuts them out, empties the table --> daytona[Daytona: SAM 2.1 and LaMa]
+  convex -- searches and reads --> firecrawl[Firecrawl]
+  convex -- answer sheet with quotes --> sheet[Claude Sonnet 5.6]
+  convex -- writes the play --> opus[Claude Opus 5.6]
+  convex -- tries to prove it wrong --> check[Claude Sonnet 5.6]
+  convex -- speaks and hears --> aai[AssemblyAI]
+  convex -- reports errors --> sentry[Sentry]
+```
+
+Two things make it fast. The photo is worked on while you still type. And the play is read, checked and spoken scene by scene while Claude is still writing it, so the curtain rises long before the last line exists.
+
+Claude does not direct everything from nothing. Every scene uses a set piece that was directed once by hand and plays with any cast: the entrance in thunder, the interrogation, the line-up. Every explanation uses one of thirteen paper models that move the way the real thing does. Claude picks the pieces, casts your things, writes the lines and drives the model, all in a small language that plain code reads line by line. Whatever is not in the vocabulary is dropped, so text in a photo or on a web page can never do anything else than end up in a play.
+
+## Who does what
+
+| Partner | What it does here | Where | If it fails |
+|---|---|---|---|
+| **Convex** | Everything between the phone and the others: data, photos and voices, live updates, the order of the steps, limits, the count of the money, cleaning up, and the website itself. Components: rate limiter and static hosting | [`convex/`](convex) | nothing works |
+| **Daytona** | A sandbox with our own image cuts the things out of the photo and paints the table behind them empty. Woken when somebody opens the camera page, asleep again after ten idle minutes | [`workshop/`](workshop), [`convex/workshops.ts`](convex/workshops.ts), [`convex/partners/daytona.ts`](convex/partners/daytona.ts) | our own table still plays |
+| **Firecrawl** | Searches museums, universities and journals and reads the pages from which the answer sheet quotes | [`convex/partners/firecrawl.ts`](convex/partners/firecrawl.ts), [`writer/research.ts`](writer/research.ts) | TinyFish steps in after four seconds, then Wikipedia. Nothing good found: no show |
+| **AssemblyAI** | Gives every actor a voice that fits the mood of the line, and understands spoken questions | [`convex/partners/voices.ts`](convex/partners/voices.ts), [`convex/hearing.ts`](convex/hearing.ts) | captions |
+| **Sentry** | Hears about every error of the backend and of the page, without addresses, photos or questions of visitors | [`convex/lib/report.ts`](convex/lib/report.ts), [`src/app/errors.ts`](src/app/errors.ts) | nobody at the table notices |
+
+Claude (Opus 5.6, Sonnet 5.6 and Haiku 5.5) writes and checks. Every word it gets to read is in [`writer/`](writer).
+
+## How it stays true
+
+1. The answer comes first, as a sheet. Each statement carries a sentence from a source, and **plain code looks whether that sentence really stands on the page**. If not, the statement goes.
+2. Fewer than two proven facts, or half of the question without an answer: it says what is missing, asks Wikipedia for exactly that and then searches the web again. Still not enough: no show, and it says why.
+3. A second Claude tries to prove every scene wrong before anybody speaks it. What fails is written again.
+4. The words of the answer may not appear before the vote. Code checks that too.
+5. Where good sources disagree or we made something simpler, the programme says so.
+
+Questions about illness or grief get a quiet film without jokes and without a vote. Dangerous ones are declined kindly. People in a photo never act.
+
+## What we measured
+
+**Is it good, and is it true?** Five times we took ten new photos of strangers' tables and ten new questions, let the chain make ten plays as it was that day, and edited no play by hand. Two strict judges (fresh Claude agents, not people) saw stills and all texts, heard nothing, and said for each one whether they would show it exactly as it is. From the third round on another one looked only for mistakes. The bar was six of ten from each judge and nothing wrong.
+
+| Round | A teacher | A film critic | Found wrong |
+|---|---|---|---|
+| 1, before the app existed | 6 of 10 | 4 of 10 | not counted |
+| 2, before the app existed | 6 | 5 | not counted |
+| 3 | 4 | 3 | 8 statements |
+| 4 | 4 | 4 | 6 statements |
+| 5 | 7 | 4 | no spoken line, 4 pictures |
+
+So the bar is missed: the critic is not convinced yet. The commonest complaint is an ending that goes on explaining. The four wrong pictures of round 5 are repaired since, among them grey hair that was brown again in the last scene, but no sixth round has checked that. In round 5 the app also turned one question down because it found no source it trusted: why a glass breaks and a plastic cup does not. It looks up missing pieces better now, and the film above is the result.
+
+**How long does it take?** From the question to the curtain, round 5: 62, 65, 66, 68, **72**, 73, 83, 98 and 112 seconds. The goal was 60. We say "a little over a minute".
+
+**What does it cost?** 19 to 43 cents of Claude per film. Everything else fits into free plans.
+
+**Does a phone manage it?** An iPhone 16 Pro Max draws 59 pictures a second, 32 in its slowest second. We have not measured old phones yet. `/speed` on the live site shows the numbers of yours.
+
+**Strange input.** People in the photo, an empty table, a dark photo, nonsense, a dangerous question, an illness, a false assumption, a question about a private person, a note in the photo that gives orders, a very long question, another language, the same photo twice: all twelve got a sensible answer.
+
+## Try it on your own computer
+
+No keys and no accounts needed: the partners are invented, the rest is real.
+
+```sh
+npm install
+npm run local   # a local Convex backend, Linux x64
+npm run dev     # in a second terminal
+```
+
+A photo, any question and about twelve seconds later one of two model plays runs through the same steps, the same theatre and the same vote.
+
+```sh
+npx vitest run  # 698 unit tests
+npm run e2e     # whole evenings in a browser, with other phones voting
+```
+
+To run it with real partners, copy the names of the keys from [`tools/env.mjs`](tools/env.mjs) and see [`docs/design.md`](docs/design.md), which explains every part and what the parts promise each other.
+
+## Privacy and limits
+
+No accounts. Photos, recordings and films are deleted after a day unless you press "Keep the film", and only people with the link can open one. Two new films a day per device, about ten a day for everybody: they cost 20 to 45 cents each and come out of one person's pocket. When the money is used up the recorded films go on playing and the site says so.
+
+## Made with
+
+Designed by Hamdan Esmail and written with an AI coding assistant. The scripts of the films are written by Claude while you wait. All voices are synthetic; none imitates a real person. Free photos, fonts and models: [docs/credits.md](docs/credits.md).
