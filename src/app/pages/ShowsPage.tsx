@@ -13,7 +13,7 @@ export default function ShowsPage() {
       <header className="bar"><a className="logo" {...linkTo('/')}>Object Lesson</a></header>
       <div className="wrap wide shows">
         <h1>Now showing</h1>
-        <p>The app made these films itself, each from one photo and one question, in a little over a minute. Every spoken word is as it came; on the stage of three of them we changed something small afterwards. They start at once.</p>
+        <p>The app made these films itself, each from one photo and one question, in about a minute and a half. Every spoken word is as it came; on the stage of three of them we changed something small afterwards. They start at once.</p>
         <ul>
           {Object.entries(KEPT).map(([id, { kind, title, question, ...more }]) => (
             <li key={id}>

@@ -11,12 +11,14 @@ All tables that come with the app are in the public domain (CC0), found through 
 | Breakfast | "Use our breakfast", *The Fall Guy* | `bcf198bad101c5a17a1f91456762df16`, from Wikimedia Commons |
 | Waffles | *Made from Scratch* | [`bed97c23bac01b30be432237d02edfe9`](https://pd12m.s3.us-west-2.amazonaws.com/images/5615d1c4-7659-5a96-861e-8121b74a8dc3.jpeg) |
 | Tray | *Falling for You* | [`71b8821962ca7f68fb2a7196241385cc`](https://pd12m.s3.us-west-2.amazonaws.com/images/f9c401fb-604c-50f8-bb4a-8b0f485c975d.jpeg) |
+| Cheese board | *The Way You Look Tonight* | [`261d712b9e08d53a956894354150e64a`](https://pd12m.s3.us-west-2.amazonaws.com/images/deea1e46-1ae4-5eba-95db-14367d5332e3.jpeg) |
+| Puzzle desk | *Is This Seat Taken?* | [`e8724a2322c87368d7c912f655d72264`](https://pd12m.s3.us-west-2.amazonaws.com/images/1c6bfffe-e574-58bb-86df-cbd9e0a3ca08.jpeg) |
 | Desk | *Give Me a Break* | [`91c1c2091fbeeda75d0b13fe5f1da6b9`](https://pd12m.s3.us-west-2.amazonaws.com/images/1ccd484d-466b-53fb-ab94-6efcf25cd1b5.jpeg) |
 | Candle | *The Songs That Stay* | [`bf6221eb1f7a8e8333fab3dcda9c5190`](https://pd12m.s3.us-west-2.amazonaws.com/images/3d3b438d-43b2-5da2-9b28-7c4393c12bdb.jpeg) |
 
 ## The recorded films
 
-The five films under "Watch a show" were made by the app itself, from the photo to the last voice. After two critics had seen them, four things on the stage were changed by hand; no spoken word was touched. In *The Fall Guy* the scene inside now plays on the paper model of a fall instead of two parts that fit together. In *Made from Scratch* the juice splashes when it says so. In *Give Me a Break* the stamp says "NO GIVE" instead of "IT GAVE WAY", which was the opposite of the answer, and the question above the vote got its missing verb.
+The seven films under "Watch a film" were made by the app itself, from the photo to the last voice. In three of them, after two critics had seen them, four things on the stage were changed by hand; no spoken word was touched. In *The Fall Guy* the scene inside now plays on the paper model of a fall instead of two parts that fit together. In *Made from Scratch* the juice splashes when it says so. In *Give Me a Break* the stamp says "NO GIVE" instead of "IT GAVE WAY", which was the opposite of the answer, and the question above the vote got its missing verb.
 
 ## Voices
 

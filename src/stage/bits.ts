@@ -5,7 +5,7 @@ import { plainPaper } from './paper-material';
 import { tearPicture } from './puppet/garments';
 
 /** Small things in numbers: drops, puffs of smoke, sparkles, hearts. One draw call for each kind that is in the picture. */
-export type Bit = 'drop' | 'puff' | 'spark' | 'star' | 'heart' | 'flake' | 'shard' | 'pool' | 'halo' | 'ice' | 'dash' | 'cloud' | 'smoke' | 'flame' | 'bang' | 'cage' | 'foam' | 'bag';
+export type Bit = 'drop' | 'blob' | 'puff' | 'spark' | 'star' | 'heart' | 'flake' | 'shard' | 'pool' | 'halo' | 'ice' | 'dash' | 'cloud' | 'smoke' | 'flame' | 'bang' | 'cage' | 'foam' | 'bag';
 export interface BitLook {
   /** Width in shares of the height. */
   wide?: number;
@@ -25,7 +25,9 @@ const cloud = (shadow: string) => rimmed(160, 128, (g) => {
   }
 }, 5);
 const PICTURES: Record<Bit, () => HTMLCanvasElement> = {
-  drop: tearPicture,
+  drop: () => tearPicture(),
+  /** A drop that takes any colour. */
+  blob: () => tearPicture('#ffffff', '#c9c4cc'),
   puff: () => painted(128, 128, (g) => {
     g.fillStyle = halo(g, 64, 64, 4, 62, [[0, 'rgba(255,252,246,.55)'], [0.5, 'rgba(236,228,236,.30)'], [1, 'rgba(220,210,226,0)']]);
     g.fillRect(0, 0, 128, 128);

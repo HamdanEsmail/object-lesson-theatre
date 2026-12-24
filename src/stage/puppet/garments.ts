@@ -9,9 +9,9 @@ export type Garment = Exclude<Wear, 'glasses' | 'monocle' | 'moustache' | 'eyepa
 export const GARMENTS: Record<Garment, () => HTMLCanvasElement> = { ...HEADWEAR, ...BODYWEAR };
 
 /** A drop of water, used by garments of the bathroom and by tears that fall on stage. */
-export const tearPicture = (): HTMLCanvasElement => rimmed(96, 112, (g) => {
+export const tearPicture = (light = '#d8f3ff', dark = '#3f9fe6'): HTMLCanvasElement => rimmed(96, 112, (g) => {
   g.translate(48, 60);
-  g.fillStyle = shade(g, [-20, -40, 20, 40], [[0, '#d8f3ff'], [1, '#3f9fe6']]);
+  g.fillStyle = shade(g, [-20, -40, 20, 40], [[0, light], [1, dark]]);
   drop(g, 28);
   g.fill();
   g.fillStyle = 'rgba(255,255,255,.9)';

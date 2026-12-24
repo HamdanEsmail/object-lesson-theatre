@@ -72,8 +72,15 @@ export const orbit: MakeRig = (ctx) => {
    * half and then less should say it while the moon grows and shrinks, not when it is dark again.
    */
   const lapEnds = (i: number) => {
-    const m = moves[i]!, next = moves[i + 1]?.a ?? Infinity;
-    return m.args[0] === 'moon' && (m.args[1] ?? 'full') === 'full' ? Math.max(m.b, Math.min(m.a + 10, next, ctx.length - 0.8)) : Math.min(m.b + 0.4, next);
+    const m = moves[i]!, next = moves[i + 1]?.a ?? Infinity, month = (m.args[1] ?? 'full') === 'full';
+    return m.args[0] === 'moon' && (month || again(i)) ? Math.max(m.b, Math.min(m.a + (month ? 10 : 5), next, ctx.length - 0.8)) : Math.min(m.b + 0.4, next);
+  };
+  /** Once one has looked at the Moon from the ground, the window comes back whenever the Moon travels on. */
+  const again = (i: number) => moves[i]!.verb === 'circle' && moves[i]!.args[0] === 'moon' && moves.slice(0, i).some((m) => m.verb === 'look' && m.args[0] === 'moon') && !moves.slice(i).some((m) => m.verb === 'line');
+  /** When the window that is open during this lap is shut: it does not blink between two laps in a row. */
+  const shuts = (i: number): number => {
+    const end = lapEnds(i) + 1, next = moves.findIndex((m, j) => j > i && m.a < end + 0.6 && again(j));
+    return next > 0 ? shuts(next) : end;
   };
   /** When the round window is shut again. */
   let open = 0;
@@ -90,6 +97,10 @@ export const orbit: MakeRig = (ctx) => {
       const much = short && m.args[1] === 'nearly' ? TAU - MISSING : TURN[m.args[1] ?? 'full'] ?? TAU;
       // a lap is over before the next one begins, so that one sees where it ended
       const over = lapEnds(i);
+      if (again(i) && open <= m.a) {
+        open = shuts(i);
+        look.to(m.a - 0.1, m.a + 0.4, 1, ease.back).to(open, open + 0.5, 0);
+      }
       if (who === 'moon') b.to(m.a, over, b.end + much, open > m.a ? evenly : ease.both), shine('moon'), (view = open > m.a ? { x: 0, y: upright ? 3.95 : 3.05, w: upright ? 5.5 : 11.4, h: upright ? 7.3 : 5.9 } : { ...close(), w: 5.2, h: 4.4 });
       else a.to(m.a, over, a.end + much, ease.both), shine('planet'), (spin.to(m.a, over, spin.end + much / TAU * 2, ease.both));
       lined.to(m.a, m.a + 0.3, 0);
@@ -115,7 +126,7 @@ export const orbit: MakeRig = (ctx) => {
     if (m.verb === 'look') {
       if (who === 'middle' || who === 'moon') shine(who);
       const lap = watched(i);
-      open = Math.min(lap > 0 ? lapEnds(lap) + 1 : m.b + 1.4, moves.slice(i + 1).find((x) => x.verb === 'look')?.a ?? Infinity);
+      open = Math.min(lap > 0 ? shuts(lap) : m.b + 1.4, moves.slice(i + 1).find((x) => x.verb === 'look')?.a ?? Infinity);
       look.to(m.a, m.a + long * 0.5, 1, ease.back).to(open, open + 0.5, 0);
       noise('pop');
       view = { x: W[0], y: W[1], w: 4.6, h: 4.5 };

@@ -7,6 +7,8 @@ import { useOwnEvening } from './own';
 
 /** Films that the app made itself, from one photo and one question, kept with their voices by `tools/record.mjs`. */
 export const KEPT = {
+  'the-way-you-look-tonight': { kind: 'soap', title: 'The Way You Look Tonight', question: 'Why does the moon change its shape?' },
+  'is-this-seat-taken': { kind: 'detective', title: 'Is This Seat Taken?', question: 'Why does coffee keep people awake?' },
   'the-fall-guy': { kind: 'detective', title: 'The Fall Guy', question: 'Why does toast always fall butter side down?' },
   'give-me-a-break': { kind: 'detective', title: 'Give Me a Break', question: 'Why does a glass break but a plastic cup doesn’t?' },
   'made-from-scratch': { kind: 'soap', title: 'Made from Scratch', question: 'Why do onions make us cry but not carrots?' },

@@ -11,7 +11,8 @@ export const button: Piece = {
   gaps: { head: 0.5, tail: 2.9 },
   make(ctx) {
     const { film, length } = ctx, { world } = film, office = !soap(ctx) && !film.gentle, last = lastLine(ctx);
-    const falls = ctx.beats.some((b) => b.beat.k === 'move' && ['faint', 'kneel', 'leave'].includes(b.beat.verb));
+    // whoever falls, flies or is locked up needs the whole floor: no desk, no telephone
+    const falls = ctx.beats.some((b) => b.beat.k === 'move' && ['faint', 'kneel', 'leave', 'push', 'arrest'].includes(b.beat.verb));
     const from = length - 2.2, call = (last?.b ?? 0) + 0.35, desk = office && !falls, phone = deskSides(ctx, present(ctx))[0];
     const ringing = (u: number) => (u > call && u < from + 0.5 && (u - call) % 1.1 < 0.75 ? 1 : 0);
     return talk(ctx, {

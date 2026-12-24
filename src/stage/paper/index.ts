@@ -2,6 +2,7 @@ import type { Paper } from '@shared/types';
 import { type Art, ARTS } from '../../../shared/words';
 import { LOUD } from '../fonts';
 import { inkOf } from '../canvas';
+import { liquidIn } from '../liquids';
 import { artSvg } from './arts';
 import { drawSvg } from './ink';
 import { readSvg } from './svg';
@@ -17,11 +18,11 @@ const pictures = new Map<string, HTMLCanvasElement>();
 /** The picture of a paper: drawn for this play, or a ready one, or a paper seal with its name. The same one every time. */
 export function paperPicture(id: string, paper?: Paper): HTMLCanvasElement {
   const { svg, art = id, label = id } = paper ?? {};
-  const key = svg ?? (art in ARTS || art === 'shadow' ? art : `seal ${label}`);
+  const liquid = liquidIn(label), key = svg ?? (art in ARTS || art === 'shadow' ? `${art} ${liquid?.plain ?? ''}` : `seal ${label}`);
   let picture = pictures.get(key);
   if (!picture) {
     if (svg && readSvg(svg).shapes.length) picture = drawSvg(svg, PIXELS);
-    else picture = art in ARTS || art === 'shadow' ? drawSvg(artSvg(art as Art | 'shadow'), PIXELS) : seal(label);
+    else picture = art in ARTS || art === 'shadow' ? drawSvg(artSvg(art as Art | 'shadow', liquid), PIXELS) : seal(label);
     pictures.set(key, picture);
   }
   return picture;

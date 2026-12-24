@@ -22,6 +22,9 @@ export function quietStars(ctx: PieceContext): Staging {
     film.hang(tag.group);
     return { tag, a: beats[i]?.a ?? beats.at(-1)?.a ?? 0 };
   });
+  // long names next to each other get smaller, and nobody's name is cut off by the edge of the picture
+  const room = show.parts.slice(1).map((p, i) => (p.x - show.parts[i]!.x) / ((tags[i]!.tag.w + tags[i + 1]!.tag.w) / 2 + 0.12));
+  const size = Math.min(0.95, ...room);
   return {
     cues: [{ t: 0, tune: 'gentle' }],
     draw(u): Cam {
@@ -34,10 +37,13 @@ export function quietStars(ctx: PieceContext): Staging {
         pose.mask.open *= 0.86;
       });
       show.draw(u);
-      const all = show.parts.map((p) => ({ ...subjectOf(p.puppet), x: p.x }));
+      const all = show.parts.map((p, i) => {
+        const s = subjectOf(p.puppet);
+        return { ...s, x: p.x, half: Math.max(s.half, (tags[i]!.tag.w / 2) * size + 0.1) };
+      });
       show.parts.forEach((p, i) => {
         const { tag, a } = tags[i]!, k = ramp(u, a, 0.8, ease.soft);
-        tag.set({ x: p.x, y: 0.2 + 0.1 * k, z: 1.5, k: 0.95, alpha: k });
+        tag.set({ x: p.x, y: 0.2 + 0.1 * k, z: 1.5, k: size, alpha: k });
       });
       mixLight(LIGHTS.gentle, LIGHTS.dark, 0.12, world.light);
       world.lens.vignette = 0.42;

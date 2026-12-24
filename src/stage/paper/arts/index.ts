@@ -1,8 +1,9 @@
 import type { Art } from '../../../../shared/words';
+import type { Liquid } from '../../liquids';
 import { body } from './body';
 import { energy } from './energy';
 import { nature } from './nature';
-import { path } from './pen';
+import { BLUE, DEEP, SKY, path } from './pen';
 import { sky } from './sky';
 import { table } from './table';
 import { signs, things } from './things';
@@ -14,4 +15,9 @@ const shadow = path('M100 12C130 12 138 40 132 68C158 82 170 118 168 196H32C30 1
 
 const PICTURES: Record<Art | 'shadow', string> = { ...water, ...sky, ...energy, ...tiny, ...body, ...nature, ...things, ...table, ...signs, shadow };
 
-export const artSvg = (art: Art | 'shadow'): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${PICTURES[art]}</svg>`;
+export const artSvg = (art: Art | 'shadow', liquid: Liquid | null = null): string => {
+  const picture = liquid && WET.has(art) ? PICTURES[art].replaceAll(DEEP, liquid.deep).replaceAll(BLUE, liquid.plain).replaceAll(SKY, liquid.pale) : PICTURES[art];
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${picture}</svg>`;
+};
+/** These may be of something else than water. */
+const WET: ReadonlySet<string> = new Set(['drop', 'puddle']);

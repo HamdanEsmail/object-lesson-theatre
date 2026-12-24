@@ -15,6 +15,8 @@ export interface Shape {
   scale: number; squash: number; bend: number; curl: number; puff: number; ripple: number; sag: number; gap: number;
   /** World size, for the things that fly around it, and the colour of the body, for what drops from it. */
   width: number; height: number; colour: string;
+  /** The colour of what runs out of it or splashes. */
+  wet: string;
   /** How much of the height are legs, which nobody can squash, and how far a hat stands above it. */
   stand: number; hat: number;
   surface: Surface;
@@ -151,7 +153,7 @@ export function affect(effect: Effect, s: Shape, m: Moment, bits: Bits): void {
       // what was poured in sinks; otherwise it is the picture itself that runs out, and a pale shell stays
       if (f.fill.value.w > 0.01) f.fill.value.w *= 1 - k;
       else f.empty.value = Math.max(f.empty.value, 0.9 * k);
-      pool(s, bits, k, 1.1, m.colour ? PAINTS[m.colour] : '#4aa3e8');
+      pool(s, bits, k, 1.1, m.colour ? PAINTS[m.colour] : s.wet);
       break;
     }
     case 'tint': repaint(f.tint.value, m.colour ?? 'red', 0.78, k); s.squash += 0.08 * pulse(k, 0, 1); break;
@@ -260,19 +262,19 @@ export function affect(effect: Effect, s: Shape, m: Moment, bits: Bits): void {
     }
     case 'splash': {
       // it ducks, and then it goes in all directions
-      const q = since - DUCK, tone = m.colour ? PAINTS[m.colour] : '#4aa3e8', from = s.y + s.height * s.scale * 0.45;
+      const q = since - DUCK, tone = m.colour ? PAINTS[m.colour] : s.wet, from = s.y + s.height * s.scale * 0.45;
       s.squash += 0.22 * pulse(since, 0, DUCK * 1.6) - 0.12 * pulse(q, 0, 0.35);
       for (let i = 0; i < 34; i++) {
         const v = q - 0.3 * hash(i + 5), a = Math.PI * (0.06 + 0.88 * hash(i + 3)), fast = 3.4 + 4 * hash(i + 8);
         const y = from + Math.sin(a) * fast * v * 1.3 - 5.5 * v * v;
         if (v <= 0 || y < 0.05) continue;
-        bits.add('drop', s.x + Math.cos(a) * (0.35 * s.width + fast * v * 0.85), y, front + 0.2 * hash(i), (0.3 + 0.36 * hash(i + 13)) * amount, -Math.cos(a) * (1.2 - v), { colour: tone });
+        bits.add('blob', s.x + Math.cos(a) * (0.35 * s.width + fast * v * 0.85), y, front + 0.2 * hash(i), (0.3 + 0.36 * hash(i + 13)) * amount, -Math.cos(a) * (1.2 - v), { colour: tone });
       }
       pool(s, bits, amount * ramp(q, 0.35, 0.7, ease.out), 1.8, tone);
       break;
     }
     case 'shiver': s.x += 0.06 * Math.sin(u * 41) * k; s.rz += 0.045 * Math.sin(u * 37) * k; s.squash += 0.03 * Math.sin(u * 53) * k; break;
-    case 'drip': drips(s, k, u, bits, 9); pool(s, bits, k * 0.7, 1, '#4aa3e8'); break;
+    case 'drip': drips(s, k, u, bits, 9, s.wet); pool(s, bits, k * 0.7, 1, s.wet); break;
     case 'crack':
       f.crack.value = Math.max(f.crack.value, k);
       s.x += 0.05 * Math.sin(u * 61) * pulse(k, 0, 1);
@@ -347,7 +349,7 @@ function drips(s: Shape, k: number, u: number, bits: Bits, n: number, tone?: str
   for (let i = 0; i < n; i++) {
     const v = (u * 0.8 + i / n + hash(i)) % 1, from = s.y + s.height * (1 - 0.5 * s.sag) * (0.45 + 0.3 * hash(i + 4));
     const look = tone ? { colour: tone } : {};
-    bits.add('drop', s.x + (hash(i + 2) - 0.5) * s.width * 0.95, Math.max(0.05, from * (1 - v * v)) + 0.05, s.z + 0.4, 0.42 * k * Math.min(1, (1 - v) * 5) * Math.min(1, v * 6), 0, look);
+    bits.add(tone ? 'blob' : 'drop', s.x + (hash(i + 2) - 0.5) * s.width * 0.95, Math.max(0.05, from * (1 - v * v)) + 0.05, s.z + 0.4, 0.42 * k * Math.min(1, (1 - v) * 5) * Math.min(1, v * 6), 0, look);
   }
 }
 /** What ran down lies on the floor. */

@@ -13,6 +13,7 @@ import { AMOUNT, BURST, FEELING, type Fire, type Shape, affect, burn, clean, sha
 import { bigMoment } from './big-moment';
 import { HudCard } from './hud';
 import { type Lasting, lasting } from './lasting';
+import { wetOf } from './liquids';
 import { type LightName, LIGHTS, mixLight, type Light } from './light';
 import { clamp, ease, mix, pulse, ramp } from './math';
 import { sheetOf } from './paper';
@@ -235,7 +236,7 @@ export class Acts {
     if (!part) return null;
     const { puppet } = part, { pose, build, material, flame } = puppet;
     return Object.assign(pose, {
-      width: build.width, height: build.height + build.legs, stand: build.legs, hat: puppet.hat, colour: puppet.colour, surface: material.surface,
+      width: build.width, height: build.height + build.legs, stand: build.legs, hat: puppet.hat, colour: puppet.colour, wet: wetOf(this.ctx.film, id), surface: material.surface,
       top: () => puppet.where(build.face.x, build.crown + puppet.hat, point), flame: flame && { base: flame.base, at: () => puppet.where(flame.x, flame.y, point) },
     }) as unknown as Shape;
   }
