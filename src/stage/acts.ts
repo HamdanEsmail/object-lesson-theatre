@@ -9,7 +9,7 @@ import type { Subject } from './camera';
 import { HOLD, hitOf } from './coverage';
 import { textureOf } from './canvas';
 import { touch } from './contact';
-import { AMOUNT, BURST, FEELING, type Fire, type Shape, affect, burn, clean, sizeAfter, stay } from './effects';
+import { AMOUNT, BURST, FEELING, type Fire, type Shape, affect, burn, clean, shapeAfter, stay } from './effects';
 import { bigMoment } from './big-moment';
 import { HudCard } from './hud';
 import { type Lasting, lasting } from './lasting';
@@ -204,10 +204,10 @@ export class Acts {
     for (const l of this.before) {
       const s = this.shapeOf(l.who);
       if (!s) continue;
-      if (l.effect === 'open' || l.effect === 'out' || l.effect === 'lit') affect(l.effect, s, { k: l.amount, u, since: 99, colour: l.colour, fire: this.fireOf(l.who) }, film.bits);
+      if (l.effect === 'open' || l.effect === 'out' || l.effect === 'lit') affect(l.effect, s, { k: l.amount, amount: l.amount, u, since: 99, colour: l.colour, fire: this.fireOf(l.who) }, film.bits);
       else {
         stay(s.surface, l, null);
-        s.scale *= sizeAfter(l);
+        shapeAfter(s, l);
       }
     }
     this.board?.draw(u);
@@ -454,7 +454,7 @@ export class Acts {
       s.rz += 0.04 * Math.sin(u * 39) * tense;
       s.squash += 0.09 * tense;
     }
-    affect(effect, s, { k: k * amount, u, since, colour, fire: this.fireOf(d.args[0]!) }, film.bits);
+    affect(effect, s, { k: k * amount, amount, u, since, colour, fire: this.fireOf(d.args[0]!) }, film.bits);
     const part = this.show.part(d.args[0]!), feeling = FEELING[effect], talks = !!part?.lines.some(({ timed }) => u > timed.a && u < timed.b);
     if (part && feeling && !film.gentle) {
       const much = ramp(u, d.a, 0.3) * (1 - ramp(u, d.b + 0.8, 0.5)) * 0.9;

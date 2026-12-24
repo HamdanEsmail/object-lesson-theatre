@@ -22,7 +22,7 @@ const SORROWS = new Set<Mood>(['sad', 'crying', 'hurt', 'scared']);
 const INSIGHTS: Mood[] = ['shocked', 'proud', 'happy', 'smug'];
 interface Mark { t: number; mood: Mood; strength: number }
 /** A place on stage; `y` for those who stand on something. */
-export interface Place { x: number; z: number; y?: number; /** 0 for those who sit. */ legs?: number }
+export interface Place { x: number; z: number; y?: number; /** 0 for those who sit. */ legs?: number; /** A desk stands in front of them. */ desk?: boolean }
 interface Part extends Required<Place> { id: string; puppet: Puppet; marks: Mark[]; lines: { timed: TimedBeat; line: Line }[]; seed: number }
 
 const before = moodFace('calm'), now = moodFace('calm');
@@ -50,7 +50,7 @@ export class Performance {
   constructor(private readonly ctx: PieceContext, ids: readonly string[], places: readonly Place[], pose?: (id: string) => Mood) {
     this.parts = ids.flatMap((id, i) => {
       const puppet = ctx.film.actor(id);
-      return puppet ? [{ id, puppet, y: 0, legs: 1, ...places[i]!, marks: pose ? [{ t: -10, mood: pose(id), strength: 1 }] : this.score(id), lines: this.linesOf(id), seed: seedOf(id) }] : [];
+      return puppet ? [{ id, puppet, y: 0, legs: 1, desk: false, ...places[i]!, marks: pose ? [{ t: -10, mood: pose(id), strength: 1 }] : this.score(id), lines: this.linesOf(id), seed: seedOf(id) }] : [];
     });
     this.byId = new Map(this.parts.map((p) => [p.id, p]));
   }
@@ -183,6 +183,14 @@ export class Performance {
       const x = clamp((a.x - p.x) / 3, -0.9, 0.9), y = clamp((p.puppet.build.face.y + 0.4 - a.y) / 3, -0.8, 0.8);
       mask.lookX += (x - mask.lookX) * a.k;
       mask.lookY += (y - mask.lookY) * a.k;
+    }
+  }
+
+  /** Whoever gets flat or small behind a desk climbs on something, so that the face can still be seen. */
+  aboveTheDesk(): void {
+    for (const { desk, puppet: { pose, build } } of this.parts) {
+      const left = pose.scale * (1 - pose.squash) * (1 - 0.52 * pose.sag);
+      if (desk) pose.y += Math.max(0, 0.9 - left) * (build.face.y - build.face.r);
     }
   }
 

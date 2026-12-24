@@ -92,6 +92,7 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
     acts.beside = null;
     if (shots.length) makeRoom(u);
     acts.apply(u, base, world.light);
+    show.aboveTheDesk();
     o.dress?.(u, stage);
   };
 

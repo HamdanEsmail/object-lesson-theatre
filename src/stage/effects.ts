@@ -21,8 +21,8 @@ export interface Shape {
   flame: (Pick<Flame, 'base'> & { at(): Place }) | null;
 }
 interface Place { x: number; y: number; z: number }
-/** `since`: seconds since the effect began. */
-export interface Moment { k: number; u: number; since: number; colour: Colour | undefined; fire: Fire }
+/** `k` ends at `amount`. `since`: seconds since the effect began. */
+export interface Moment { k: number; amount: number; u: number; since: number; colour: Colour | undefined; fire: Fire }
 /** What `out` and `lit` have made of a flame: how high it burns, and since when it is out. Drawn by `burn` when all moves are done. */
 export interface Fire { burns: number; out: number }
 
@@ -59,13 +59,22 @@ export function stay(s: Surface, { effect, colour: name, amount }: Lasting, flam
   if (effect === 'drain') s.empty.value = 0.6 * amount;
   if (effect === 'tint') paint(s.tint.value, name ?? 'red', 0.78 * amount);
   if (effect === 'wrinkle') s.wrinkle.value = amount;
+  if (effect === 'crack' || (effect === 'split' && !halves(amount))) s.crack.value = amount;
   if (effect !== 'open') return;
   if (s.inside.value.w < 0.01) return paint(s.inside.value, name ?? 'cream', 1);
   settled(s);
   paint(s.turn.value, name ?? 'brown', amount);
 }
 /** How big somebody stays who has grown or shrunk: one still sees it, and the face can still be read. */
-export const sizeAfter = ({ effect, amount }: Lasting): number => (effect === 'grow' ? 1 + 0.22 * amount : effect === 'shrink' ? 1 - 0.36 * amount : 1);
+const sizeAfter = ({ effect, amount }: Pick<Lasting, 'effect' | 'amount'>): number => (effect === 'grow' ? 1 + 0.22 * amount : effect === 'shrink' ? 1 - 0.36 * amount : 1);
+/** How far the two halves of somebody are apart who breaks in the middle. With little force it is only a crack. */
+const halves = (k: number): number => 0.42 * Math.max(0, ease.back(clamp(k * 1.7 - 0.7)));
+/** The shape they keep: in two halves, or a little melted, so that the face can still be read. */
+export function shapeAfter(s: Shape, { effect, amount }: Lasting): void {
+  s.scale *= sizeAfter({ effect, amount });
+  if (effect === 'split') s.gap = Math.max(s.gap, halves(amount));
+  if (effect === 'melt') s.sag = Math.max(s.sag, 0.4 * amount);
+}
 /** The colour that crept over the flesh is the colour of the flesh now. */
 const settled = (s: Surface) => {
   if (s.turn.value.w > 0) s.inside.value.lerp(s.turn.value, s.turn.value.w).setW(1);
@@ -92,7 +101,7 @@ const jerks = (k: number) => {
 const HOT = '#ffb43a', SMOKE = '#8d8593';
 
 export function affect(effect: Effect, s: Shape, m: Moment, bits: Bits): void {
-  const { surface: f } = s, { k, u, since } = m;
+  const { surface: f } = s, { k, amount, u, since } = m;
   const at = (i: number, spread = 1) => s.x + (hash(i) - 0.5) * s.width * spread, front = s.z + 0.35, top = s.y + s.height * s.scale;
   switch (effect) {
     case 'grow':
@@ -106,7 +115,7 @@ export function affect(effect: Effect, s: Shape, m: Moment, bits: Bits): void {
       break;
     case 'swell': s.puff += 4.6 * jerks(k); s.squash += 0.12 * k; s.scale *= mix(1, 1.18, k); s.rz += 0.05 * Math.sin(u * 5) * k; break;
     case 'squash':
-      s.squash += 0.62 * ease.bounce(k);
+      s.squash += 0.62 * amount * ease.bounce(k / amount);
       ring(s, bits, since - 0.25);
       dust(s, bits, since - 0.2, 1.4);
       break;
@@ -241,9 +250,9 @@ export function affect(effect: Effect, s: Shape, m: Moment, bits: Bits): void {
       shards(s, bits, since - 0.2, 14);
       break;
     case 'split': {
-      const open = ease.back(clamp(k * 1.7 - 0.7));
-      f.crack.value = Math.max(f.crack.value, Math.min(1, k * 2.4) * (open > 0.02 ? 0 : 1));
-      s.gap = Math.max(s.gap, 0.42 * open);
+      const apart = halves(k);
+      f.crack.value = Math.max(f.crack.value, Math.min(1, k * 2.4) * (apart > 0.01 ? 0 : 1));
+      s.gap = Math.max(s.gap, apart);
       s.x += 0.05 * Math.sin(u * 61) * pulse(k, 0, 0.45);
       shards(s, bits, since - 0.65, 20);
       break;

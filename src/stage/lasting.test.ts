@@ -24,3 +24,9 @@ it('who has turned grey, run empty or shrunk is so until the curtain, unless it 
   // poured out again and grown again: as in the beginning
   expect(lasting(film, 4, [])).toEqual([grey, happens('finger', 'smooth')]);
 });
+
+it('who broke stays broken', () => {
+  const film = {} as Film, two = happens('glass', 'split');
+  expect(lasting(film, 1, [happens('glass', 'crack'), two])).toEqual([]);
+  expect(lasting(film, 2, [])).toEqual([two]);
+});

@@ -8,8 +8,8 @@ import { soap, tuneOf } from './tone';
 /** At the desk of the office one sees them from the chest up; short ones sit on something that nobody sees. */
 export const atDesk = (ctx: PieceContext) => (ids: string[]) => lineUp(ctx.film, ids, 0.75).map((p, i) => {
   const build = ctx.film.actor(ids[i]!)?.build, z = Math.min(p.z, 0);
-  if (!build || build.legs + build.face.y - build.face.r > DESK + 0.1) return { ...p, z };
-  return { ...p, z, legs: 0, y: Math.min(DESK - 0.18, Math.max(0, DESK + 0.12 - (build.face.y - build.face.r))) };
+  if (!build || build.legs + build.face.y - build.face.r > DESK + 0.1) return { ...p, z, desk: true };
+  return { ...p, z, desk: true, legs: 0, y: Math.min(DESK - 0.18, Math.max(0, DESK + 0.12 - (build.face.y - build.face.r))) };
 });
 /** The lamp and the telephone stand beside them, never in front of a face. */
 export const deskSides = (ctx: PieceContext, ids: string[]): [left: number, right: number] => {
