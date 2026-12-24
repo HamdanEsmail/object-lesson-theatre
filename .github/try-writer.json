@@ -1,13 +1,12 @@
 {
-  "name": "9-candle",
+  "name": "10-glass",
+  "library": "tinyfish",
   "sheets": [
     {
-      "question": "Why does blowing put out a candle but make a campfire bigger?",
-      "query": "why does blowing put out a candle but make a campfire bigger",
-      "wide": "airflow combustion heat removal oxygen supply flame extinction embers",
-      "efforts": [
-        "medium"
-      ]
+      "question": "Why does a glass break but a plastic cup doesn't?",
+      "query": "why does glass break but plastic cup doesn't",
+      "wide": "brittle glass fracture versus ductile polymer impact drop test",
+      "efforts": ["medium"]
     }
   ]
 }

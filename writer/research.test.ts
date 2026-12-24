@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bathSheet } from '../shared/examples/bath';
 import { checkQuotes, isOnPage, isSolid, bare } from './quotes';
-import { type Page, type RawPage, enoughPages, isShop, pickPages, plentyOfPages, searchesFor, tidy, trust, whatToRead } from './research';
+import { type Page, type RawPage, bothHalves, enoughPages, isShop, pickPages, plentyOfPages, searchesFor, tidy, trust, whatToRead } from './research';
 
 const filler = (about: string, n: number) => Array.from({ length: n }, (_, i) => `Paragraph ${i} tells more about ${about} because researchers have looked at it for a long time.`).join('\n\n');
 const raw = (url: string, markdown: string, title = 'A page'): RawPage => ({ url, title, markdown });
@@ -137,6 +137,16 @@ describe('pickPages', () => {
     const pages = pickPages(many, question);
     expect(pages.length).toBeLessThanOrEqual(5);
     expect(pages.reduce((n, p) => n + p.text.length, 0)).toBeLessThanOrEqual(28_000);
+  });
+});
+
+describe('bothHalves', () => {
+  const page = (site: string, aside?: true): Page => ({ url: `https://${site}/`, title: site, site, text: site, ...(aside && { aside }) });
+  it('keeps the best of the first pages when the second half is looked up', () => {
+    // "Why does a glass break but a plastic cup doesn't?": five pages about polymers pushed out the one that explained the glass.
+    const later = ['a.edu', 'b.edu', 'c.edu', 'd.edu', 'e.edu'].map((s) => page(s));
+    expect(bothHalves([page('glass.org'), page('walls.com', true), page('nih.gov')], later).map((p) => p.site)).toEqual(['glass.org', 'nih.gov', 'a.edu', 'b.edu', 'c.edu']);
+    expect(bothHalves([page('b.edu')], later).map((p) => p.site)).toEqual(['b.edu', 'a.edu', 'c.edu', 'd.edu', 'e.edu']);
   });
 });
 

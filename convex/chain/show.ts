@@ -1,6 +1,6 @@
 import { v } from 'convex/values';
 import {
-  type Gate, type Page, type RawPage, checkQuotes, enoughPages, gateAsk, grumbleAsk, isGap, isSolid, pickPages, searchesFor, sheetAsk,
+  type Gate, type Page, type RawPage, bothHalves, checkQuotes, enoughPages, gateAsk, grumbleAsk, isGap, isSolid, pickPages, searchesFor, sheetAsk,
   shuffleChoices,
 } from '../../writer';
 import type { Sheet } from '../../shared/types';
@@ -74,7 +74,7 @@ async function answer(log: Log, crew: Crew, gate: Gate, gentle: boolean): Promis
     const checked = isGap(sheet) ? null : checkQuotes(sheet, pages).sheet;
     if (checked && isSolid(checked)) return { sheet: checked, read: raw.length };
     // A question has two halves sometimes, and the first pages knew only one of them.
-    if (round === 1 && (!wide || isGap(sheet))) pages = await read(true, isGap(sheet) ? sheet.lacks : '').catch(() => pages);
+    if (round === 1 && (!wide || isGap(sheet))) pages = await read(true, isGap(sheet) ? sheet.lacks : '').then((more) => (isGap(sheet) ? bothHalves(pages, more) : more), () => pages);
   }
   return { sheet: null, read: raw.length };
 }

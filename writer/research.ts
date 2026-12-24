@@ -142,6 +142,14 @@ export function pickPages(raw: RawPage[], question: string): Page[] {
       return [{ ...page, text }];
     });
 }
+/**
+ * The first pages knew one half of the answer, the later ones were looked up for the other half. The best of the first stay, whatever
+ * the later ones score: those are measured by the words of the missing half and would push them all out.
+ */
+export function bothHalves(first: Page[], later: Page[]): Page[] {
+  const kept = near(first).slice(0, 2), known = new Set(kept.map((p) => p.url));
+  return [...kept, ...later.filter((p) => !known.has(p.url))].slice(0, MOST_PAGES);
+}
 const near = (pages: Page[]) => pages.filter((p) => !p.aside);
 /** Below this the second, wider search is worth its credits. */
 export const enoughPages = (pages: Page[]): boolean => near(pages).length >= 2 && near(pages).some((p) => trust(p.url) >= 2);

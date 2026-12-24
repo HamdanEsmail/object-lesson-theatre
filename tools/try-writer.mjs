@@ -9,15 +9,15 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { build } from 'esbuild';
 
 const [wishes, shows, out] = process.argv.slice(2);
-const { name, plays = [], sheets = [] } = JSON.parse(readFileSync(wishes, 'utf8'));
+const { name, plays = [], sheets = [], library = 'firecrawl' } = JSON.parse(readFileSync(wishes, 'utf8'));
 if (!plays.length && !sheets.length) process.exit(0);
 if (plays.length > 4 || sheets.length > 2) throw new Error('at most four plays and two questions in one run');
 
 await build({
-  stdin: { contents: "export * from './writer'; export * from './shared/script'; export * from './shared/lint'; export { costOf } from './convex/lib/money'; export { search } from './convex/partners/search'; export { firecrawl } from './convex/partners/firecrawl';", resolveDir: '.', loader: 'ts' },
+  stdin: { contents: "export * from './writer'; export * from './shared/script'; export * from './shared/lint'; export { costOf } from './convex/lib/money'; export { search } from './convex/partners/search'; export { firecrawl } from './convex/partners/firecrawl'; export { tinyfish } from './convex/partners/tinyfish';", resolveDir: '.', loader: 'ts' },
   bundle: true, format: 'esm', outfile: '/tmp/writer.mjs', logLevel: 'error',
 });
-const { scriptAsk, sheetAsk, requestOf, ScriptReader, readScript, lint, costOf, search, firecrawl, searchesFor, pickPages, plentyOfPages, whatToRead, isShop, trust, checkQuotes, isGap, isSolid } = await import('/tmp/writer.mjs');
+const { scriptAsk, sheetAsk, requestOf, ScriptReader, readScript, lint, costOf, search, firecrawl, tinyfish, bothHalves, searchesFor, pickPages, plentyOfPages, whatToRead, isShop, trust, checkQuotes, isGap, isSolid } = await import('/tmp/writer.mjs');
 const folders = execFileSync('ls', [shows], { encoding: 'utf8' }).split('\n');
 const read = (code, file) => JSON.parse(readFileSync(`${shows}/${folders.findLast((f) => f.endsWith(code))}/${file}`, 'utf8'));
 const claude = new Anthropic({ maxRetries: 0, timeout: 170_000, logLevel: 'off' });
@@ -59,7 +59,7 @@ async function answer({ question, query = question, wide = query, efforts }) {
     const one = await sheetFrom(question, first, effort);
     if (!one.lacks) return [one];
     const more = await pagesFor(searchesFor(gate, true, one.lacks), `${about} ${one.lacks}`, first.raw);
-    return [one, await sheetFrom(question, more, effort)];
+    return [one, await sheetFrom(question, { ...more, pages: bothHalves(first.pages, more.pages) }, effort)];
   }));
   const all = tries.flat();
   return { row: all.map((t) => t.row).join('\n'), cents: all.reduce((s, t) => s + t.cents, 0), text: `## ${question}\n\n${all.map((t) => t.text).join('\n\n')}` };
@@ -67,7 +67,7 @@ async function answer({ question, query = question, wide = query, efforts }) {
 
 async function pagesFor(wishes, about, had) {
   const start = Date.now();
-  const raw = [...had, ...(await search(firecrawl, wishes, { choose: (found, early) => whatToRead(found.filter((f) => !had.some((h) => h.url === f.url)), about, early), enough: (pages) => plentyOfPages(pickPages(pages, about)) }))];
+  const raw = [...had, ...(await search(library === 'tinyfish' ? tinyfish : firecrawl, wishes, { choose: (found, early) => whatToRead(found.filter((f) => !had.some((h) => h.url === f.url)), about, early), enough: (pages) => plentyOfPages(pickPages(pages, about)) }))];
   const pages = pickPages(raw, about), seconds = ((Date.now() - start) / 1000).toFixed(1);
   return { raw, pages, found: `The search took ${seconds} s.\n${raw.map((r) => `- ${pages.find((p) => p.url === r.url)?.text.length ?? (isShop(r) ? 'shop' : 'left out')}, trust ${trust(r.url)}: ${r.url}`).join('\n')}` };
 }

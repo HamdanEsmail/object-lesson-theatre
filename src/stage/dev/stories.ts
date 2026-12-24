@@ -326,6 +326,12 @@ narrator: Day, night, day.
 * circle planet half
 * circle moon quarter
 * look moon` },
+  phases: { kind: 'soap', papers: 'PAPER: sun = Sun | art=sun\nPAPER: earth = Earth | art=earth\nPAPER: moon = Moon | art=moon', scene: `SCENE: inside | rig=orbit | middle=sun | planet=earth | moon=moon
+* shine
+narrator: The Sun always lights up half of the Moon.
+* look moon
+*! circle moon full
+narrator: She circles the Earth, and we see more of her bright half, then less.` },
   leap: { kind: 'soap', papers: 'PAPER: sun = Sun | art=sun\nPAPER: earth = Earth | art=earth', scene: `SCENE: inside | rig=orbit | middle=sun | planet=earth
 narrator: One lap around the Sun is a year. But after 365 days she is not quite there.
 * circle planet nearly

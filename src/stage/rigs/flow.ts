@@ -6,6 +6,7 @@ import { backdrop } from './backdrop';
 import { Path, type Spot } from './cord';
 import { type Sheet, Strip, cardboard, place, sheet } from './cut';
 import { Eye } from './eye';
+import { Legend } from './legend';
 import { Stream } from './stream';
 import { Swarm } from './swarm';
 import { mergeColour } from './tints';
@@ -143,6 +144,9 @@ export const flow: MakeRig = (ctx) => {
     group.add(label.group);
     return { part, label, k, up: part === 'tube' || part === 'gate' ? 1 : -1 };
   });
+  // what streams there, what it carries and what is stuck in it: nobody should have to guess
+  const legends = [opts.stuff, opts.carry].filter((id) => id !== undefined).map((id) => new Legend(ctx, group, id)), stuckName = plugId ? ctx.label(plugId) : null;
+  if (stuckName) group.add(stuckName.group);
   /** Ends that are things stand there as pictures, in front of the two mouths of the channel: a pot, a finger, the lungs. */
   const ends = (['from', 'to'] as const).flatMap((part) => {
     const word = opts[part];
@@ -277,12 +281,18 @@ export const flow: MakeRig = (ctx) => {
         if (part === 'from' || part === 'to') {
           const way = part === 'from' ? 1 : -1;
           if (cargo) [p.x, p.y] = upright ? part === 'from' ? [-1.45, p.y + 0.2] : [-0.75, 0.55] : [-way * (3.5 - size * 1.6 - label.w / 2 - 0.1), p.y - 0.05];
-          else if (upright) p.x -= way * 0.3;
+          else if (upright) [p.x, p.y] = part === 'from' ? [-1.45, 2.5] : [p.x + 0.3, p.y];
         } else if (upright) [p.x, p.y] = part === 'gate' ? [1.3, 5.75] : gated ? [-1.4, 1.5] : [1.25, 5.7];
         const { x, y } = p, tag = eye.inside(x, y, 0.6, label, cam), off = part === 'tube' ? 0 : Math.hypot(tag.x - x, tag.y - y);
         const busy = (part === 'gate' && moves.some((m) => (m.verb === 'open' || m.verb === 'close') && u > m.a && u < m.b + 0.6)) || (part === 'tube' && moves.some((m) => ['narrow', 'widen'].includes(m.verb) && u > m.a && u < m.b + 0.6));
-        label.set({ x: tag.x, y: tag.y, z: 0.6, k: tag.k * ramp(u, 0.6 + i * 0.18, 0.4, ease.back) * clamp((0.95 - off) * 5), lit: busy ? 0.8 : 0 });
+        label.set({ x: tag.x, y: tag.y, z: 0.6, k: tag.k * ramp(u, 0.6 + i * 0.18, 0.4, ease.back) * clamp((2.2 - off) * 5), lit: busy ? 0.8 : 0 });
       });
+      legends.forEach((legend, i) => legend.draw(u, upright ? -1.35 : i ? 3.6 : -3.6, upright ? 7.1 - i * 0.95 : 5.1, eye, cam));
+      if (stuckName) {
+        beside(PLUG, -(wide(PLUG) + WALL * 1.1 + 0.36), p);
+        const tag = eye.inside(upright ? -1.45 : p.x, upright ? 1.75 + (gated ? 0.6 : 0) : p.y, 0.6, stuckName, cam);
+        stuckName.set({ x: tag.x, y: tag.y, z: 0.62, k: tag.k * ease.back(ramp(plugged.at(u), 0.7, 0.3)), lit: 0.8 });
+      }
       return cam;
     },
   };

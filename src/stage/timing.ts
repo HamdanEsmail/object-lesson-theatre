@@ -35,12 +35,14 @@ const MOVE_SECONDS: Record<string, number> = {
 const FX_SECONDS: Record<string, number> = { open: 2.2, out: 1.9, foam: 2, drain: 2 };
 /** Moves of a paper model take a little longer: one has to see what happens. */
 const RIG_SECONDS = 1.7;
+/** A whole month in a hurry: nobody would see the shapes of the Moon come and go. */
+const MONTH_SECONDS = 4.4;
 
 /** Silence before the first and after the last beat of a scene, in seconds. */
 export interface Gaps { head: number; tail: number }
 
 export const moveSeconds = (m: Pick<Move, 'verb' | 'big'> & Partial<Pick<Move, 'args'>>, inside = false): number =>
-  m.big ? BIG_SECONDS : inside && m.verb !== 'wait' ? RIG_SECONDS : ((m.verb === 'fx' && FX_SECONDS[m.args?.[1] ?? '']) || (MOVE_SECONDS[m.verb] ?? 1.2));
+  inside && m.verb === 'circle' && m.args?.[0] === 'moon' && (m.args[1] ?? 'full') === 'full' ? MONTH_SECONDS : m.big ? BIG_SECONDS : inside && m.verb !== 'wait' ? RIG_SECONDS : ((m.verb === 'fx' && FX_SECONDS[m.args?.[1] ?? '']) || (MOVE_SECONDS[m.verb] ?? 1.2));
 
 export function timeBeats(scene: ReadyScene, gaps: Gaps): { beats: TimedBeat[]; length: number } {
   const clips = new Map(scene.clips.map((c) => [c.beat, c.seconds]));

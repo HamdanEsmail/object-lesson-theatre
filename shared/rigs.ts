@@ -227,7 +227,7 @@ export const RIGS = {
       catchup: { args: '', does: 'the planet goes the missing bit too, the red gap is closed' },
       tilt: { args: '', does: 'the axis of the planet tilts' },
       line: { args: '', does: 'all three stand in one line, a shadow falls' },
-      look: { args: 'at:middle|moon', does: 'a round window shows what one sees from the ground' },
+      look: { args: 'at:middle|moon', does: 'a round window shows what one sees from the ground. It stays open while the moon circles: its shape comes and goes' },
       pull: { args: '', does: 'golden cords pull between them, and the water of the planet bulges out' },
     },
   },

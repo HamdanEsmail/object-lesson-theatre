@@ -264,15 +264,17 @@ export class Puppet {
       y = y * (1 - 0.52 * p.sag) - p.sag * h * 0.11 * u * Math.sin(x * 2.6 / h + 0.6);
     }
     if (p.gap > 0) x *= 1 + p.gap;
-    if (Math.abs(p.bend) > 1e-3) {
+    // what is squashed flat has no waist left to bend
+    const soft = 1 - clamp((p.squash - 0.25) * 2.4), bend = p.bend * soft, curl = p.curl * soft;
+    if (Math.abs(bend) > 1e-3) {
       // a positive bend leans to the right
-      const r = -(h * tall) / p.bend, angle = -p.bend * u;
+      const r = -(h * tall) / bend, angle = -bend * u;
       const far = r - x;
       x = r - far * Math.cos(angle);
       y = far * Math.sin(angle);
     }
-    z += p.curl * u * u * h * 0.5;
-    y -= Math.abs(p.curl) * u * u * h * 0.1;
+    z += curl * u * u * h * 0.5;
+    y -= Math.abs(curl) * u * u * h * 0.1;
     z += p.twist * x * (u - 0.2) * 0.9;
     if (p.ripple) z += Math.sin(u * 5 - t * 7) * p.ripple * u * h * 0.1;
     spot[0] = x;
