@@ -47,12 +47,12 @@ export const prepare = internalAction({
 async function answer(log: Log, crew: Crew, gate: Gate, gentle: boolean): Promise<{ sheet: Sheet | null; read: number }> {
   const raw: RawPage[] = [];
   // A page about dementia does not say "Grandpa": the words of the searches know it too.
-  let about = [gate.question, ...gate.search].join(' ');
+  let about = [gate.question, ...gate.search].join(' '), times = 0;
   const read = async (wider: boolean, lacks = ''): Promise<Page[]> => {
     about = `${about} ${lacks}`;
     const label = lacks ? `Still missing, so looking up: ${lacks}` : wider ? 'Looking further afield' : 'Reading what museums and universities say';
     const found = await log.run(
-      { key: lacks ? 'search-3' : wider ? 'search-2' : 'search', label, partner: 'Firecrawl' },
+      { key: `search${times++ ? `-${times}` : ''}`, label, partner: 'Firecrawl' },
       async () => ({ value: await crew.search(searchesFor(gate, wider, lacks), about, raw.map((r) => r.url)), micros: 0 }),
       (pages) => placesOf(pickPages(pages, about)),
     );
@@ -65,16 +65,21 @@ async function answer(log: Log, crew: Crew, gate: Gate, gentle: boolean): Promis
     wide = true;
     pages = await read(true).catch((error) => (report(error, 'search'), pages));
   }
-  for (let round = 1; round <= 2 && pages.length; round++) {
+  // Twice for a sheet that stands on too little. A third time only when it is known what is still missing: that is asked quickly.
+  for (let round = 1; round <= 3 && pages.length; round++) {
     const label = round === 1 ? 'Writing the answer, with proof for every sentence' : 'Checking every sentence again';
     const sheet = await log.run(
-      { key: round === 1 ? 'sheet' : 'sheet-2', label, partner: 'Claude', reserve: expected('sheet') },
+      { key: round === 1 ? 'sheet' : `sheet-${round}`, label, partner: 'Claude', reserve: expected('sheet') },
       () => crew.ask(sheetAsk(gate.question, pages, gentle)),
     );
     const checked = isGap(sheet) ? null : checkQuotes(sheet, pages).sheet;
     if (checked && isSolid(checked)) return { sheet: checked, read: raw.length };
     // A question has two halves sometimes, and the first pages knew only one of them.
-    if (round === 1 && (!wide || isGap(sheet))) pages = await read(true, isGap(sheet) ? sheet.lacks : '').then((more) => (isGap(sheet) ? bothHalves(pages, more) : more), () => pages);
+    if (isGap(sheet)) {
+      if (round === 3 || (round === 2 && !sheet.lacks)) break;
+      pages = await read(true, sheet.lacks).then((more) => bothHalves(pages, more, sheet.helps), () => pages);
+    } else if (round === 2) break;
+    else if (!wide) pages = await read(true).catch(() => pages);
   }
   return { sheet: null, read: raw.length };
 }

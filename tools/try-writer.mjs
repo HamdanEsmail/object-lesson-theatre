@@ -56,10 +56,13 @@ async function answer({ question, query = question, wide = query, efforts }) {
   const about = [question, query, wide].join(' '), gate = { search: [query, wide] };
   const first = await pagesFor(searchesFor(gate, false), about, []);
   const tries = await Promise.all(efforts.map(async (effort) => {
-    const one = await sheetFrom(question, first, effort);
-    if (!one.lacks) return [one];
-    const more = await pagesFor(searchesFor(gate, true, one.lacks), `${about} ${one.lacks}`, first.raw);
-    return [one, await sheetFrom(question, { ...more, pages: bothHalves(first.pages, more.pages) }, effort)];
+    const rounds = [await sheetFrom(question, first, effort)];
+    for (let now = first; rounds.at(-1).lacks && rounds.length < 3; ) {
+      const { lacks, helps } = rounds.at(-1), more = await pagesFor(searchesFor(gate, true, lacks), `${about} ${lacks}`, now.raw);
+      now = { ...more, pages: bothHalves(now.pages, more.pages, helps) };
+      rounds.push(await sheetFrom(question, now, effort));
+    }
+    return rounds;
   }));
   const all = tries.flat();
   return { row: all.map((t) => t.row).join('\n'), cents: all.reduce((s, t) => s + t.cents, 0), text: `## ${question}\n\n${all.map((t) => t.text).join('\n\n')}` };
@@ -81,7 +84,7 @@ async function sheetFrom(question, { pages, found }, effort) {
   const text = (sheet) => `### ${effort}\n\n${found}\n\n${thoughts}\n\n\`\`\`json\n${JSON.stringify(sheet, null, 1)}\n\`\`\`\n\n<details><summary>The pages</summary>\n\n${pages.map((p) => `#### ${p.url}\n\n${p.text}`).join('\n\n')}\n\n</details>`;
   try {
     const sheet = ask.read(content.filter((c) => c.type === 'text').map((c) => c.text).join(''));
-    if (isGap(sheet)) return { cents, row: row(`not enough, lacks: ${sheet.lacks}`), text: text(sheet), lacks: sheet.lacks };
+    if (isGap(sheet)) return { cents, row: row(`not enough, lacks: ${sheet.lacks}`), text: text(sheet), lacks: sheet.lacks, helps: sheet.helps };
     const checked = checkQuotes(sheet, pages);
     return { cents, row: row(`${checked.lost.length} quotes lost, ${isSolid(checked.sheet) ? 'solid' : 'NOT solid'}`), text: text(checked.sheet) };
   } catch (e) {

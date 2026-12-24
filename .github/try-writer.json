@@ -1,11 +1,17 @@
 {
-  "name": "10-glass",
+  "name": "11-two-halves",
   "library": "tinyfish",
   "sheets": [
     {
       "question": "Why does a glass break but a plastic cup doesn't?",
-      "query": "why does glass break but plastic cup doesn't",
-      "wide": "brittle glass fracture versus ductile polymer impact drop test",
+      "query": "why does glass break easily but plastic cup bends",
+      "wide": "brittle fracture glass vs plastic deformation polymer drop impact experiment",
+      "efforts": ["medium"]
+    },
+    {
+      "question": "Why does metal feel colder than wood in the same room?",
+      "query": "why does metal feel colder than wood at same temperature",
+      "wide": "thermal conductivity effusivity perceived temperature touch experiment metal wood",
       "efforts": ["medium"]
     }
   ]

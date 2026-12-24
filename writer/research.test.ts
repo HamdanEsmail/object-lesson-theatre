@@ -147,6 +147,9 @@ describe('bothHalves', () => {
     const later = ['a.edu', 'b.edu', 'c.edu', 'd.edu', 'e.edu'].map((s) => page(s));
     expect(bothHalves([page('glass.org'), page('walls.com', true), page('nih.gov')], later).map((p) => p.site)).toEqual(['glass.org', 'nih.gov', 'a.edu', 'b.edu', 'c.edu']);
     expect(bothHalves([page('b.edu')], later).map((p) => p.site)).toEqual(['b.edu', 'a.edu', 'c.edu', 'd.edu', 'e.edu']);
+    // whoever has read them knows best which of them help
+    expect(bothHalves([page('glass.org'), page('nih.gov'), page('walls.com')], later, ['https://walls.com/']).map((p) => p.site)).toEqual(['walls.com', 'a.edu', 'b.edu', 'c.edu', 'd.edu']);
+    expect(bothHalves([page('glass.org')], later, []).map((p) => p.site)).toEqual(['a.edu', 'b.edu', 'c.edu', 'd.edu', 'e.edu']);
   });
 });
 

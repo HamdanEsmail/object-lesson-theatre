@@ -122,6 +122,19 @@ describe('a show', () => {
     expect(show.steps.map((s) => s.label)).toContain('Still missing, so looking up: why does wind feed a fire');
   });
 
+  test('looks a third time when it is known what is still missing, and then gives up', async () => {
+    const asked: string[] = [];
+    instead.search = ((wish: { query: string }) => void asked.push(wish.query)) as never;
+    let round = 0;
+    instead.sheet = () => (++round < 3 ? { lacks: `half number ${round}`, helps: [] } : structuredClone(bathSheet));
+    expect((await wholeShow(backend())).show.status).toBe('done');
+    expect(asked.slice(1)).toEqual(['half number 1', 'half number 2']);
+    round = -9;
+    const { show } = await wholeShow(backend());
+    expect(show).toMatchObject({ status: 'failed', problem: { kind: 'no-sources' } });
+    expect(show.steps.filter((s) => s.key.startsWith('sheet'))).toHaveLength(3);
+  });
+
   test('about something serious has no vote and says whom to talk to', async () => {
     instead.gate = () => ({ verdict: 'quiet', why: null, question: 'Why does Grandpa forget my name?', search: ['Why does Grandpa forget my name?', ''], say: 'Talk to a person you trust.' });
     instead.sheet = () => ({ ...bathSheet, tone: 'gentle', ask: '', choices: [], secret: [] });

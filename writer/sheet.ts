@@ -43,13 +43,15 @@ tryIt: an experiment for the dinner table that shows the effect or a piece of it
 publishers: one for every page, in the order of the pages: who runs the site, as one would say it aloud, at most four words: "University of Illinois", "NASA". Its address when you do not know.
 
 enough: false when the passages do not explain it, or contradict each other in the main point. Then leave the rest short. Never fill a gap from memory: a film that is not made is better than one that is wrong.
-lacks: with enough false, one web search for the page you would need, in four to eight words. Only the missing piece, never the whole question again: when the passages tell why leaves turn yellow but not why some turn red, "why do leaves make red anthocyanin in autumn". Otherwise empty.`;
+lacks: with enough false, one web search for the page you would need, in four to eight words. Only the missing piece, never the whole question again: when the passages tell why leaves turn yellow but not why some turn red, "why do leaves make red anthocyanin in autumn". When a question compares two things and the passages explain neither, both in one search, in plain words: "why glass shatters but plastic bends". Otherwise empty.
+helps: with enough false, the numbers of the pages that do explain a piece of the answer. They stay on the table. Otherwise empty.`;
 
 const GENTLE = `This question is serious. The film will be quiet and has no vote: leave ask empty and choices and secret empty. Name the thing by its plain word. Say what is known, whose fault it is not, and what helps, as far as the pages say so. Promise nothing and give no advice for a single person. tryIt is null.`;
 
 const SCHEMA = obj({
   enough: yes('do the passages explain it?'),
   lacks: str('a search for what is missing, or empty'),
+  helps: list(int(), 'pages that explain a piece of it'),
   facts: list(obj({ id: str('f1, f2, …'), kind: one(KINDS), quote: str(), say: str(), page: int() })),
   chain: list(obj({ fact: str(), simply: str() })),
   answer: str(),
@@ -65,6 +67,7 @@ const SCHEMA = obj({
 interface Answer {
   enough: boolean;
   lacks?: string;
+  helps?: number[];
   facts: { id: string; kind: Fact['kind']; quote: string; say: string; page: number }[];
   chain: { fact: string; simply: string }[];
   answer: string;
@@ -80,6 +83,8 @@ interface Answer {
 /** The pages do not explain it, and this is what one would have to look for. */
 export interface Gap {
   lacks: string;
+  /** Addresses of the pages that explain a piece of it. */
+  helps?: string[];
 }
 export const isGap = (answer: Sheet | Gap): answer is Gap => 'lacks' in answer;
 
@@ -101,7 +106,7 @@ export function sheetAsk(question: string, pages: Page[], gentle: boolean): Ask<
 }
 
 function readSheet(a: Answer, question: string, pages: Page[], gentle: boolean): Sheet | Gap {
-  if (!a.enough) return { lacks: a.lacks?.trim().slice(0, 120) ?? '' };
+  if (!a.enough) return { lacks: a.lacks?.trim().slice(0, 120) ?? '', ...(a.helps && { helps: a.helps.flatMap((n) => pages[n - 1]?.url ?? []) }) };
   const facts = a.facts.filter((f) => f.page >= 1 && f.page <= pages.length && f.quote.trim() && f.say.trim()).slice(0, MOST_FACTS);
   // The ids are given anew, so that they are f1, f2, … whatever was written.
   const id = new Map(facts.map((f, i) => [f.id, `f${i + 1}`]));
