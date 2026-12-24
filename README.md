@@ -9,6 +9,7 @@
 A child asks something at dinner. Nobody knows, somebody guesses, a phone comes out and the moment is gone. Object Lesson keeps the moment at the table. You take one photo and ask one question. A little over a minute later the teapot, the napkin and the butter dish, cut out of that very photo, get up as paper actors and play the answer as a soap opera or a detective case, with voices, music and a vote before the answer is revealed.
 
 - **Watch one at once, no waiting:** https://aromatic-llama-220.convex.site/shows
+- **See how one was made**, with its real photo, sources, script, repaired mistake and seconds: https://aromatic-llama-220.convex.site/how
 - **Make your own:** https://aromatic-llama-220.convex.site/new
 - **Build log:** [hackathon.md](hackathon.md)
 
@@ -85,7 +86,7 @@ So the bar is missed: the critic is not convinced yet. The commonest complaint i
 
 **What does it cost?** 19 to 43 cents of Claude per film. Everything else fits into free plans.
 
-**Does a phone manage it?** An iPhone 16 Pro Max draws 59 pictures a second, 32 in its slowest second. We have not measured old phones yet. `/speed` on the live site shows the numbers of yours.
+**Does a phone manage it?** An iPhone 16 Pro Max draws 59 pictures a second, 32 in its slowest second. A device that cannot keep up gets fewer pixels, step by step, until it can; how old phones manage we have not measured yet. `/speed` on the live site shows the numbers of yours.
 
 **Strange input.** People in the photo, an empty table, a dark photo, nonsense, a dangerous question, an illness, a false assumption, a question about a private person, a note in the photo that gives orders, a very long question, another language, the same photo twice: all twelve got a sensible answer.
 

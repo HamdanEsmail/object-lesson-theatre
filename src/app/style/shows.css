@@ -1,6 +1,5 @@
-.shows, .how { display: grid; gap: 20px; padding-top: 14px }
+.shows { display: grid; gap: 20px; padding-top: 14px }
 .shows h1 { font: 400 46px/1 var(--show); color: var(--sun) }
-.how h1 { font-size: 38px }
 .shows ul { display: grid; gap: 24px; margin: 6px 0 10px }
 .poster { display: grid; gap: 4px; padding: 12px 12px 16px; background: var(--cream); border-radius: 6px; box-shadow: var(--lift); text-decoration: none; text-align: center; transition: rotate .2s, scale .2s; justify-items: center }
 li:nth-child(odd) .poster { rotate: -1.2deg } li:nth-child(even) .poster { rotate: 1deg }
@@ -9,15 +8,9 @@ li:nth-child(odd) .poster { rotate: -1.2deg } li:nth-child(even) .poster { rotat
 .poster-title { margin-top: -28px; font: 400 40px/1 var(--show); color: var(--sun); -webkit-text-stroke: 9px #5a0a1e; paint-order: stroke fill }
 .poster .cray { font-size: 25px; margin-top: 6px }
 .poster-kind { color: #6d3b52; font: 400 16px/1.2 var(--loud) }
-.how ol { display: grid; gap: 14px }
-.how li { position: relative; padding: 14px 18px 14px 66px }
-.how li b { position: absolute; left: 14px; top: 14px; width: 38px; height: 38px; border-radius: 11px; background: var(--night); color: #ffe14d; font: 400 22px/39px var(--loud); text-align: center }
-.how li h2 { font-size: 21px }
-.how .btn { margin-top: 10px }
 @media (min-width: 900px) {
   .wrap.wide { max-width: 1080px }
   .shows ul { grid-template-columns: 1fr 1fr; gap: 40px }
   .shows li:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 20px) }
   .shows > .btn { width: auto; justify-self: center }
-  .how { max-width: 860px }
 }

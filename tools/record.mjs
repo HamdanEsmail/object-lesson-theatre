@@ -9,7 +9,7 @@ if (!from || !/^[a-z0-9-]+$/.test(name ?? '')) throw new Error('node tools/recor
 await build({ stdin: { contents: "export * from './shared/pins'; export { programmeOf } from './shared/programme';", resolveDir: '.', loader: 'ts' }, bundle: true, format: 'esm', outfile: '/tmp/record.mjs', logLevel: 'error' });
 const { pinsIn, programmeOf } = await import('/tmp/record.mjs');
 
-const { view, scenes } = JSON.parse(readFileSync(`${from}/show.json`, 'utf8')), { sheet } = JSON.parse(readFileSync(`${from}/dossier.json`, 'utf8')).show;
+const { view, scenes } = JSON.parse(readFileSync(`${from}/show.json`, 'utf8')), dossier = JSON.parse(readFileSync(`${from}/dossier.json`, 'utf8')), { sheet, createdAt, curtainAt } = dossier.show;
 if (view.status !== 'done') throw new Error(`this show is ${view.status}`);
 const to = `public/shows/${name}`, at = (file) => `/shows/${name}/${file}`;
 rmSync(to, { recursive: true, force: true });
@@ -27,4 +27,10 @@ const kept = {
   }),
 };
 writeFileSync(`${to}/show.json`, JSON.stringify(kept));
+
+// How it was made: who worked when, the play as Claude wrote it, and what the second look changed. The page /how tells it.
+const after = (t) => Math.round(Math.max(0, t - createdAt) / 100) / 10;
+const steps = [...dossier.photoSteps, ...dossier.steps].map(({ key, partner, note, startedAt, endedAt }) => ({ key, partner, ...(note && { note }), from: after(startedAt), to: after(endedAt) }));
+const [play, ...repairs] = dossier.drafts.map((d) => d.text);
+writeFileSync(`${to}/making.json`, JSON.stringify({ curtain: after(curtainAt), steps: steps.sort((a, b) => a.from - b.from), play, repairs }));
 console.log(`${name}: "${view.header.title}", ${view.question} Made in ${view.cost?.seconds} s for ${view.cost?.cents} cents.`);

@@ -25,7 +25,7 @@ const ON_THE_FACE: Partial<Record<Wear, ReactNode>> = {
 };
 /** Around the neck: 0,0 is the middle under the chin. */
 const AT_THE_NECK: Partial<Record<Wear, ReactNode>> = {
-  pearls: <g fill="#fff6ec" stroke="#cbb09a" strokeWidth=".03">{[-0.72, -0.54, -0.35, -0.12, 0.12, 0.35, 0.54, 0.72].map((x) => <circle key={x} cx={x} cy={0.24 - x * x * 0.42} r=".125" />)}</g>,
+  pearls: <g fill="#fff6ec" stroke="#cbb09a" strokeWidth=".03">{[-0.72, -0.54, -0.35, -0.12, 0.12, 0.35, 0.54, 0.72].map((x) => <circle key={x} cx={x} cy={0.24 - x * x * 0.42} r=".125" />)}<path d="M0 .3Q.17 .5 0 .64Q-.17 .5 0 .3Z" fill="#d3223f" stroke="#7d0f22" /></g>,
   bow: <path d="M0 0L-.42 -.22V.22ZM0 0L.42 -.22V.22Z" fill="#1c1420" {...RIM} />,
   tie: <path d="M-.12 -.12H.12L.08 .06L.2 .62L0 .82L-.2 .62L-.08 .06Z" fill="#d3223f" {...RIM} />,
   chain: <path d="M-.7 -.12Q0 .72 .7 -.12" fill="none" stroke="#ffc53a" strokeWidth=".13" strokeDasharray=".16 .05" />,
@@ -35,7 +35,7 @@ const AT_THE_NECK: Partial<Record<Wear, ReactNode>> = {
 
 export function Garments({ build: b, wears, layer }: { build: Build; wears: readonly Wear[]; layer: 'back' | 'body' | 'head' }) {
   if (layer === 'back') return wears.includes('cape') ? <Cape build={b} /> : null;
-  const hat = Math.min((b.right - b.left) * 0.42, b.r * 1.1), neck = b.y + b.r * 0.92;
+  const hat = Math.min((b.right - b.left) * 0.42, b.r * 1.1), neck = b.y + b.r * Math.max(0.92, Math.min(1.34, (b.bottom - b.y) / b.r - 0.34));
   if (layer === 'body') return (
     <>
       {wears.includes('trench') && <Trench build={b} />}
