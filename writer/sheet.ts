@@ -32,7 +32,7 @@ ask and choices: in the middle of the film the family votes between three answer
 - One wrong choice is what most people really believe: common = true.
 - The other wrong one is tempting too. No jokes among the choices.
 - Both wrong ones are wrong for everybody and always, and your facts show it. Test each of them: could a clever aunt defend it, with these same pages in her hand? A choice that is partly true, or that nobody can refute, is useless. Take another.
-- All three have the same length and style, at most seven words, everyday words. The right one is not the longest and not the most exact.
+- All three are built alike: the same length, at most seven everyday words, each names what happens or who does it. The right one is not the longest and not the most exact. A wrong one is wrong in what it says happens, and nobody can tell it by its wording: no every, all, never, only, completely.
 - why: one short sentence that somebody can say aloud on the stage. For the right one the reason. For a wrong one what refutes it: "Then a finger with a broken nerve would wrinkle too, and it stays smooth."
 
 secret: 3 to 7 single words, lower case, singular, that give the right choice away when somebody says them before the vote: the culprit's name and its helpers ("nerve", "vessel", "blood"). Not words that stand in the question, that a wrong suspect needs, or without which nobody could tell the story at all: "air" in a film about ears on a plane.

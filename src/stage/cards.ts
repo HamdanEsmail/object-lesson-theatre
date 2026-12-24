@@ -127,15 +127,15 @@ export function starText(as: string, name: string, part: string, kind: FilmKind)
   }));
 }
 
-/** What `pin` puts up: the find in plain words, and small below it what the source says word for word. */
+/** What `pin` puts up: the find in plain words and who found it. Word for word the source stands only where nobody has said it more simply. */
 export function quoteCard({ words, say, quote, site }: { words: string; say: string; quote: string; site: string }, kind: FilmKind): HTMLCanvasElement {
-  const inner = 620, plain = `700 44px ${TEXT}`, small = `${say ? 29 : 40}px ${TEXT}`, step = say ? 35 : 48;
+  const inner = 620, plain = `700 46px ${TEXT}`, small = `40px ${TEXT}`;
   const probe = inkOf(canvas(8, 8));
   probe.font = plain;
   const told = say ? lines(probe, say, inner, 5) : [];
   probe.font = small;
-  const text = quote ? lines(probe, `“${quote.trim()}”`, inner, say ? 3 : 7) : [];
-  const h = 100 + (words ? 74 : 0) + told.length * 52 + (told.length && text.length ? 26 : 0) + text.length * step + (site ? 56 : 0);
+  const text = quote && !say ? lines(probe, `“${quote.trim()}”`, inner, 7) : [];
+  const h = 100 + (words ? 74 : 0) + told.length * 54 + text.length * 48 + (site ? 64 : 0);
   return rimmed(760, h + 40, (g) => {
     g.fillStyle = kind === 'soap' ? '#fff4dc' : '#fffdf6';
     g.fillRect(16, 30, 728, h - 10);
@@ -158,10 +158,9 @@ export function quoteCard({ words, say, quote, site }: { words: string; say: str
       g.fillText(words.toUpperCase(), 64, y);
       y += 74;
     }
-    write(told, plain, '#2c1420', 52);
-    if (told.length && text.length) y += 14;
-    write(text, small, say ? '#6b4a3a' : '#2c1420', step);
-    if (site) write([site], `700 ${say ? 30 : 34}px ${TEXT}`, '#8a5a34', 0);
+    write(told, plain, '#2c1420', 54);
+    write(text, small, '#2c1420', 48);
+    if (site) write([site], `700 34px ${TEXT}`, '#8a5a34', 0);
     pin(g, 380, 36);
   }, 7);
 }

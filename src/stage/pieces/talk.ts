@@ -18,6 +18,8 @@ const ASIDE = 3.4;
 /** So many have room on the stage. */
 const MOST = 5;
 const TOUCH = new Set(['slap', 'push', 'hug']);
+/** What makes somebody taller while it happens. */
+const RISES = new Set(['grow', 'swell', 'stretch', 'float']);
 
 /** What a piece can change while the scene is drawn. */
 export interface Stage {
@@ -157,6 +159,12 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
         play(clamp(a + (b - a) * k, shot.a, shot.b - 0.02));
         found.push(acts.subject(beat.args[0]!)!);
       }
+    }
+    // Nor may the picture cut off the head of whoever grows in it.
+    for (const { beat, a, b } of beats) {
+      if (isLine(beat) || beat.verb !== 'fx' || !RISES.has(beat.args[1] ?? '') || a > shot.b || b < shot.a || !shot.who.includes(beat.args[0]!)) continue;
+      play(clamp(b, shot.a, shot.b - 0.02));
+      found.push(acts.subject(beat.args[0]!)!);
     }
     // Whoever jumps with fright at the beginning keeps their head in the picture; whoever only arrives does not count.
     const jumps = beats.flatMap(({ beat, a, b }) => (!isLine(beat) && beat.verb === 'jump' && a < shot.b && b > shot.a ? [(a + b) / 2 - shot.a] : []));
