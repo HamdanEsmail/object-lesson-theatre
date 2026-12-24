@@ -5,6 +5,7 @@
  *   node tools/sound/mixdown.mjs bath <folder with clips> <out.wav>   a model play with test voices
  *   node tools/sound/mixdown.mjs show <folder of a show> <out.wav>    a show of the app with its own voices
  *   … plain                                                           without costumes
+ *   … untuned [scene …]                                               without music, and only these scenes
  */
 import { createReadStream, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -14,7 +15,7 @@ import { createServer } from 'vite';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const [what, folder, out, plain] = process.argv.slice(2);
+const [what, folder, out, how, ...only] = process.argv.slice(2);
 const outside = {
   name: 'clips',
   configureServer({ middlewares }) {
@@ -38,7 +39,7 @@ try {
   if (what === 'lines') {
     console.log(JSON.stringify(await page.evaluate((name) => window.lines(name), folder), null, 1));
   } else {
-    const o = { ...(what === 'show' ? { show: '/outside/show.json' } : { model: what }), clips: '/outside/', dressed: plain !== 'plain' };
+    const o = { ...(what === 'show' ? { show: '/outside/show.json' } : { model: what }), clips: '/outside/', dressed: how !== 'plain', tunes: how !== 'untuned', only };
     const { samples, rate, log } = await page.evaluate((o) => window.perform(o), o);
     const x = Buffer.from(samples, 'base64'), head = Buffer.alloc(44);
     head.write('RIFF', 0), head.writeUInt32LE(36 + x.length, 4), head.write('WAVEfmt ', 8), head.writeUInt32LE(16, 16), head.writeUInt16LE(1, 20), head.writeUInt16LE(2, 22);

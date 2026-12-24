@@ -193,12 +193,13 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
     if (!playing || !clock.running || voting || shutSince !== null) return;
     caption(reel, u);
     if (u < reel.length || wanted > reel.scene.n) return; // over once is enough, even when the next one is late
-    if (reel.scene.piece === 'guess' && reel.scene.choices?.length) {
-      voting = true;
-      events.guess(reel.scene.opts.ask ?? '', reel.scene.choices);
-    } else {
-      go(reel.scene.n + 1);
-    }
+    onward(reel.scene);
+  };
+  /** After the scene that asks for a guess comes the vote, also for whoever skips ahead. */
+  const onward = ({ n, piece, choices, opts }: ReadyScene) => {
+    if (piece !== 'guess' || !choices?.length) return go(n + 1);
+    voting = true;
+    events.guess(opts.ask ?? '', choices);
   };
   const interval = (f: Production, t: number) => {
     f.veil();
@@ -327,7 +328,7 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
       if (!playing || top || !reel || voting || shutSince !== null || wanted > reel.scene.n) return;
       hush();
       caption(null);
-      go(reel.scene.n + 1);
+      onward(reel.scene);
     },
     answer() {
       if (!voting || !reel) return;
