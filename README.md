@@ -15,13 +15,21 @@ A child asks something at dinner. Nobody knows, somebody guesses, a phone comes 
 
 Made for [Build Break](https://buildbreak.sh/), week 2. Convex runs all of it.
 
+![A photo of a cheese board, then five scenes: the title card "The Way You Look Tonight", the cheese ball in tears, Sun, Earth and Moon as a paper model with a round window that shows the Moon as seen from Earth, a green bottle with the sign "Our view", and the cheese ball in the arms of the knife](docs/pictures/one-film.webp)
+
+*"Why does the moon change its shape?" The photo and five scenes of the film. [Watch it](https://aromatic-llama-220.convex.site/s/the-way-you-look-tonight): under three minutes, with sound.*
+
 ## What happens at the table
 
 1. **One photo, one question.** Scissors lines show which things can act. Type the question or say it.
 2. **The dressing room.** The things wake up in your own photo and grumble about the question. You guess for the first time. A list shows who is working on what, with real seconds.
-3. **The film.** About two and a half minutes. It is not a video: your browser plays a paper theatre live, in 3D. One scene goes inside and shows how it really works, as a paper model.
+3. **The film.** Two and a half to three minutes, plus the time you need to vote. It is not a video: your browser plays a paper theatre live, in 3D. One scene goes inside and shows how it really works, as a paper model.
 4. **The vote.** Before the answer the film stops. Everybody votes, also from other phones with a QR code.
 5. **The programme.** The answer in two sentences, the facts behind it with their quotes and sources, what experts still argue about, who guessed right, the steps to put in order yourself, and an experiment for the table.
+
+![Four phone screens: the photo with dashed lines round eight things, the question and two kinds of film; the things waking up while one guesses; the line-up with three numbered suspects and two votes; the programme with the answer](docs/pictures/on-the-phone.webp)
+
+*From our browser test, which plays a finished model film: photo and question, dressing room, vote, programme.*
 
 ## How a show is made
 
