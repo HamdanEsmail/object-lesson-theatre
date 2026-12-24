@@ -37,6 +37,8 @@ export async function sceneSheet(play: string, o: Options & PlayOptions): Promis
     const [a = '', b = ''] = [...new Set(s.beats.flatMap((x) => (isMove(x) || x.who === 'narrator' ? [] : [x.who])))];
     return { ...s, piece: o.as as PieceId, opts: { who: a, a, b, ...s.opts } };
   });
+  // What was done to somebody in the scenes before is still seen in this one.
+  for (const s of scenes) if (s.n < (chosen[0]?.n ?? 0)) stage(film, s);
   const each = Number(o.columns ?? (aspect < 1 ? 8 : which === 'all' ? 5 : 4));
   const cells = chosen.flatMap((scene) => {
     let reel: Reel | null = null;

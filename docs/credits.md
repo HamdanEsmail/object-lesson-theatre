@@ -11,6 +11,7 @@ All tables that come with the app are in the public domain (CC0), found through 
 | Breakfast | "Use our breakfast", *The Fall Guy* | `bcf198bad101c5a17a1f91456762df16`, from Wikimedia Commons |
 | Waffles | *Made from Scratch* | [`bed97c23bac01b30be432237d02edfe9`](https://pd12m.s3.us-west-2.amazonaws.com/images/5615d1c4-7659-5a96-861e-8121b74a8dc3.jpeg) |
 | Tray | *Falling for You* | [`71b8821962ca7f68fb2a7196241385cc`](https://pd12m.s3.us-west-2.amazonaws.com/images/f9c401fb-604c-50f8-bb4a-8b0f485c975d.jpeg) |
+| Desk | *Give Me a Break* | [`91c1c2091fbeeda75d0b13fe5f1da6b9`](https://pd12m.s3.us-west-2.amazonaws.com/images/1ccd484d-466b-53fb-ab94-6efcf25cd1b5.jpeg) |
 | Candle | *The Songs That Stay* | [`bf6221eb1f7a8e8333fab3dcda9c5190`](https://pd12m.s3.us-west-2.amazonaws.com/images/3d3b438d-43b2-5da2-9b28-7c4393c12bdb.jpeg) |
 
 ## Voices
