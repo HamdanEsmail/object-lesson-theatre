@@ -255,12 +255,12 @@ const cards: Record<Drawn['card'], (t: number, long: number) => Promise<void> | 
     shout('First, everybody guesses.', 92, 92, ramp(t, 0.05, 0.4, ease.back));
     const heard = [1.95, 3.35].filter((at) => t > at).length;
     await television(t, heard);
-    await phone('a', t > 1.75 ? 1 : 0, 1402, ramp(t, 0.35, 0.5, ease.out), t - 1.7, 0.44);
-    await phone('b', t > 3.15 ? 1 : 0, 1660, ramp(t, 0.5, 0.5, ease.out), t - 3.1, 0.575);
+    await phone('a', t > 1.75 ? 1 : 0, 1262, ramp(t, 0.35, 0.5, ease.out), t - 1.7, 0.44);
+    await phone('b', t > 3.15 ? 1 : 0, 1590, ramp(t, 0.5, 0.5, ease.out), t - 3.1, 0.575);
   },
   async learn(t) {
     velvet();
-    shout('Then every phone learns it.', 110, 104, ramp(t, 0.05, 0.4, ease.back));
+    shout('Then every phone knows who was right.', 104, 76, ramp(t, 0.05, 0.4, ease.back));
     await phone('a', 2, 560, ramp(t, 0, 0.45, ease.out), -1, 0, 390);
     await phone('b', 2, 990, ramp(t, 0.12, 0.45, ease.out), -1, 0, 390);
   },
@@ -350,9 +350,9 @@ const cards: Record<Drawn['card'], (t: number, long: number) => Promise<void> | 
 };
 /** The big screen: the ballot as the app shows it, around the stage that goes on. `heard`: how many guesses are in. */
 async function television(t: number, heard: number) {
-  const { film, world, reels } = await hallOf(FIRST.show), top = 156, high = 660, near = 0.667;
+  const { film, world, reels } = await hallOf(FIRST.show), top = 156, high = 660, near = 0.6;
   g.save();
-  g.translate(74, 236);
+  g.translate(62, 236);
   g.scale(near, near);
   rounded(-24, -24, WIDE + 48, HIGH + 48, 40, '#170309');
   g.beginPath();
@@ -372,7 +372,7 @@ async function television(t: number, heard: number) {
   g.restore();
 }
 /** A phone with one of its real screens. `since`: seconds since a finger came down at `low`, as a part of its height. */
-async function phone(who: 'a' | 'b', state: number, x: number, k: number, since: number, low: number, wide = 234) {
+async function phone(who: 'a' | 'b', state: number, x: number, k: number, since: number, low: number, wide = 292) {
   const screen = await picture(`/outside/phone-${who}${state}.png`), high = (wide * screen.height) / screen.width, y = 236 + (1 - k) * 900;
   rounded(x - 12, y - 12, wide + 24, high + 24, wide * 0.13, '#170309');
   g.save();

@@ -62,14 +62,20 @@ try {
   await guess.getByText('Ben').waitFor();
   await b.take(1);
   await shot('big-2.png', whole, 1.5);
-  await hole.evaluate((style) => style.remove());
-  await guess.getByRole('button', { name: 'Show us the answer' }).click();
-  await a.phone.getByRole('heading', { name: 'You knew it!' }).waitFor({ timeout: 120_000 });
+  // A computer without a graphics card is too busy with the stage to be clicked on in time.
+  await guess.getByRole('button', { name: 'Show us the answer' }).evaluate((button) => button.click());
+  await a.phone.getByRole('heading', { name: 'You knew it!' }).waitFor({ timeout: 240_000 });
   await b.phone.getByRole('heading', { name: 'Fooled you!' }).waitFor();
   for (const p of phones) await p.take(2);
-  await page.getByText('guessed it: Aisha').waitFor({ timeout: 200_000 });
+  const programme = page.locator('article.sheet');
+  for (let i = 0; i < 20 && !(await programme.isVisible()); i++) {
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(700);
+  }
+  await page.getByText('guessed it: Aisha').waitFor({ timeout: 60_000 });
+  await hole.evaluate((style) => style.remove());
   await page.waitForTimeout(1200);
-  const box = await page.locator('article.sheet').evaluate((e) => {
+  const box = await programme.evaluate((e) => {
     const r = e.getBoundingClientRect();
     return { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height };
   });
