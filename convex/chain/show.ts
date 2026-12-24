@@ -45,7 +45,11 @@ export const prepare = internalAction({
   },
 });
 
-/** Reads pages and writes the answer sheet. When it is not solid it reads wider, once. No sheet: nothing to trust among the pages that were `read`. */
+/**
+ * Reads pages and writes the answer sheet. When a piece is missing the encyclopedia is asked first: it answers in a second, and
+ * the writer of the sheet knows what its articles are called. Only then the whole web is searched again.
+ * No sheet: nothing to trust among the pages that were `read`.
+ */
 async function answer(log: Log, crew: Crew, gate: Gate, gentle: boolean): Promise<{ sheet: Sheet | null; read: number }> {
   const raw: RawPage[] = [];
   // A page about dementia does not say "Grandpa": the words of the searches know it too.
@@ -61,7 +65,16 @@ async function answer(log: Log, crew: Crew, gate: Gate, gentle: boolean): Promis
     raw.push(...found);
     return pickPages(raw, about);
   };
-  let wide = false;
+  const lookUp = async (titles: string[]): Promise<Page[]> => {
+    const found = await log.run(
+      { key: `search-${++times}`, label: 'Still missing, so asking the encyclopedia', partner: 'Wikipedia' },
+      async () => ({ value: await crew.articles(titles), micros: 0 }),
+      (pages) => (pages.length ? 'Wikipedia' : undefined),
+    );
+    raw.push(...found);
+    return pickPages(found, [about, ...titles].join(' '));
+  };
+  let wide = false, looked = false;
   let pages = await read(false).catch((error) => (report(error, 'search'), []));
   if (!enoughPages(pages)) {
     wide = true;
@@ -79,7 +92,11 @@ async function answer(log: Log, crew: Crew, gate: Gate, gentle: boolean): Promis
     // A question has two halves sometimes, and the first pages knew only one of them.
     if (isGap(sheet)) {
       if (round === 3 || (round === 2 && !sheet.lacks)) break;
-      pages = await read(true, sheet.lacks).then((more) => bothHalves(pages, more, sheet.helps), () => pages);
+      const { lacks, helps, articles } = sheet, known: Page[] = pages;
+      const named: Page[] = articles && !looked ? await lookUp(articles).catch((error): Page[] => (report(error, 'encyclopedia'), [])) : [];
+      looked ||= named.length > 0;
+      const more = named.length ? named : await read(true, lacks).catch((): Page[] => []);
+      pages = more.length ? bothHalves(known, more, helps) : known;
     } else if (round === 2) break;
     else if (!wide) pages = await read(true).catch(() => pages);
   }

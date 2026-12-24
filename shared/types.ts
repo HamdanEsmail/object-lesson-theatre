@@ -216,7 +216,7 @@ export interface ReadyScene extends Scene {
 export interface Step {
   key: string;
   label: string; // "Cutting out the salt shaker"
-  partner: 'Claude' | 'Daytona' | 'Firecrawl' | 'AssemblyAI' | 'Convex';
+  partner: 'Claude' | 'Daytona' | 'Firecrawl' | 'Wikipedia' | 'AssemblyAI' | 'Convex';
   startedAt: number;
   endedAt: number | null;
   /** The place where something is being read: "The Scientist". Never a quote: it could give the answer away. */

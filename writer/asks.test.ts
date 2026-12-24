@@ -115,6 +115,7 @@ describe('sheetAsk', () => {
   it('says what to look for when the pages do not explain it', () => {
     expect(read({ enough: false, lacks: ' why does wind feed a fire ' })).toEqual({ lacks: 'why does wind feed a fire' });
     expect(read({ enough: false })).toEqual({ lacks: '' });
+    expect(read({ enough: false, lacks: 'why glass shatters', articles: [' Brittleness', '', 'Polymer', 'Fracture', 'Glass'] })).toEqual({ lacks: 'why glass shatters', articles: ['Brittleness', 'Polymer', 'Fracture'] });
   });
 
   it('refuses a vote that is none', () => {

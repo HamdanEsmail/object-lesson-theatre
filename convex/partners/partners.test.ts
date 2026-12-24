@@ -8,7 +8,7 @@ import { crewFor } from '.';
 import { firecrawl as librarian } from './firecrawl';
 import { search } from './search';
 import { tinyfish } from './tinyfish';
-import { encyclopedia } from './wikipedia';
+import { articles, encyclopedia } from './wikipedia';
 import { VOICE_IDS, hear, narratorOf, speak } from './voices';
 
 const KEY = 'a-very-secret-key';
@@ -220,6 +220,11 @@ describe('Wikipedia', () => {
     expect(await encyclopedia(['a', 'b'])).toEqual([
       { url: 'https://en.wikipedia.org/wiki/Leap_year', title: 'Leap year', markdown: 'One.\n\nTwo.' }, { url: 'https://en.wikipedia.org/wiki/Calendar', title: 'Calendar', markdown: 'Three.' },
     ]);
+  });
+  test('brings articles by their titles without looking for them', async () => {
+    const asked = wikipedia({ Brittleness: 'It snaps.', Polymer: 'Long chains.' }, () => []);
+    expect((await articles(['Brittleness', 'Nowhere', 'Polymer'])).map((p) => p.markdown)).toEqual(['It snaps.', 'Long chains.']);
+    expect(asked).toEqual([]);
   });
   test('no article has all the words of a long question, so any of them will do', async () => {
     const asked = wikipedia({ Candle: 'Wax.' }, (w) => (w.includes(' OR ') ? ['Candle'] : []));

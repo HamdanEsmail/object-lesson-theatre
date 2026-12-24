@@ -1,7 +1,7 @@
 // Lets Claude write plays from answer sheets of shows that exist, and measures it: when TITLE came, when the first scene
 // could go on stage, when it was done, what it cost, which rules are broken. Nothing is checked or spoken.
 // `sheets` does the same with the step before: one search for a question, then one answer sheet for every effort. When the
-// pages are not enough it looks for what they lack, once, as the app does.
+// pages are not enough it asks the encyclopedia and then the web for what they lack, as the app does.
 // Runs in the workflow "Try the writer" with .github/try-writer.json. A play costs 10 to 25 cents, a sheet about 5.
 import Anthropic from '@anthropic-ai/sdk';
 import { execFileSync } from 'node:child_process';
@@ -14,10 +14,10 @@ if (!plays.length && !sheets.length) process.exit(0);
 if (plays.length > 4 || sheets.length > 2) throw new Error('at most four plays and two questions in one run');
 
 await build({
-  stdin: { contents: "export * from './writer'; export * from './shared/script'; export * from './shared/lint'; export { costOf } from './convex/lib/money'; export { search } from './convex/partners/search'; export { firecrawl } from './convex/partners/firecrawl'; export { tinyfish } from './convex/partners/tinyfish';", resolveDir: '.', loader: 'ts' },
+  stdin: { contents: "export * from './writer'; export * from './shared/script'; export * from './shared/lint'; export { costOf } from './convex/lib/money'; export { search } from './convex/partners/search'; export { firecrawl } from './convex/partners/firecrawl'; export { tinyfish } from './convex/partners/tinyfish'; export { articles } from './convex/partners/wikipedia';", resolveDir: '.', loader: 'ts' },
   bundle: true, format: 'esm', outfile: '/tmp/writer.mjs', logLevel: 'error',
 });
-const { scriptAsk, sheetAsk, requestOf, ScriptReader, readScript, lint, costOf, search, firecrawl, tinyfish, bothHalves, searchesFor, pickPages, plentyOfPages, whatToRead, isShop, trust, checkQuotes, isGap, isSolid } = await import('/tmp/writer.mjs');
+const { scriptAsk, sheetAsk, requestOf, ScriptReader, readScript, lint, costOf, search, firecrawl, tinyfish, articles, bothHalves, searchesFor, pickPages, plentyOfPages, whatToRead, isShop, trust, checkQuotes, isGap, isSolid } = await import('/tmp/writer.mjs');
 const folders = execFileSync('ls', [shows], { encoding: 'utf8' }).split('\n');
 const read = (code, file) => JSON.parse(readFileSync(`${shows}/${folders.findLast((f) => f.endsWith(code))}/${file}`, 'utf8'));
 const claude = new Anthropic({ maxRetries: 0, timeout: 170_000, logLevel: 'off' });
@@ -58,7 +58,8 @@ async function answer({ question, query = question, wide = query, efforts }) {
   const tries = await Promise.all(efforts.map(async (effort) => {
     const rounds = [await sheetFrom(question, first, effort)];
     for (let now = first; rounds.at(-1).lacks && rounds.length < 3; ) {
-      const { lacks, helps } = rounds.at(-1), more = await pagesFor(searchesFor(gate, true, lacks), `${about} ${lacks}`, now.raw);
+      const { lacks, helps, names } = rounds.at(-1);
+      const more = (rounds.length === 1 && names && (await lookUp(names, `${about} ${names.join(' ')}`, now.raw))) || (await pagesFor(searchesFor(gate, true, lacks), `${about} ${lacks}`, now.raw));
       now = { ...more, pages: bothHalves(now.pages, more.pages, helps) };
       rounds.push(await sheetFrom(question, now, effort));
     }
@@ -66,6 +67,12 @@ async function answer({ question, query = question, wide = query, efforts }) {
   }));
   const all = tries.flat();
   return { row: all.map((t) => t.row).join('\n'), cents: all.reduce((s, t) => s + t.cents, 0), text: `## ${question}\n\n${all.map((t) => t.text).join('\n\n')}` };
+}
+
+async function lookUp(names, about, had) {
+  const start = Date.now(), found = await articles(names).catch(() => []), pages = pickPages(found, about);
+  if (!pages.length) return null;
+  return { raw: [...had, ...found], pages, found: `The encyclopedia took ${((Date.now() - start) / 1000).toFixed(1)} s for ${names.join(', ')}.\n${pages.map((p) => `- ${p.text.length}: ${p.url}`).join('\n')}` };
 }
 
 async function pagesFor(wishes, about, had) {
@@ -84,7 +91,7 @@ async function sheetFrom(question, { pages, found }, effort) {
   const text = (sheet) => `### ${effort}\n\n${found}\n\n${thoughts}\n\n\`\`\`json\n${JSON.stringify(sheet, null, 1)}\n\`\`\`\n\n<details><summary>The pages</summary>\n\n${pages.map((p) => `#### ${p.url}\n\n${p.text}`).join('\n\n')}\n\n</details>`;
   try {
     const sheet = ask.read(content.filter((c) => c.type === 'text').map((c) => c.text).join(''));
-    if (isGap(sheet)) return { cents, row: row(`not enough, lacks: ${sheet.lacks}`), text: text(sheet), lacks: sheet.lacks, helps: sheet.helps };
+    if (isGap(sheet)) return { cents, row: row(`not enough, lacks: ${sheet.lacks}`), text: text(sheet), lacks: sheet.lacks, helps: sheet.helps, names: sheet.articles };
     const checked = checkQuotes(sheet, pages);
     return { cents, row: row(`${checked.lost.length} quotes lost, ${isSolid(checked.sheet) ? 'solid' : 'NOT solid'}`), text: text(checked.sheet) };
   } catch (e) {

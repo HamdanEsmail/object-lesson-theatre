@@ -1,18 +1,23 @@
 {
-  "name": "11-two-halves",
+  "name": "12-encyclopedia",
   "library": "tinyfish",
   "sheets": [
     {
       "question": "Why does a glass break but a plastic cup doesn't?",
       "query": "why does glass break easily but plastic cup bends",
       "wide": "brittle fracture glass vs plastic deformation polymer drop impact experiment",
-      "efforts": ["medium"]
+      "efforts": [
+        "medium",
+        "medium"
+      ]
     },
     {
-      "question": "Why does metal feel colder than wood in the same room?",
-      "query": "why does metal feel colder than wood at same temperature",
-      "wide": "thermal conductivity effusivity perceived temperature touch experiment metal wood",
-      "efforts": ["medium"]
+      "question": "Why does popcorn pop but rice doesn't?",
+      "query": "why does popcorn pop but rice does not",
+      "wide": "popcorn hull pericarp pressure moisture popping experiment versus rice grain",
+      "efforts": [
+        "medium"
+      ]
     }
   ]
 }

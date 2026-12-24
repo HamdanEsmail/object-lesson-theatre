@@ -12,7 +12,7 @@ import { firecrawl } from './firecrawl';
 import { type Librarian, search } from './search';
 import { hasTinyfish, tinyfish } from './tinyfish';
 import { type Spoken, hear, speak } from './voices';
-import { encyclopedia } from './wikipedia';
+import { articles, encyclopedia } from './wikipedia';
 
 /** Everybody outside of this house whom a show needs. */
 export interface Crew {
@@ -21,6 +21,8 @@ export interface Crew {
   stream(ask: Ask<string>, onText: (text: string) => void, stop: AbortSignal): Promise<Paid<{ text: string; whole: boolean }>>;
   /** Finds pages about the question and reads the best of them. `about`: the words by which one knows a page that helps. `had`: addresses that were read before. */
   search(wishes: Search[], about: string, had: string[]): Promise<RawPage[]>;
+  /** Articles of the encyclopedia by their titles. Costs nothing and takes a second. */
+  articles(titles: string[]): Promise<RawPage[]>;
   /** null: nobody speaks, the line is a caption. After `until` it would come too late. */
   speak(text: string, voice: Voice, until: number): Promise<Spoken | null>;
   hear(audio: ArrayBuffer, type: string): Promise<string>;
@@ -36,7 +38,7 @@ export const isFake = () => process.env.PARTNERS === 'fake';
 export function crewFor(ctx: ActionCtx, kind: FilmKind = 'detective'): Crew {
   if (isFake()) return fakeCrew(kind);
   return {
-    ask: askClaude, stream: streamClaude, speak, hear, cut: (job) => cutOut(ctx, job),
+    ask: askClaude, stream: streamClaude, articles, speak, hear, cut: (job) => cutOut(ctx, job),
     search: async (wishes, about, had) => {
       const reader = { choose: (found: Found[], early: boolean) => whatToRead(found.filter((f) => !had.includes(f.url)), about, early), enough: (pages: RawPage[]) => plentyOfPages(pickPages(pages, about)) };
       const enough = (pages: RawPage[]) => enoughPages(pickPages(pages, about));

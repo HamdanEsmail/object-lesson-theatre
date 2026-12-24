@@ -61,6 +61,10 @@ export function fakeCrew(kind: FilmKind): Crew {
       }
       return { value: { text: written, whole }, micros: 0 };
     },
+    async articles(titles: string[]): Promise<RawPage[]> {
+      await take('search');
+      return ((await instead.articles?.(titles as never)) as RawPage[] | undefined) ?? pagesOf(sheet, titles.join(', '));
+    },
     async search([wish]: Search[]): Promise<RawPage[]> {
       await take('search');
       return ((await instead.search?.(wish as never)) as RawPage[] | undefined) ?? pagesOf(sheet, wish!.query);

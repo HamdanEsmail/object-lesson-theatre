@@ -122,6 +122,21 @@ describe('a show', () => {
     expect(show.steps.map((s) => s.label)).toContain('Still missing, so looking up: why does wind feed a fire');
   });
 
+  test('asks the encyclopedia first when the writer of the sheet knows its articles, and the web only after that', async () => {
+    const asked: string[] = [], titles: string[][] = [];
+    instead.search = ((wish: { query: string }) => void asked.push(wish.query)) as never;
+    instead.articles = ((names: string[]) => void titles.push(names)) as never;
+    let round = 0, short = 1;
+    instead.sheet = () => (++round <= short ? { lacks: `half number ${round}`, articles: ['Brittleness', 'Polymer'], helps: [] } : structuredClone(bathSheet));
+    expect((await wholeShow(backend())).show.status).toBe('done');
+    expect([asked.slice(1), titles]).toEqual([[], [['Brittleness', 'Polymer']]]);
+    [round, short] = [0, 2];
+    const { show } = await wholeShow(backend());
+    expect(show.status).toBe('done');
+    expect([asked.at(-1), titles.length]).toEqual(['half number 2', 2]);
+    expect(show.steps.find((s) => s.partner === 'Wikipedia')).toMatchObject({ key: 'search-2', note: 'Wikipedia' });
+  });
+
   test('looks a third time when it is known what is still missing, and then gives up', async () => {
     const asked: string[] = [];
     instead.search = ((wish: { query: string }) => void asked.push(wish.query)) as never;
