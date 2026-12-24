@@ -28,7 +28,7 @@ export function door(kind: FilmKind, { dress }: Pick<SetStuff, 'dress'>, look: D
   const group = new THREE.Group(), soap = kind === 'soap', w = soap ? 3.3 : 2.9, h = soap ? 5.3 : 4.9;
   const night: TimeOfDay = dress.time === 'day' || dress.time === 'morning' ? 'evening' : dress.time;
   const behind = soap
-    ? flat(sky({ ...dress, time: night, weather: 'storm' }, 512, 820, false), w, { h, lit: false, shadow: false })
+    ? flat(sky({ ...dress, time: night, weather: dress.weather === 'clear' || dress.weather === 'snow' ? dress.weather : 'storm' }, 512, 820, false), w, { h, lit: false, shadow: false })
     : flat(hallway(), w, { h, lit: false, shadow: false });
   const bolt = at(flat(boltPicture(), 1.5, { lit: false, shadow: false }), 0.75, h * 0.68, WALL_Z + 0.16);
   group.add(at(behind, 0, h / 2, WALL_Z + 0.12), bolt);

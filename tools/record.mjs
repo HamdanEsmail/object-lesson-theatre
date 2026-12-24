@@ -31,6 +31,7 @@ writeFileSync(`${to}/show.json`, JSON.stringify(kept));
 // How it was made: who worked when, the play as Claude wrote it, and what the second look changed. The page /how tells it.
 const after = (t) => Math.round(Math.max(0, t - createdAt) / 100) / 10;
 const steps = [...dossier.photoSteps, ...dossier.steps].map(({ key, partner, note, startedAt, endedAt }) => ({ key, partner, ...(note && { note }), from: after(startedAt), to: after(endedAt) }));
-const [play, ...repairs] = dossier.drafts.map((d) => d.text);
+// a scene can be repaired while the last ones are still being written, so the play is not always the first draft
+const texts = dossier.drafts.map((d) => d.text), play = texts.find((t) => !t.startsWith('BEFORE')) ?? '', repairs = texts.filter((t) => t !== play);
 writeFileSync(`${to}/making.json`, JSON.stringify({ curtain: after(curtainAt), steps: steps.sort((a, b) => a.from - b.from), play, repairs }));
 console.log(`${name}: "${view.header.title}", ${view.question} Made in ${view.cost?.seconds} s for ${view.cost?.cents} cents.`);
