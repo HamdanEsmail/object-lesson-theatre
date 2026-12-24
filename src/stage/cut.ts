@@ -18,6 +18,8 @@ export interface Cutout {
   outline: Point[];
   /** So many times wider than in the photo. */
   chunk?: number;
+  /** Height of the thing in the photo, in pixels: what is drawn larger than that shows nothing new. */
+  grain?: number;
   colour: Rgb;
   /** The flame that burns on it in the photo. */
   flame?: Flame | null;
@@ -53,7 +55,7 @@ export function cutThing(photo: PhotoSource, thing: Thing, tall = 620): Cutout {
     f.drawImage(inside, 0, 0);
   });
   const back = painted(w + 2 * rim, h + 2 * rim, (f) => rimAround(f, points, w, h, rim));
-  return { front, back, rim, w, h, outline: points, colour: exposed(parse(thing.colour), fair), chunk, flame };
+  return { front, back, rim, w, h, outline: points, colour: exposed(parse(thing.colour), fair), chunk, flame, grain: Math.min(h, frame.h * ph) };
 }
 
 const lamps = new WeakMap<PhotoSource, Rgb>();

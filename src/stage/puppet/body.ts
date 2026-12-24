@@ -57,6 +57,8 @@ export class Puppet {
   readonly pose: Pose = newPose();
   readonly build: Build;
   readonly seed: number;
+  /** Pixels of the photo for one world unit: a small thing in a small photo must not fill the picture. */
+  readonly grain: number;
   /** Things held in the left and right hand hang here. */
   readonly grips: [THREE.Group, THREE.Group];
   readonly material: ReturnType<typeof paperMaterial>;
@@ -95,6 +97,7 @@ export class Puppet {
       reach: clamp(0.36 + 0.24 * h, 0.72, 1.15),
       glove: Math.min(clamp(0.4 + 0.1 * h, 0.5, 0.74), Math.max(0.46, a.face.r * h * 1.2)),
     };
+    this.grain = cut.grain ? cut.grain / h : Infinity;
     this.chunk = cut.chunk ?? 1;
     const { face } = this.build;
 

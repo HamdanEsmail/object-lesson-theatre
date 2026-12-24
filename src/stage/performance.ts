@@ -219,7 +219,7 @@ export function subjectOf(puppet: Puppet): Subject {
     x: pose.x - Math.sin(pose.rz) * tall * 0.5, z: pose.z, half: half * up + tall * 0.5 * lying + 0.1 + 0.4 * lying,
     feet: pose.y, top: pose.y + tall * up + half * 2 * lying + (up > 0.9 ? puppet.hat * k : 0),
     faceX: pose.x + build.face.x * k * up - Math.sin(pose.rz) * faceY + pose.bend * 0.35 * build.face.y * k,
-    faceY: pose.y + faceY * up + (lying > 0.1 ? half * lying * 0.7 : 0), faceR: build.face.r * k,
+    faceY: pose.y + faceY * up + (lying > 0.1 ? half * lying * 0.7 : 0), faceR: build.face.r * k, grain: puppet.grain / k,
   };
 }
 

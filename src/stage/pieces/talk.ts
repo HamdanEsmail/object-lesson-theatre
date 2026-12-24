@@ -185,7 +185,7 @@ export function talk(ctx: PieceContext, o: TalkOptions = {}): Staging {
   const look = (i: number, u: number): Cam => {
     const shot = shots[i]!;
     const pinned = acts.pinned(shot.a + 0.2) || acts.pinned(u);
-    const gone = clamp((u - shot.a) / (shot.b - shot.a)), lens = { aspect: world.aspect, yaw: shot.yaw, push: gone, lead: pinned && !narrow ? 1 : 0 };
+    const gone = clamp((u - shot.a) / (shot.b - shot.a)), lens = { aspect: world.aspect, tall: world.size.h, yaw: shot.yaw, push: gone, lead: pinned && !narrow ? 1 : 0 };
     let cam = frame(seen[i]!, { ...lens, size: shot.size });
     if (shot.to) cam = between(cam, frame(seen[i]!, { ...lens, size: shot.to }), ease.soft(gone));
     if (!pinned || !narrow) return cam;

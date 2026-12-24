@@ -32,7 +32,7 @@ export const button: Piece = {
       camera(u, cam, { show }) {
         const face: Subject | null = show.subject(last?.line.who ?? '');
         if (!face || u < from) return cam;
-        const near = frame([face], { size: 'medium', aspect: world.aspect });
+        const near = frame([face], { size: 'medium', aspect: world.aspect, tall: world.size.h });
         const [x, y] = project(near, world.aspect, [face.faceX, face.faceY, face.z]);
         world.lens.iris = clamp(0.62 * ramp(u, from, 0.55, ease.out) + 0.38 * ramp(u, length - 0.45, 0.32, ease.in) - 0.03 * pulse(u, from + 0.5, 0.3));
         world.lens.eye = [x * 2 - 1, 1 - y * 2];

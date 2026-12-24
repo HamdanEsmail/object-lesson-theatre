@@ -44,7 +44,8 @@ export class World {
   private readonly points = [new THREE.PointLight(0xffffff, 0, 0, 0), new THREE.PointLight(0xffffff, 0, 0, 0)] as const;
   private readonly sent = new WeakSet<THREE.Texture>();
   private readonly forget = (e: { target: THREE.Texture }): void => void this.sent.delete(e.target);
-  private size = { w: 1, h: 1 };
+  /** Of the picture, in the pixels of a page. */
+  size = { w: 1, h: 1 };
   /** What hangs in front of the lens finds its place when the camera has found its own. */
   readonly afterAim = new Set<() => void>();
   readonly spot = new THREE.SpotLight(0xfff0cf, 0, 0, 0.26, 0.55, 0);

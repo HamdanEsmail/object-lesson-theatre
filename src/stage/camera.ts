@@ -19,6 +19,8 @@ export interface Subject {
   whole?: boolean;
   /** Words hang above the head: a close shot shows them too. */
   sign?: boolean;
+  /** Pixels of the photo for one world unit. */
+  grain?: number;
 }
 
 export interface Framing {
@@ -33,11 +35,15 @@ export interface Framing {
   /** Free space on one side, -1 left to 1 right: for a card, or for the look of somebody. */
   lead?: number;
   fov?: number;
+  /** Height of the picture on the screen, in the pixels of a page. */
+  tall?: number;
 }
 
 /** Room around the actors, as a share of the picture. Captions lie over the lower edge of wide pictures. */
 const EDGE = 0.05;
 const CAPTION = 0.13;
+/** So many times larger than in the photo a thing may be shown. Closer than that a face is a blotch, so the camera keeps its distance. */
+const BLOWN_UP = 3;
 
 type Box = { left: number; right: number; low: number; high: number; z: number; near: number };
 
@@ -60,9 +66,15 @@ function boxOf(s: Subject, size: ShotSize): Box {
   return whole;
 }
 
+/** Shows at least `need` world units from top to bottom, as long as there is more of somebody to be seen. */
+function asFarAs(need: number, box: Box, whole: Box): Box {
+  const has = box.high - box.low, all = whole.high - whole.low, k = all > has ? clamp((need - has) / (all - has)) : 0;
+  return k ? { ...box, left: mix(box.left, Math.min(box.left, whole.left), k), right: mix(box.right, Math.max(box.right, whole.right), k), low: mix(box.low, whole.low, k), high: mix(box.high, whole.high, k) } : box;
+}
+
 export function frame(who: readonly Subject[], o: Framing): Cam {
   const fov = o.fov ?? { wide: 34, full: 31, medium: 28, close: 25, tight: 22 }[o.size];
-  const boxes = who.map((s) => boxOf(s, o.size));
+  const boxes = who.map((s) => asFarAs(o.tall ? o.tall / ((s.grain ?? Infinity) * BLOWN_UP) : 0, boxOf(s, o.size), boxOf(s, 'full')));
   const extra = o.size === 'wide' ? 1.3 : 0;
   const left = Math.min(...boxes.map((b) => b.left)) - extra, right = Math.max(...boxes.map((b) => b.right)) + extra;
   const low = Math.min(...boxes.map((b) => b.low)), high = Math.max(...boxes.map((b) => b.high)) + extra * 0.8;

@@ -73,7 +73,7 @@ export function introducing(ctx: PieceContext, scene: Staging, freezes: readonly
       pose.squash += 0.2 * pulse(q, JUMP - 0.04, 0.2) - 0.08 * pulse(q, JUMP + 0.16, 0.2);
       const star = { ...subjectOf(puppet), x: 0, z: 0, feet: 0, top: puppet.tall + puppet.hat, faceX: puppet.build.face.x };
       if (narrow) star.top *= police ? 1.78 : 1.66;
-      const at = frame([star], { size: narrow ? 'full' : 'medium', aspect: world.aspect, push: clamp(q / freeze.long), lead: narrow ? 0 : side });
+      const at = frame([star], { size: narrow ? 'full' : 'medium', aspect: world.aspect, tall: world.size.h, push: clamp(q / freeze.long), lead: narrow ? 0 : side });
       show.draw(HELD);
 
       const slam = ramp(q, JUMP, SLAM, ease.in), away = 1 - ramp(left, 0, BACK * 0.8, ease.out);

@@ -21,27 +21,43 @@ const cards = (n: number, scenes: ReadonlyMap<number, ReadyScene>) => introducti
 const roles = (n: number, scenes: ReadonlyMap<number, ReadyScene>) => cards(n, scenes).map((c) => c.role);
 
 describe('introductions', () => {
-  it('stops after the first line that somebody says once the title is over, with the line and the voice of their card', () => {
+  it('shows the card before the first word of somebody new, with the line and the voice of that card', () => {
     const talk = scene(3, 'meet', [line('bob'), line('ann'), line('bob')]), found = cards(3, show(talk)), { beats } = timeBeats(talk, gaps);
     expect(found.map((c) => [c.role, c.card, c.clip?.url])).toEqual([['bob', 1, 'card-1'], ['ann', 0, 'card-0']]);
-    expect(found[0]!.at).toBeGreaterThan(beats[0]!.b);
-    expect(found[0]!.at).toBeLessThan(beats[1]!.a);
+    expect(found[0]!.at).toBeLessThan(beats[0]!.a);
+    expect(found[1]!.at).toBeGreaterThan(beats[0]!.b);
+    expect(found[1]!.at).toBeLessThan(beats[1]!.a);
     expect(found[0]!.long).toBeCloseTo(2.44);
   });
-  it('introduces nobody twice, and not before the title, inside, at the vote or under the stamp', () => {
+  it('never comes between a question and its answer, or cuts somebody off', () => {
+    for (const words of ['Will you always come back?', 'I really need to sit d...', 'Actually, it was…', 'That- that was—']) {
+      // Bob answers: his card waits until he has done so.
+      const talk = scene(3, 'meet', [line('ann'), line('ann', words), line('bob'), line('ann')]), found = cards(3, show(talk)), { beats } = timeBeats(talk, gaps);
+      expect(found.map((c) => c.role)).toEqual(['ann', 'bob']);
+      expect(found[1]!.at).toBeGreaterThan(beats[2]!.b);
+    }
+    expect(roles(3, show(scene(3, 'grill', [line('narrator', 'Who was it?'), line('bob', 'Not me?'), line('narrator')])))).toEqual([]);
+  });
+  it('stops a scene once, only the first meeting twice', () => {
+    const talk = (piece: 'meet' | 'quarrel') => show(scene(3, piece, [line('ann'), line('bob'), line('cat')]));
+    expect(roles(3, talk('meet'))).toEqual(['ann', 'bob']);
+    expect(roles(3, talk('quarrel'))).toEqual(['ann']);
+  });
+  it('introduces nobody twice, nobody who has long been talking, and nobody once the vote has begun', () => {
     const scenes = show(
-      scene(3, 'meet', [line('ann')]), scene(4, 'inside', [line('bob')]), scene(5, 'guess', [line('bob')]), scene(6, 'truth', [line('bob')]), scene(7, 'button', [line('ann'), line('bob')]), scene(8, 'end', [line('cat')]),
+      scene(3, 'meet', [line('ann', 'You?'), line('bob', 'Me?')]), scene(4, 'grill', [line('ann', 'You?'), line('bob', 'Me?')]), scene(5, 'quarrel', [line('bob')]),
+      scene(6, 'guess', [line('ann')]), scene(7, 'evidence', [line('cat')]), scene(8, 'end', [line('cat')]),
     );
-    expect([0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => roles(n, scenes))).toEqual([[], [], [], ['ann'], [], [], [], ['bob'], ['cat']]);
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => roles(n, scenes))).toEqual([[], [], [], ['ann'], [], [], [], [], []]);
   });
   it('introduces whoever comes through the door on the threshold', () => {
     const scenes = show(scene(3, 'entrance', [line('ann'), line('cat')], { opts: { who: 'cat' } }));
-    expect(roles(3, scenes)).toEqual(['cat', 'ann']);
+    expect(roles(3, scenes)).toEqual(['cat']);
     expect(cards(3, scenes)[0]!.at).toBeLessThan(gaps.head);
   });
   it('keeps out of the silence of the big moment', () => {
-    const scenes = show(scene(3, 'proof', [line('ann'), move('fx', ['ann', 'melt'], true), line('ann'), line('bob')]));
-    const big = timeBeats(scenes.get(3)!, gaps).beats[1]!;
+    const scenes = show(scene(3, 'meet', [move('fx', ['ann', 'melt'], true), line('ann'), line('bob')]));
+    const big = timeBeats(scenes.get(3)!, gaps).beats[0]!;
     for (const { at } of cards(3, scenes)) expect(at < big.a - 0.7 || at >= big.b).toBe(true);
     expect(roles(3, scenes)).toEqual(['ann', 'bob']);
   });
@@ -55,13 +71,13 @@ describe('introductions', () => {
     expect(roles(3, new Map([...show(scene(3, 'meet', [line('ann')])), [2, scene(2, 'stars', [], { skip: true })]]))).toEqual([]);
   });
 
-  it.each([['bath', bathScript], ['onion', onionScript]])('%s: everybody who speaks after the title is introduced once, between two words', (_, text) => {
+  it.each([['bath', bathScript], ['onion', onionScript]])('%s: the first of the cast are introduced before the vote, nobody twice, always between two words', (_, text) => {
     const { header, scenes } = readScript(text).script;
     const all = new Map(scenes.map((s): [number, ReadyScene] => [s.n, { ...s, clips: [], drawn: [], pins: [] }]));
     const found = scenes.flatMap((s) => introductions(s.n, all, header.cast, gapsOf)!.map((c) => ({ ...c, scene: all.get(s.n)! })));
-    const talks = scenes.filter((s) => !['wake', 'title', 'stars', 'inside', 'guess', 'truth'].includes(s.piece));
-    const spoken = new Set(talks.flatMap((s) => s.beats.flatMap((b) => (isLine(b) && header.cast.some((r) => r.id === b.who) ? [b.who] : []))));
-    expect(found.map((c) => c.role).toSorted()).toEqual([...spoken].toSorted());
+    expect(found.length).toBeGreaterThan(2);
+    expect(new Set(found.map((c) => c.role)).size).toBe(found.length);
+    for (const c of found) expect(c.scene.n).toBeLessThan(scenes.find((s) => s.piece === 'guess')!.n);
     for (const c of found) for (const b of timeBeats(c.scene, gaps).beats) if (isLine(b.beat)) expect(c.at < b.a || c.at > b.b).toBe(true);
   });
 });
@@ -77,7 +93,7 @@ describe('the clock of a scene with cards', () => {
   });
   it('speaks every line once, one after the other', () => {
     const film = withCards(found, beats), lines = film.filter((b) => isLine(b.beat));
-    expect(lines.map((b) => b.index)).toEqual([0, CARD_BEAT + 1, 2, CARD_BEAT]);
+    expect(lines.map((b) => b.index)).toEqual([CARD_BEAT + 1, 0, CARD_BEAT, 2]);
     lines.forEach((b, i) => i && expect(b.a).toBeGreaterThan(lines[i - 1]!.b));
     for (const b of lines) expect(b.b - b.a).toBeCloseTo(b.index >= CARD_BEAT ? 2 : beats[b.index]!.b - beats[b.index]!.a);
   });
