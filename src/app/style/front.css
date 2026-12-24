@@ -55,13 +55,23 @@
   .waking-wide { display: block }
   .waking { flex-basis: 300px; min-height: 260px }
   .front-logo { top: 26px; font-size: clamp(26px, 2.3vw, 34px); -webkit-text-stroke: 9px #5a0a1e; paint-order: stroke fill }
-  .waking-ask { left: 31%; right: auto; width: 41%; top: 4%; height: clamp(110px, 24cqh, 190px); padding: 3cqh 9cqw 0 3cqw }
-  .waking-ask .cray { font-size: clamp(22px, min(3.1cqw, 7.4cqh), 52px) }
+  .waking-ask { left: 31%; right: auto; width: 41%; top: 1%; height: clamp(98px, 21.5cqh, 176px); padding: 3cqh 9cqw 0 3cqw }
+  .waking-ask .cray { font-size: clamp(22px, min(3.1cqw, 6.6cqh), 48px); line-height: 1.02 }
+  /* in a low window one line, or the paper hides the eyes of the toast that speaks */
+  @container (max-height: 540px) and (min-width: 1000px) {
+    .waking-ask { left: 27%; width: 50%; height: 78px; padding: 16px 3cqw 0 }
+    .waking-ask .cray { font-size: min(2.2cqw, 30px); white-space: nowrap }
+  }
   .waking-say { font-size: 21px; padding: 11px 18px 9px }
   .at-teapot { right: 20%; top: 58% }
   .at-napkin { right: 1.5%; top: 92% }
   .at-omelette { left: 40%; top: 88% }
   .at-bread { left: 30%; top: 46% }
+  @container (max-height: 470px) and (min-width: 1000px) {
+    .waking svg.waking-wide { height: calc(100% + 40px) }
+    .at-bread, .at-teapot { margin-top: 20px }
+    .at-napkin { right: 14.5%; top: 80% } .at-omelette { left: 52%; top: 80% }
+  }
   .front-phone { display: flex; align-items: center; gap: 14px; color: var(--blush); font: 700 17px/1.2 var(--text) }
   .front-phone .qr { width: 104px }
   .front-foot { grid-template-columns: 1fr auto auto; align-items: center; gap: 24px 40px; padding: 34px var(--edge) 22px }
