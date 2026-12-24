@@ -1,0 +1,30 @@
+# What is not ours
+
+Everything else in this repository was written, drawn or composed for Object Lesson: every set, every paper thing, all music and all noises.
+
+## Photos
+
+All tables that come with the app are in the public domain (CC0), found through the [PD12M](https://huggingface.co/datasets/Spawning/PD12M) catalogue. No visitor's photo is in this repository.
+
+| Table | Where it is used | Number in the catalogue |
+|---|---|---|
+| Breakfast | "Use our breakfast", *The Fall Guy* | `bcf198bad101c5a17a1f91456762df16`, from Wikimedia Commons |
+| Waffles | *Made from Scratch* | [`bed97c23bac01b30be432237d02edfe9`](https://pd12m.s3.us-west-2.amazonaws.com/images/5615d1c4-7659-5a96-861e-8121b74a8dc3.jpeg) |
+| Tray | *Falling for You* | [`71b8821962ca7f68fb2a7196241385cc`](https://pd12m.s3.us-west-2.amazonaws.com/images/f9c401fb-604c-50f8-bb4a-8b0f485c975d.jpeg) |
+| Candle | *The Songs That Stay* | [`bf6221eb1f7a8e8333fab3dcda9c5190`](https://pd12m.s3.us-west-2.amazonaws.com/images/3d3b438d-43b2-5da2-9b28-7c4393c12bdb.jpeg) |
+
+## Voices
+
+Every voice is synthetic and comes from the catalogue of AssemblyAI's text to speech. None was made from a recording of ours, none imitates somebody.
+
+## Sound
+
+The orchestra is the sound font [FluidR3 GM](https://packages.debian.org/sid/fluid-soundfont-gm) by Frank Wen (MIT), the audience is spoken by [Kokoro 82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0). How the music and the noises are made stands in [`tools/sound`](../tools/sound/README.md).
+
+## Models in the workshop
+
+SAM 2.1 hiera tiny by Meta (Apache 2.0) and LaMa by Samsung Research (Apache 2.0). See [`workshop`](../workshop/README.md).
+
+## Fonts
+
+[Shrikhand](https://fonts.google.com/specimen/Shrikhand), [Lilita One](https://fonts.google.com/specimen/Lilita+One), [Baloo 2](https://fonts.google.com/specimen/Baloo+2) and [Gochi Hand](https://fonts.google.com/specimen/Gochi+Hand), all under the SIL Open Font License.

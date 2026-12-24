@@ -1,6 +1,6 @@
 import { FILMS } from '@shared/words';
 import { useEffect } from 'react';
-import { RECORDED } from '../show/recorded';
+import { KEPT } from '../show/recorded';
 import { linkTo } from '../route';
 import '../style/shows.css';
 
@@ -12,19 +12,20 @@ export default function ShowsPage() {
       <header className="bar"><a className="logo" {...linkTo('/')}>Object Lesson</a></header>
       <div className="wrap wide shows">
         <h1>Now showing</h1>
-        <p>Two shows from our breakfast table. They start at once.</p>
+        <p>The app made every one of these films by itself, from one photo and one question, in a little over a minute. They start at once.</p>
         <ul>
-          {Object.entries(RECORDED).map(([id, { kind, title, question }]) => (
+          {Object.entries(KEPT).map(([id, { kind, title, question, ...more }]) => (
             <li key={id}>
               <a className="poster" {...linkTo(`/s/${id}`)}>
-                <img src={`/pictures/film-${kind}.webp`} alt="" />
+                <img src={`/shows/${id}/poster.webp`} alt="" width="800" height="475" loading="lazy" />
                 <span className="poster-title">{title}</span>
                 <span className="cray">{question}</span>
-                <span className="poster-kind">{FILMS[kind].ticket}</span>
+                <span className="poster-kind">{'quiet' in more ? 'A quiet film, without a vote' : FILMS[kind].ticket}</span>
               </a>
             </li>
           ))}
         </ul>
+        <p className="small">The photos are free ones from public collections. No visitor’s table is ever shown here.</p>
         <a className="btn" {...linkTo('/new')}>Make one from your own table</a>
       </div>
     </main>

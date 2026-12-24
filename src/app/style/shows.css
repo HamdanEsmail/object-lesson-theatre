@@ -5,7 +5,7 @@
 .poster { display: grid; gap: 4px; padding: 12px 12px 16px; background: var(--cream); border-radius: 6px; box-shadow: var(--lift); text-decoration: none; text-align: center; transition: rotate .2s, scale .2s; justify-items: center }
 li:nth-child(odd) .poster { rotate: -1.2deg } li:nth-child(even) .poster { rotate: 1deg }
 .poster:hover { rotate: 0deg !important; scale: 1.02 }
-.poster img { width: 100%; aspect-ratio: 16 / 9.5; object-fit: cover; border-radius: 3px }
+.poster img { width: 100%; height: auto; aspect-ratio: 16 / 9.5; object-fit: cover; border-radius: 3px }
 .poster-title { margin-top: -28px; font: 400 40px/1 var(--show); color: var(--sun); -webkit-text-stroke: 9px #5a0a1e; paint-order: stroke fill }
 .poster .cray { font-size: 25px; margin-top: 6px }
 .poster-kind { color: #6d3b52; font: 400 16px/1.2 var(--loud) }

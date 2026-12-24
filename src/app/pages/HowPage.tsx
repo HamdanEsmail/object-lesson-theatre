@@ -20,10 +20,11 @@ export default function HowPage() {
       <header className="bar"><a className="logo" {...linkTo('/')}>Object Lesson</a></header>
       <div className="wrap how">
         <h1>What happens in that minute</h1>
+        <p>In our last test the curtain rose 72 seconds after the question, in the middle of nine films. The fastest took 62 seconds, the slowest 112.</p>
         <ol>{STEPS.map(([name, what], i) => <li key={name} className="paper"><b>{i + 1}</b><h2>{name}</h2><p>{what}</p></li>)}</ol>
         <h2>What we promise</h2>
         <p>Where experts still argue, or where we made something simpler, the programme says so. Where we find nothing we trust, there is no show. Questions about illness or grief get a quiet scene without jokes.</p>
-        <p>Photos, spoken questions and shows are deleted after a day, unless you press “Keep the film”. Only people who have the link of a show can open it.</p>
+        <p>Photos, spoken questions and shows are deleted after a day, unless you press “Keep the film”. Only people who have the link of a show can open it. When something breaks, Sentry tells us what and where, without your photo or your question.</p>
         <a className="btn" {...linkTo('/new')}>Try it with your table</a>
       </div>
     </main>

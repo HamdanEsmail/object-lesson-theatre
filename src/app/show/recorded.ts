@@ -1,37 +1,47 @@
+import type { FilmKind } from '@shared/words';
 import type { ReadyScene, ShowView } from '@shared/types';
 import { useEffect, useState } from 'react';
 import { ownTable } from '../table';
 import type { ShowData } from './data';
 import { useOwnEvening } from './own';
 
-/** Shows that are always there: they need no workshop, no writer and no connection to the house. */
-export const RECORDED = {
-  'the-big-soak': { kind: 'detective', title: 'The Big Soak', question: 'Why do my fingers go wrinkly in the bath?', load: () => import('@shared/examples/bath').then((m) => [m.bathScript, m.bathSheet] as const) },
-  'toxic-love': { kind: 'soap', title: 'Toxic Love', question: 'Why do onions make me cry?', load: () => import('@shared/examples/onion').then((m) => [m.onionScript, m.onionSheet] as const) },
+/** Films that the app made itself, from one photo and one question, kept with their voices by `tools/record.mjs`. */
+export const KEPT = {
+  'the-fall-guy': { kind: 'detective', title: 'The Fall Guy', question: 'Why does toast always fall butter side down?' },
+  'made-from-scratch': { kind: 'soap', title: 'Made from Scratch', question: 'Why do onions make us cry but not carrots?' },
+  'falling-for-you': { kind: 'soap', title: 'Falling for You', question: 'Why do we feel sleepy after eating?' },
+  'the-songs-that-stay': { kind: 'soap', title: 'The Songs That Stay', question: 'Why does Grandpa forget my name but still know all his old songs?', quiet: true },
+} as const satisfies Record<string, { kind: FilmKind; title: string; question: string; quiet?: true }>;
+/** The two plays that people wrote as models for the writer. They have no voices, only words, and stand on no poster. */
+const MODELS = {
+  'the-big-soak': { kind: 'detective', load: () => import('@shared/examples/bath').then((m) => [m.bathScript, m.bathSheet] as const) },
+  'toxic-love': { kind: 'soap', load: () => import('@shared/examples/onion').then((m) => [m.onionScript, m.onionSheet] as const) },
 } as const;
-export type RecordedId = keyof typeof RECORDED;
-export const isRecorded = (code: string): code is RecordedId => code in RECORDED;
+export type RecordedId = keyof typeof KEPT | keyof typeof MODELS;
+export const isRecorded = (code: string): code is RecordedId => code in KEPT || code in MODELS;
 
 /** A recorded show in the same shape as a live one. */
 export function useRecordedShow(id: RecordedId): ShowData | undefined {
-  const [show, setShow] = useState<{ view: ShowView; scenes: ReadyScene[] } | undefined>();
+  const [show, setShow] = useState<Whole>();
   useEffect(() => void open(id).then(setShow), [id]);
   return useOwnEvening(show?.view ?? null, show?.scenes ?? [], show?.view.programme ?? null) ?? undefined;
 }
 
-async function open(id: RecordedId) {
-  const { kind, load } = RECORDED[id];
-  const [[text, sheet], table, { lastScene, readScript }, { pinsIn }] = await Promise.all([load(), ownTable(), import('@shared/script'), import('@shared/pins')]);
+interface Whole {
+  view: ShowView;
+  scenes: ReadyScene[];
+}
+const open = (id: RecordedId): Promise<Whole> => (id in MODELS ? model(id as keyof typeof MODELS) : fetch(`/shows/${id}/show.json`).then((r) => r.json() as Promise<Whole>));
+
+async function model(id: keyof typeof MODELS): Promise<Whole> {
+  const { kind, load } = MODELS[id];
+  const [[text, sheet], table, { lastScene, readScript }, { pinsIn }, { programmeOf }] = await Promise.all([load(), ownTable(), import('@shared/script'), import('@shared/pins'), import('@shared/programme')]);
   const { header, scenes } = readScript(text).script;
-  const say = new Map(sheet.facts.map((f) => [f.id, f]));
   const view: ShowView = {
     code: id, kind, tone: sheet.tone, question: sheet.question, status: 'done', mark: 'before', yours: false,
     photo: { id: `table:${table.id}`, status: 'ready', photoUrl: `/tables/${table.id}/photo.jpg`, emptyUrl: `/tables/${table.id}/empty.jpg`, width: table.width, height: table.height, things: table.things, steps: [] },
     grumbles: [], ask: sheet.ask, choices: sheet.choices.map(({ text: t }) => ({ text: t })), header, last: lastScene(header), hint: null,
-    programme: {
-      answer: sheet.answer, facts: sheet.facts, sources: sheet.sources, doubt: sheet.doubt?.text ?? null, tryIt: sheet.tryIt, right: sheet.choices.findIndex((c) => c.right),
-      why: sheet.choices.map((c) => c.why), steps: sheet.chain.flatMap((f) => say.get(f)?.say ?? []),
-    },
+    programme: programmeOf(sheet),
     steps: [], cost: null, keep: true,
   };
   const ready = scenes.map((scene): ReadyScene => ({

@@ -1,5 +1,6 @@
 import { v } from 'convex/values';
 import { MOST_LETTERS } from '../writer';
+import { programmeOf } from '../shared/programme';
 import { lastScene, plainEnding } from '../shared/script';
 import type { Programme, ReadyScene, ShowProblem, ShowView } from '../shared/types';
 import type { Voice } from '../shared/words';
@@ -81,7 +82,7 @@ export const view = query({
       ask: show.sheet?.ask || null,
       choices: choicesOf(show),
       header: show.header ?? null, last: show.last ?? null, hint: show.hint ?? null,
-      programme: show.mark === 'finished' ? programmeOf(show) : null,
+      programme: show.mark === 'finished' && show.sheet ? programmeOf(show.sheet) : null,
       steps: steps.map(stepView),
       cost: show.status === 'done' ? await costOfShow(ctx, show, steps) : null,
       keep: show.keep,
@@ -94,7 +95,7 @@ export const programme = query({
   args: { code: v.string() },
   handler: async (ctx, { code }): Promise<Programme | null> => {
     const show = await byCode(ctx, code);
-    return show?.status === 'done' ? programmeOf(show) : null;
+    return show?.status === 'done' && show.sheet ? programmeOf(show.sheet) : null;
   },
 });
 
@@ -104,16 +105,6 @@ async function photoOf(ctx: QueryCtx, show: Doc<'shows'>) {
 }
 
 export const choicesOf = (show: Doc<'shows'>) => (show.sheet?.choices ?? []).map(({ text }) => ({ text }));
-
-function programmeOf({ sheet }: Doc<'shows'>): Programme | null {
-  if (!sheet) return null;
-  const step = (id: string) => sheet.facts.filter((f) => f.id === id).map((f) => f.simply ?? f.say);
-  return {
-    answer: sheet.answer, facts: sheet.facts, sources: sheet.sources, doubt: sheet.doubt?.text ?? null, tryIt: sheet.tryIt,
-    right: sheet.choices.findIndex((c) => c.right), why: sheet.choices.map((c) => c.why),
-    steps: [...new Set(sheet.chain.flatMap(step))].slice(0, 4),
-  };
-}
 
 async function costOfShow(ctx: QueryCtx, show: Doc<'shows'>, steps: Doc<'steps'>[]) {
   const all = [...steps, ...(show.photo ? await stepsOf(ctx, { photo: show.photo }) : [])];
