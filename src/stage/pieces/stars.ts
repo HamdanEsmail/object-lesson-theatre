@@ -40,8 +40,9 @@ export function introducing(ctx: PieceContext, scene: Staging, freezes: readonly
   const cards = new Map(freezes.map((freeze) => {
     const role = film.role(freeze.role)!, thing = things.get(role.body), paper = role.body.replace('paper:', '');
     const as = thing ? `The ${thing.name}` : `A paper ${header.papers.find((p) => p.id === paper)?.label ?? paper}`;
+    const seen = thing ? { photo: film.table.photo, thing } : null;
     return [freeze, {
-      words: new HudCard(world, police ? policeFile(freeze.card + 1, as, role.name, role.part) : starText(as, role.name, role.part, film.kind)),
+      words: new HudCard(world, police ? policeFile(freeze.card + 1, as, role.name, role.part, seen) : starText(as, role.name, role.part, film.kind, seen)),
       show: new Performance({ ...ctx, beats: [] }, [role.id], [{ x: 0, z: 0 }], (id) => poseOf(film, id)),
       mood: moodFace(poseOf(film, role.id)), colour: contrast(police ? NIGHTS : VELVETS, freeze.card, thing?.colour), side: freeze.card % 2 ? 1 : -1,
     }];
@@ -77,7 +78,7 @@ export function introducing(ctx: PieceContext, scene: Staging, freezes: readonly
 
       const slam = ramp(q, JUMP, SLAM, ease.in), away = 1 - ramp(left, 0, BACK * 0.8, ease.out);
       words.set({
-        x: (narrow ? 0.5 : side < 0 ? 0.275 : 0.725) + away * side * -0.7, y: narrow ? (police ? 0.225 : 0.24) : 0.44, w: narrow ? 0.88 : 0.46, tall: narrow ? 0.4 : 0.7,
+        x: (narrow ? 0.5 : side < 0 ? 0.275 : 0.725) + away * side * -0.7, y: narrow ? (police ? 0.225 : 0.24) : 0.44, w: narrow ? 0.88 : 0.46, tall: narrow ? 0.42 : police ? 0.7 : 0.84,
         alpha: ramp(q, JUMP, SLAM * 0.5), k: mix(2.4, 1, slam) * (1 - 0.06 * pulse(q, JUMP + SLAM, 0.16)), rz: mix(-0.22, -0.03, slam),
       });
       ground.set({ colour: card.colour, k: film.calm ? 1 : out, x: narrow ? 0 : side * -0.42, y: narrow ? -0.35 : 0.05, turn: 0.05 * q });

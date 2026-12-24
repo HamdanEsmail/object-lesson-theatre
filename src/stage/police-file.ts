@@ -1,12 +1,15 @@
+import type { Thing } from '@shared/types';
 import { type Ink, paintedLater } from './canvas';
 import { fitFont, stampArt } from './cards';
+import type { PhotoSource } from './cut';
 import { LOUD, SHOW, TEXT } from './fonts';
 import { TAU } from './math';
+import { snapshot } from './snapshot';
 
 const INK = '#1b2433';
 
-/** Who plays whom in a detective case: a folder with a sheet in it and a stamp on top. */
-export function policeFile(n: number, as: string, name: string, part: string): HTMLCanvasElement {
+/** Who plays whom in a detective case: a folder with a sheet in it, a stamp on top, and the photo in which the suspect was seen. */
+export function policeFile(n: number, as: string, name: string, part: string, seen: { photo: PhotoSource; thing: Thing } | null): HTMLCanvasElement {
   return paintedLater(1120, 800, (g) => {
     const stamp = stampArt(part.toUpperCase());
     g.save();
@@ -31,19 +34,26 @@ export function policeFile(n: number, as: string, name: string, part: string): H
     g.fillRect(-414, -270, 3, 560);
 
     g.fillStyle = INK;
-    fitFont(g, `${as}, as`, TEXT, 62, 780);
-    g.fillText(`${as}, as`, 0, -214);
+    const middle = seen ? 122 : 0, room = seen ? 600 : 850;
+    fitFont(g, `${as}, as`, TEXT, 62, room);
+    g.fillText(`${as}, as`, middle, -214);
     const cut = name.lastIndexOf(' '), rows = cut > 0 && name.length > 11 ? [name.slice(0, cut), name.slice(cut + 1)] : [name];
-    const size = Math.min(...rows.map((r) => fitFont(g, r, SHOW, rows.length > 1 ? 122 : 160, 850)));
+    const size = Math.min(...rows.map((r) => fitFont(g, r, SHOW, rows.length > 1 ? 122 : 160, room)));
     g.font = `${size}px ${SHOW}`;
-    rows.forEach((r, i) => g.fillText(r, 0, -30 + (i - (rows.length - 1) / 2) * size * 0.98));
+    rows.forEach((r, i) => g.fillText(r, middle, -30 + (i - (rows.length - 1) / 2) * size * 0.98));
     // the stamp was pressed on in a hurry
     const w = Math.min(760, (stamp.width / stamp.height) * 170);
     g.rotate(-0.045);
     g.globalAlpha = 0.95;
     g.drawImage(stamp, -w / 2, 204 - (w * stamp.height) / stamp.width / 2, w, (w * stamp.height) / stamp.width);
     g.globalAlpha = 1;
-    clip(g);
+    if (!seen) return clip(g);
+    g.save();
+    g.translate(-352, -92);
+    g.rotate(-0.07);
+    snapshot(g, seen.photo, seen.thing, 290);
+    g.restore();
+    clip(g, -712);
   });
 }
 
@@ -61,7 +71,8 @@ function folder(g: Ink) {
   g.stroke();
 }
 /** A paper clip at the upper edge. */
-function clip(g: Ink) {
+function clip(g: Ink, x = 0) {
+  g.translate(x, 0);
   g.strokeStyle = '#8b99a8';
   g.lineWidth = 9;
   g.lineCap = 'round';

@@ -13,12 +13,12 @@ export function report(error: unknown): void {
   send?.(error);
 }
 
-/** Sentry comes after the page is there: nobody waits for it. No names, questions or photos are sent. */
+/** Sentry comes after the page is there: nobody waits for it. No names, questions, photos or addresses of visitors are kept. */
 export function watchForErrors(): void {
   const dsn = import.meta.env.VITE_SENTRY_DSN as string | undefined;
   if (!dsn) return;
   void import('@sentry/react').then((sentry) => {
-    sentry.init({ dsn, defaultIntegrations: false, initialScope: { tags: { side: 'page' } }, integrations: [sentry.globalHandlersIntegration(), sentry.dedupeIntegration()] });
+    sentry.init({ dsn, dataCollection: { userInfo: false }, defaultIntegrations: false, initialScope: { tags: { side: 'page' } }, integrations: [sentry.globalHandlersIntegration(), sentry.dedupeIntegration()] });
     send = (error) => sentry.captureException(error);
   });
 }

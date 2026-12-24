@@ -1,7 +1,10 @@
+import type { Thing } from '@shared/types';
 import type { FilmKind } from '@shared/words';
 import { type Ink, canvas, gold, inkOf, painted, rimmed, shade } from './canvas';
+import type { PhotoSource } from './cut';
 import { SHOW, LOUD, TEXT } from './fonts';
 import { clamp } from './math';
+import { snapshot } from './snapshot';
 
 /** Everything with words on it: title, star cards, quotes, signs, stamps. Painted once, then hung up like any other paper. */
 
@@ -90,9 +93,18 @@ export function ribbon(text: string, kind: FilmKind): HTMLCanvasElement {
   }));
 }
 
-/** Who plays whom: "The teapot, as" / Inspector Pott / the detective. */
-export function starText(as: string, name: string, part: string, kind: FilmKind): HTMLCanvasElement {
-  return cropped(painted(1100, 620, (g) => {
+/** Who plays whom: "The teapot, as" / Inspector Pott / the detective, and how the teapot stood on the table. */
+export function starText(as: string, name: string, part: string, kind: FilmKind, seen: { photo: PhotoSource; thing: Thing } | null): HTMLCanvasElement {
+  const print = 300, high = seen ? 250 : 0;
+  return cropped(painted(1100, 620 + high, (g) => {
+    if (seen) {
+      g.save();
+      g.translate(550, print * 0.57);
+      g.rotate(0.05);
+      snapshot(g, seen.photo, seen.thing, print);
+      g.restore();
+      g.translate(0, high);
+    }
     const { rim } = PALETTES[kind];
     g.lineJoin = 'round';
     g.textAlign = 'center';
