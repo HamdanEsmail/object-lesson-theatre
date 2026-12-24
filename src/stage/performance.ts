@@ -210,16 +210,16 @@ export class Performance {
 
 export function subjectOf(puppet: Puppet): Subject {
   const { pose, build } = puppet, k = pose.scale;
-  const lying = Math.abs(Math.sin(pose.rz)), up = 1 - lying;
+  const lying = Math.abs(Math.sin(pose.rz)), up = 1 - lying, headDown = Math.cos(pose.rz) < 0;
   // whoever is stretched is taller than usual, whoever is squashed flat is low and wide; a mere twitch does not count
   const long = 1 + Math.max(0, -pose.squash - 0.1) - Math.max(0, pose.squash - 0.2), flat = Math.max(0, pose.squash - 0.2);
   const half = (build.width / 2) * k * (1 + flat * 0.55) + 0.3, tall = (build.height * long + build.legs * pose.legs) * k;
   const faceY = (build.face.y * long + build.legs * pose.legs) * k;
   return {
     x: pose.x - Math.sin(pose.rz) * tall * 0.5, z: pose.z, half: half * up + tall * 0.5 * lying + 0.1 + 0.4 * lying,
-    feet: pose.y, top: pose.y + tall * up + half * 2 * lying + (up > 0.9 ? puppet.hat * k : 0),
-    faceX: pose.x + build.face.x * k * up - Math.sin(pose.rz) * faceY + pose.bend * 0.35 * build.face.y * k,
-    faceY: pose.y + faceY * up + (lying > 0.1 ? half * lying * 0.7 : 0), faceR: build.face.r * k, grain: puppet.grain / k,
+    feet: headDown ? pose.y - (tall + puppet.hat * k) * up : pose.y, top: pose.y + (headDown ? 0 : tall * up) + half * 2 * lying + (up > 0.9 && !headDown ? puppet.hat * k : 0),
+    faceX: pose.x + build.face.x * k * up * (headDown ? -1 : 1) - Math.sin(pose.rz) * faceY + pose.bend * 0.35 * build.face.y * k,
+    faceY: pose.y + (headDown ? -faceY : faceY) * up + (lying > 0.1 ? half * lying * 0.7 : 0), faceR: build.face.r * k, grain: puppet.grain / k,
   };
 }
 

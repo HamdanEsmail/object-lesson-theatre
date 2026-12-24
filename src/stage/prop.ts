@@ -30,7 +30,7 @@ export function makeProp(film: Film, show: Performance, id: string, d: Doing, wa
     id, sprite, at, size, from: d.verb === 'fx' ? d.a - 0.5 : d.a, until: Infinity, ...place,
     shape: {
       x: 0, y: 0, z: 0, ry: 0, rz: 0, scale: 1, squash: 0, bend: 0, curl: 0, puff: 0, ripple: 0, sag: 0, gap: 0, width: sprite.w, height: sprite.h,
-      colour: css(sheetOf(sprite)?.cut.colour ?? [120, 160, 220]), surface: newSurface(), flame: null,
+      colour: css(sheetOf(sprite)?.cut.colour ?? [120, 160, 220]), surface: newSurface(), flame: null, stand: 0, hat: 0,
       top() {
         const tall = this.height * this.scale;
         return { x: this.x - Math.sin(this.rz) * tall, y: this.y + Math.cos(this.rz) * tall, z: this.z };

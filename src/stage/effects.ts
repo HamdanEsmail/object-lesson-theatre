@@ -15,6 +15,8 @@ export interface Shape {
   scale: number; squash: number; bend: number; curl: number; puff: number; ripple: number; sag: number; gap: number;
   /** World size, for the things that fly around it, and the colour of the body, for what drops from it. */
   width: number; height: number; colour: string;
+  /** How much of the height are legs, which nobody can squash, and how far a hat stands above it. */
+  stand: number; hat: number;
   surface: Surface;
   /** Where its highest point is now, hat included, and where the flame in its picture sits, if it has one. */
   top(): Place;
@@ -120,6 +122,8 @@ export function affect(effect: Effect, s: Shape, m: Moment, bits: Bits): void {
     case 'swell': s.puff += 4.6 * jerks(k); s.squash += 0.12 * k; s.scale *= mix(1, 1.18, k); s.rz += 0.05 * Math.sin(u * 5) * k; break;
     case 'squash':
       s.squash += 0.62 * amount * ease.bounce(k / amount);
+      // whoever stands on their head sinks from above
+      if (Math.cos(s.rz) < 0) s.y -= 0.62 * amount * ease.bounce(k / amount) * (s.height + s.hat - s.stand) * s.scale;
       ring(s, bits, since - 0.25);
       dust(s, bits, since - 0.2, 1.4);
       break;
@@ -298,7 +302,15 @@ export function affect(effect: Effect, s: Shape, m: Moment, bits: Bits): void {
       for (let i = 0; i < 5; i++) bits.add('cloud', s.x + (i - 2) * s.width * 0.22, s.y - 0.1 - 0.08 * Math.sin(u * 3 + i), s.z + 0.1 + 0.03 * i, (i % 2 ? 0.75 : 0.95) * k, 0.1 * Math.sin(u * 2 + i), { wide: 1.25 });
       break;
     case 'spin':
-      s.ry += TAU * 3 * ease.soft(k);
+      if (amount === AMOUNT.half) {
+        // around its own middle, and it comes down on its head
+        const e = ease.soft(clamp(k / amount)), half = ((s.height + s.hat) * s.scale) / 2;
+        s.rz = mix(s.rz, -Math.PI, e);
+        s.x += Math.sin(s.rz) * half * e;
+        s.y += (1 - Math.cos(s.rz)) * half * e + 0.9 * Math.sin(Math.PI * e);
+        break;
+      }
+      s.ry += TAU * 3 * ease.soft(clamp(k / amount));
       for (let i = 0; i < 5 && k < 1; i++) bits.add('dash', s.x, s.y + (0.15 + i * 0.18) * s.height, front, 0.16 * pulse(k, 0, 1), 0, { wide: 22 * s.width * (0.6 + 0.4 * hash(i)) });
       break;
     case 'sparkle': sparks(s, bits, u, k); f.glow.value = Math.max(f.glow.value, 0.16 * k); break;

@@ -26,7 +26,7 @@ answer: one or two sentences that a ten-year-old understands and can repeat. The
 picture: the one visible change that is the answer, something that can be shown with paper: "the vessels under the skin get tight, and the skin above them sinks into folds". Not a summary, one thing that moves.
 
 ask and choices: in the middle of the film the family votes between three answers.
-- ask: at most nine words. Nearly always the visitor's question itself, short. The film puts it to the family, so "our cat" and "my ears" become "your cat" and "your ears", and "me" becomes "you". This is what they want to know, so this is what they guess. Only if nearly every adult could explain that answer correctly, ask the next thing: what helps, what happens if, which one wins. Never something with fire, knives or anything else that a child must not copy.
+- ask: at most nine words, in correct everyday English ("but plastic does not?", never "but plastic not?"). Nearly always the visitor's question itself, short. The film puts it to the family, so "our cat" and "my ears" become "your cat" and "your ears", and "me" becomes "you". This is what they want to know, so this is what they guess. Only if nearly every adult could explain that answer correctly, ask the next thing: what helps, what happens if, which one wins. Never something with fire, knives or anything else that a child must not copy.
 - If the question assumes something false, ask it as the family did. The right choice says that it is not so ("Nothing. It isn't"), between two tempting reasons.
 - One choice is right, literally right for the real thing, and proven by your facts.
 - One wrong choice is what most people really believe: common = true.

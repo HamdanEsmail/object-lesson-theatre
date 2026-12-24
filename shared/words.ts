@@ -209,7 +209,7 @@ export const EFFECTS = {
   out: 'its flame goes out, a thread of smoke rises', lit: 'its flame burns, or burns again',
   smoke: 'light smoke rises from its top', freeze: 'frost creeps over it', melt: 'drips and sags', shiver: 'trembles', drip: 'drops fall from it',
   crack: 'cracks run through it', split: 'breaks into two halves', multiply: 'becomes many small copies', sink: 'sinks into the ground',
-  float: 'rises into the air', spin: 'turns round', sparkle: 'sparkles clean', vanish: 'dissolves',
+  float: 'rises into the air', spin: 'turns round; half = turns over and stays head down', sparkle: 'sparkles clean', vanish: 'dissolves',
   foam: 'foam wells up over its brim', bag: 'sits in a clear airtight bag',
   bitten: 'crunch: a piece is bitten out of it', splash: 'drops fly out of it on all sides, a puddle stays',
 } as const;

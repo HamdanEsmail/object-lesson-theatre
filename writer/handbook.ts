@@ -60,7 +60,7 @@ The audience believes what it SEES. What a move shows, exactly as the table of m
 # Lines that a voice can play
 
 The mood moves the face. The voice sees only your words, so the feeling has to be IN them.
-- Spoken English with contractions, three to twelve words, whole sentences or cries. Then a short one. Long and short in turn.
+- Spoken English with contractions, three to twelve words, whole sentences or cries. Then a short one.
 - CAPITALS for the one word that is stressed, in every second or third line. An exclamation mark for heat, a question mark for a rising voice, a comma or "..." for a held breath, once per line.
 - People hesitate, stop and start: "I... I was only here for the salad." "That- that is my WIFE." Now and then a line begins with ugh, psst, well or ha.
 - Never a stage direction inside the text, no brackets, no asterisks, no emoji, no abbreviations. Numbers as words.
@@ -123,7 +123,7 @@ ${gentle ? '' : `- id = a wrong choice
 
 - body: t1, t2 … is a thing from the photo, paper:drop a figure cut from paper (any word from the pictures, or the id of a PAPER). The audience reads "A paper drop, as Big Water", so use a PAPER when the bare word does not fit: "ice cube", not "ice". At least two bodies come from the photo. No body and no voice twice.
 - In wake only bodies from the photo speak.${gentle ? '' : `
-- There is no scene in which the cast is presented. At somebody's first line after wake the picture stands still and the narrator says name and intro. Two or three speak in the first scene after wake, the others later, one by one, all of them before the vote.`}
+- There is no scene in which the cast is presented. At somebody's first line after wake the narrator says name and intro. Two or three speak in the first scene after wake, the others later, one by one, all of them before the vote.`}
 - Every line has a mood; gesture and "to" when they help. "to us" speaks to the family. narrator is the voice-over and needs no CAST.
 - Words from the pictures can be used directly; a PAPER is only for another label or a new drawing, at most two new drawings.
 - Shown in somebody's hand a paper is small. For a big moment show it alone.
