@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** claude-opus-5-6, claude-sonnet-5-6, claude-haiku-5-5; SAM 2.1 and LaMa in the sandbox; AssemblyAI speech to text and text to speech
 - **Started:** 2026-12-23T12:38:40Z
-- **Last updated:** 2026-12-24T12:15:00Z
+- **Last updated:** 2026-12-24T14:39:00Z
 
 ## Partner evidence
 
@@ -21,7 +21,7 @@
 - **Firecrawl:** finds and reads the pages that the answer sheet quotes from (`convex/partners/firecrawl.ts`, `writer/research.ts`)
 - **Daytona:** a sandbox with our own snapshot cuts the things out of the photo and empties the table (`convex/partners/daytona.ts`, `convex/workshops.ts`, `workshop/app.py`)
 - **AssemblyAI:** speaks every line of the actors and understands spoken questions (`convex/partners/voices.ts`, `convex/hearing.ts`)
-- **Sentry:** errors of the page and of the backend (`src/app/errors.ts`, `convex/lib/report.ts`)
+- **Sentry:** errors of the page and of the backend, and one timeline for every film with the seconds of each step (`src/app/errors.ts`, `convex/lib/report.ts`, `convex/telemetry.ts`)
 
 ## Log
 
@@ -49,6 +49,12 @@ tangled, foam, cheese strings, a cat that turns over. Whoever reads the pages no
 look follows when a piece is missing. Fifth test: 7 and 4 of ten, no wrong spoken line, four wrong pictures.
 
 ### 2026-12-24 - 603fdbd
-The four pictures are repaired, and what happens to somebody stays until the curtain: who broke stays broken. Each actor is
+The four pictures are repaired, and what happens to somebody stays until the curtain: who broke stays broken. Most actors are
 introduced beside a photo of the thing on the table. Errors of the page and the backend go to Sentry. A missing piece of an
 answer is looked up in Wikipedia by title. Five films that the app made play at `/shows` without waiting (`public/shows/`).
+
+### 2026-12-24 - 93e1e5b
+The front page plays twenty seconds of a real film, and one tap starts one. What a line says is seen: actors sit, stick, bite
+and splash, and caffeine takes a seat (`src/stage/rigs/lock.ts`). Two new films by the live app make it seven at `/shows`, with
+a list of what we changed by hand. Limits per day and per device (`.github/house.json`), "Delete photo and film", and a
+timeline of every film in Sentry (`convex/telemetry.ts`). `/how` follows one film from the photo to the curtain.
