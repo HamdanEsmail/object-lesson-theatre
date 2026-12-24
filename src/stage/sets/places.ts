@@ -10,7 +10,9 @@ import { villa } from './villa';
 const ROOMS: Record<Place, Record<FilmKind, (stuff: SetStuff) => StageSet>> = {
   room: { soap: villa, detective: office },
   kitchen: { soap: (stuff) => kitchen(stuff, 'soap'), detective: (stuff) => kitchen(stuff, 'detective') },
-  cabin: { soap: (stuff) => cabin(stuff, 'soap'), detective: (stuff) => cabin(stuff, 'detective') },
+  plane: { soap: (stuff) => cabin(stuff, 'soap', 'plane'), detective: (stuff) => cabin(stuff, 'detective', 'plane') },
+  train: { soap: (stuff) => cabin(stuff, 'soap', 'train'), detective: (stuff) => cabin(stuff, 'detective', 'train') },
   sky: { soap: (stuff) => hill(stuff, 'soap'), detective: (stuff) => hill(stuff, 'detective') },
 };
-export const roomOf = (place: Place | undefined, kind: FilmKind): ((stuff: SetStuff) => StageSet) => ROOMS[place ?? 'room'][kind];
+/** A film that was kept for long may name a place that has been pulled down since. */
+export const roomOf = (place: Place | undefined, kind: FilmKind): ((stuff: SetStuff) => StageSet) => (ROOMS[place ?? 'room'] ?? ROOMS.room)[kind];

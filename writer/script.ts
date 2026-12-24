@@ -6,7 +6,7 @@ import { handbook, sparks, stranger } from './handbook';
 
 export interface ScriptWish {
   sheet: Sheet;
-  things: Pick<Thing, 'id' | 'name' | 'look' | 'material' | 'cm' | 'quality' | 'alone'>[];
+  things: Pick<Thing, 'id' | 'name' | 'look' | 'material' | 'box' | 'cm' | 'quality' | 'alone'>[];
   kind: FilmKind;
   /** Where the photo was taken, as the look at it says: "a messy desk at night". */
   place?: string;
@@ -70,10 +70,22 @@ export function theSheet(sheet: Sheet, quotes = false): string {
   return `# The answer sheet\n\n${parts.join('\n\n')}`;
 }
 
+/** Below this share of the photo a cut-out is a blur when it fills the stage. */
+const SMALL = 0.13;
+const LEADS = 3;
+
 function theTable(things: ScriptWish['things'], place = ''): string {
-  const lines = [...things].sort((a, b) => b.quality - a.quality).map((t) => `${t.id} = ${t.name}: ${t.look} (${t.material}, about ${Math.round(t.cm)} cm)${t.alone && !sameName(t.name, t.alone) ? `. Alone on the stage a stranger sees: ${t.alone}` : ''}`);
-  const doubtful = lines.some((l) => l.includes('a stranger sees:'));
-  return `# On the table, the best cut-outs first\n\n${doubtful ? 'Somebody who has never seen the photo has looked at the cut-outs. Whoever is taken for something quite different gets a small part or none: the audience would not know who that is.\n\n' : ''}${quoteIn('things', [...lines, ...(place ? [`Where: ${place}`] : [])].join('\n'))}`;
+  const size = (t: ScriptWish['things'][number]) => Math.max(t.box.w, t.box.h);
+  const mistaken = (t: ScriptWish['things'][number]) => !!t.alone && !sameName(t.name, t.alone);
+  const worth = (t: ScriptWish['things'][number]) => t.quality * Math.min(1, size(t) / 0.3) * (mistaken(t) ? 0.4 : 1);
+  const all = [...things].sort((a, b) => worth(b) - worth(a));
+  // On a table full of small things somebody still has to play the big parts.
+  const good = all.filter((t) => size(t) >= SMALL && !mistaken(t)), leads = good.length >= LEADS ? good : all.slice(0, LEADS);
+  const line = (t: ScriptWish['things'][number]) =>
+    `${t.id} = ${t.name}: ${t.look} (${t.material}, about ${Math.round(t.cm)} cm)${mistaken(t) ? `. Alone on the stage a stranger sees: ${t.alone}` : ''}`;
+  const rest = all.filter((t) => !leads.includes(t));
+  const list = [...leads.map(line), ...(rest.length ? ['Only for a small part or none, because they are tiny in the photo and blurred on the stage, or nobody knows them:', ...rest.map(line)] : [])];
+  return `# On the table, the best cut-outs first\n\n${things.some(mistaken) ? 'Somebody who has never seen the photo has looked at the cut-outs. Whoever is taken for something quite different gets a small part or none: the audience would not know who that is.\n\n' : ''}${quoteIn('things', [...list, ...(place ? [`Where: ${place}`] : [])].join('\n'))}`;
 }
 
 /** Words that say how something looks and not what it is. */

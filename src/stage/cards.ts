@@ -127,19 +127,29 @@ export function starText(as: string, name: string, part: string, kind: FilmKind)
   }));
 }
 
-/** A found quote with its source: what `pin` puts up. */
-export function quoteCard(words: string, quote: string, site: string, kind: FilmKind): HTMLCanvasElement {
-  const inner = 620;
+/** What `pin` puts up: the find in plain words, and small below it what the source says word for word. */
+export function quoteCard({ words, say, quote, site }: { words: string; say: string; quote: string; site: string }, kind: FilmKind): HTMLCanvasElement {
+  const inner = 620, plain = `700 44px ${TEXT}`, small = `${say ? 29 : 40}px ${TEXT}`, step = say ? 35 : 48;
   const probe = inkOf(canvas(8, 8));
-  probe.font = `40px ${TEXT}`;
-  const text = quote ? lines(probe, `“${quote.trim()}”`, inner, 7) : [];
-  const h = 130 + (words ? 74 : 0) + text.length * 48 + (site ? 60 : 0);
+  probe.font = plain;
+  const told = say ? lines(probe, say, inner, 5) : [];
+  probe.font = small;
+  const text = quote ? lines(probe, `“${quote.trim()}”`, inner, say ? 3 : 7) : [];
+  const h = 100 + (words ? 74 : 0) + told.length * 52 + (told.length && text.length ? 26 : 0) + text.length * step + (site ? 56 : 0);
   return rimmed(760, h + 40, (g) => {
     g.fillStyle = kind === 'soap' ? '#fff4dc' : '#fffdf6';
     g.fillRect(16, 30, 728, h - 10);
     g.fillStyle = 'rgba(160,110,50,.10)';
-    for (let i = 0; i < 9; i++) g.fillRect(16, 60 + i * 60, 728, 2);
+    for (let y = 60; y < h + 10; y += 60) g.fillRect(16, y, 728, 2);
     let y = 96;
+    const write = (all: string[], font: string, colour: string, down: number) => {
+      g.font = font;
+      g.fillStyle = colour;
+      for (const line of all) {
+        g.fillText(line, 64, y);
+        y += down;
+      }
+    };
     g.textAlign = 'left';
     g.textBaseline = 'middle';
     if (words) {
@@ -148,17 +158,10 @@ export function quoteCard(words: string, quote: string, site: string, kind: Film
       g.fillText(words.toUpperCase(), 64, y);
       y += 74;
     }
-    g.fillStyle = '#2c1420';
-    g.font = `40px ${TEXT}`;
-    for (const line of text) {
-      g.fillText(line, 64, y);
-      y += 48;
-    }
-    if (site) {
-      g.fillStyle = '#8a5a34';
-      g.font = `34px ${TEXT}`;
-      g.fillText(site, 64, y + 18);
-    }
+    write(told, plain, '#2c1420', 52);
+    if (told.length && text.length) y += 14;
+    write(text, small, say ? '#6b4a3a' : '#2c1420', step);
+    if (site) write([site], `700 ${say ? 30 : 34}px ${TEXT}`, '#8a5a34', 0);
     pin(g, 380, 36);
   }, 7);
 }

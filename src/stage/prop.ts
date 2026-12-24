@@ -66,7 +66,7 @@ export function drawProp(p: Prop, u: number, touched: Doing | undefined): void {
   inner.visible = inner.visible && k > 0.001;
   const real = surfaceOf(p.sprite);
   if (!real) return;
-  for (const name of ['frost', 'wrinkle', 'crack'] as const) real[name].value = s.surface[name].value;
+  for (const name of ['empty', 'frost', 'wrinkle', 'crack'] as const) real[name].value = s.surface[name].value;
   for (const name of ['fill', 'inside', 'turn'] as const) real[name].value.copy(s.surface[name].value);
   if (s.surface.fill.value.w > 0.01) real.tint.value.w = 0;
   real.gap.value = s.gap;

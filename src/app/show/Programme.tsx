@@ -42,6 +42,7 @@ export function Programme({ data, poster, again }: { data: ShowData; poster: Pos
           <h2 className="cray">{view.question}</h2>
           <p className="sheet-answer">{p.answer}</p>
           {view.hint && <p className="sheet-hint">{view.hint}</p>}
+          {p.right >= 0 && <Verdicts choices={view.choices} programme={p} />}
           <Sources programme={p} />
           {/* It may be a dispute among experts or a simplification of ours; the label has to be true for both. */}
           {p.doubt && <p className="sheet-doubt"><b>To be honest:</b> {p.doubt}</p>}
@@ -91,6 +92,18 @@ function Sources({ programme: { facts, sources } }: { programme: Facts }) {
 }
 const WEIGHT = ['evidence', 'cause', 'step', 'number', 'myth', 'doubt'];
 
+/** The three answers of the vote: whoever was wrong wants to know why. */
+function Verdicts({ choices, programme: { right, why } }: { choices: ShowData['view']['choices']; programme: Facts }) {
+  const order = choices.map((_, i) => i).sort((a, b) => Number(b === right) - Number(a === right));
+  return (
+    <ul className="verdicts">
+      {order.map((i) => (
+        <li key={i} className={i === right ? 'right' : ''}><b>{choices[i]!.text}{i === right ? '. Yes!' : '? No.'}</b> {why[i]}</li>
+      ))}
+    </ul>
+  );
+}
+
 function Score({ board, programme }: { board: Board; programme: Facts }) {
   const count = (round: Board['votes'][number]['round']) => {
     const all = board.votes.filter((v) => v.round === round);
@@ -103,7 +116,6 @@ function Score({ board, programme }: { board: Board; programme: Facts }) {
       {before.all > 0 && <p><b>{before.right} of {before.all}</b>knew it before</p>}
       {during.all > 0 && <p className="sun"><b>{during.right} of {during.all}</b>{during.right ? `guessed it: ${listOf([...new Set(during.names)].slice(0, 4))}` : 'guessed it'}</p>}
       {after.right > 0 && <p className="sun"><b>{after.right}</b>can explain it now</p>}
-      <p className="why"><b>{board.choices[programme.right]?.text}</b>{programme.why[programme.right]}</p>
     </div>
   );
 }

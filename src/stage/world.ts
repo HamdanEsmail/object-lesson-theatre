@@ -4,12 +4,15 @@ import type { Steps } from './chores';
 import { LIGHTS, copyLight } from './light';
 import { limelight } from './paper-material';
 
-/** A little more contrast and colour, the way a printed poster looks. Done while painting, without a second pass. */
+/**
+ * A little more contrast and colour, the way a printed poster looks. Done while painting, without a second pass. The number
+ * that three.js calls exposure says here how much colour is left: it reaches every material without a change of its own.
+ */
 const GRADE = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
 THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(GRADE, /* glsl */ `
 vec3 CustomToneMapping( vec3 color ) {
-  vec3 c = clamp( color * toneMappingExposure, 0.0, 1.0 );
-  c = mix( vec3( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) ), c, 1.13 );
+  vec3 c = clamp( color, 0.0, 1.0 );
+  c = mix( vec3( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) ), c, 1.13 * toneMappingExposure );
   return clamp( mix( c, c * c * ( 3.0 - 2.0 * c ), 0.20 ), 0.0, 1.0 );
 }`);
 
@@ -113,6 +116,7 @@ export class World {
     points[0].position.set(...l.leftAt);
     points[1].position.set(...l.rightAt);
     for (const [at, [r, g, b, much]] of [[limelight.uRimLeft, l.rimLeft], [limelight.uRimRight, l.rimRight]] as const) at.value.set(r, g, b).multiplyScalar(much);
+    this.renderer.toneMappingExposure = l.colour;
     limelight.uLift.value = l.lift;
     limelight.uBars.value.set(this.bars, this.renderer.domElement.height / 11);
     const u = this.glass.material.uniforms;

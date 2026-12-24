@@ -22,6 +22,7 @@ import { mixFace, moodFace } from './puppet/moods';
 import { type Beside, type Prop, drawProp, makeProp, resetProp } from './prop';
 import { both, hold } from './puppet/pose';
 import { Pinboard, type Pinned, type Thread } from './sets/pinboard';
+import { type Hold, Strings } from './strings';
 import { Swarm } from './swarm';
 import type { TimedBeat } from './timing';
 
@@ -40,15 +41,15 @@ const state = moodFace('calm'), point = new THREE.Vector3();
 
 const NOISE: Partial<Record<Act, Cue['noise']>> = {
   enter: 'whoosh', leave: 'whoosh', jump: 'boing', faint: 'thud', slap: 'slap', show: 'pop', hide: 'flap', sign: 'pop', thunder: 'thunder', spot: 'lamp',
-  pin: 'pin', clear: 'stamp', arrest: 'clang', kneel: 'thud', push: 'whoosh', give: 'flap', petals: 'sting-love',
+  pin: 'pin', clear: 'stamp', arrest: 'clang', kneel: 'thud', push: 'whoosh', give: 'flap', petals: 'sting-love', strings: 'stretch',
 };
 const FX_NOISE: Partial<Record<Effect, Cue['noise']>> = {
   grow: 'stretch', shrink: 'squeeze', swell: 'stretch', squash: 'squeeze', stretch: 'stretch', wrinkle: 'fold', fill: 'bubble', freeze: 'freeze',
-  crack: 'crack', split: 'crack', sparkle: 'sparkle', multiply: 'burst', vanish: 'pop', drip: 'drip', smoke: 'sizzle', glow: 'hum', open: 'squeeze', out: 'sizzle', lit: 'pop',
+  crack: 'crack', split: 'crack', sparkle: 'sparkle', multiply: 'burst', vanish: 'pop', drip: 'drip', smoke: 'sizzle', glow: 'hum', open: 'squeeze', out: 'sizzle', lit: 'pop', foam: 'bubble', bag: 'flap', drain: 'bubble',
 };
 
 /** How one looks while doing it, unless one is just saying something. */
-const LOOKS: Partial<Record<Act, FaceMood>> = { jump: 'happy', kneel: 'sad', shake: 'scared', hug: 'loving', push: 'angry', slap: 'angry', give: 'happy', arrest: 'shocked' };
+const LOOKS: Partial<Record<Act, FaceMood>> = { jump: 'happy', kneel: 'sad', shake: 'scared', hug: 'loving', push: 'angry', slap: 'angry', give: 'happy', arrest: 'shocked', strings: 'shocked' };
 
 /** What stands behind the effect: a colour, how much of it. */
 const wordsOf = ({ args }: Doing): Pick<Lasting, 'amount' | 'colour'> => {
@@ -64,10 +65,12 @@ export class Acts {
   private readonly doing: Doing[];
   private readonly props = new Map<string, Prop>();
   private readonly cards = new Map<number, HudCard>();
+  /** Words above a head, and the stamp on whoever is cleared. */
   private readonly signs = new Map<number, THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>>();
   /** The many small ones into which a body bursts. */
   private readonly copies = new Map<number, Swarm>();
   private readonly threads = new Map<number, THREE.Mesh>();
+  private readonly strings = new Map<number, Strings>();
   /** What was done to somebody in an earlier scene and has not ended with it. */
   private readonly before: Lasting[];
   /** Whose flame this scene is about, and whether it burned when the scene began. */
@@ -96,24 +99,31 @@ export class Acts {
     if (d.verb === 'spot') this.cues.push({ t: d.a, noise: 'gasp', gain: 0.5 });
     const isActor = (id: string | undefined) => !!id && !!this.show.part(id);
     if (['show', 'enter', 'fx', 'jump', 'shake'].includes(d.verb) && d.args[0] && !isActor(d.args[0])) this.prop(d.args[0], d);
-    if (d.verb === 'give' && d.args[1]) this.prop(d.args[1], d);
+    if ((d.verb === 'give' || d.verb === 'strings') && d.args[1] && !isActor(d.args[1])) this.prop(d.args[1], d);
     if (d.verb === 'hide' && d.args[0]) {
       const p = this.props.get(d.args[0]);
       if (p) p.until = d.a;
     }
-    if (d.verb === 'sign' && d.text) {
-      const picture = signCard(d.text);
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, picture.height / picture.width), new THREE.MeshBasicMaterial({ map: textureOf(picture), transparent: true, depthTest: false }));
-      mesh.renderOrder = 30;
-      this.signs.set(d.index, film.hang(mesh));
+    if (d.verb === 'sign' && d.text) this.signs.set(d.index, this.flat(signCard(d.text), 30));
+    if (d.verb === 'clear' && !film.gentle) this.signs.set(d.index, this.flat(stampArt('NOT GUILTY', '#1f8a4c'), 31));
+    if (d.verb === 'strings') {
+      const strings = new Strings(d.args[2] as Colour | undefined);
+      film.hang(strings.group);
+      this.strings.set(d.index, strings);
     }
     if (d.verb === 'fx' && d.args[1] === 'multiply') this.copy(d);
     if (d.verb === 'link' && !this.board) this.threads.set(d.index, film.hang(new THREE.Mesh(new THREE.PlaneGeometry(1, 0.09).translate(0.5, 0, 0), new THREE.MeshBasicMaterial({ color: '#e01e3c' }))));
     if (d.verb === 'pin' && !this.board) {
       const fact = this.ctx.scene.pins.find((p) => p.fact === d.args[0]);
-      this.cards.set(d.index, new HudCard(film.world, quoteCard(d.text, fact?.quote ?? '', fact?.site ?? '', film.kind)));
+      this.cards.set(d.index, new HudCard(film.world, quoteCard({ words: d.text, say: fact?.say ?? '', quote: fact?.quote ?? '', site: fact?.site ?? '' }, film.kind)));
     }
-    if (d.verb === 'clear' && !film.gentle) this.cards.set(d.index, new HudCard(film.world, stampArt('NOT GUILTY', '#1f8a4c')));
+  }
+
+  /** A card in the world that nothing stands in front of. */
+  private flat(picture: HTMLCanvasElement, order: number) {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, picture.height / picture.width), new THREE.MeshBasicMaterial({ map: textureOf(picture), transparent: true, depthTest: false }));
+    mesh.renderOrder = order;
+    return this.ctx.film.hang(mesh);
   }
 
   /** Cards from `pin`, faces of the cast, and red thread: what the script links, and from every card to whom it concerns. */
@@ -121,7 +131,7 @@ export class Acts {
     const { film, scene } = this.ctx, papers = new Map(film.header.papers.map((p) => [p.id, p]));
     const pins = this.doing.filter((d) => d.verb === 'pin').map((d): Pinned => {
       const fact = scene.pins.find((p) => p.fact === d.args[0]), paper = papers.get(d.args[0] ?? '');
-      return { key: d.args[0] ?? '', words: d.text || paper?.label || '', quote: fact?.quote ?? '', site: fact?.site ?? '', a: d.a, ...(paper ? { picture: film.picture(paper.id) } : {}) };
+      return { key: d.args[0] ?? '', words: d.text || paper?.label || '', say: fact?.say ?? '', quote: fact?.quote ?? '', site: fact?.site ?? '', a: d.a, ...(paper ? { picture: film.picture(paper.id) } : {}) };
     });
     const threads = this.doing.flatMap((d): Thread[] => {
       if (d.verb === 'link') return [{ from: d.args[0] ?? '', to: d.args[1] ?? '', a: d.a, long: 0.7 }];
@@ -327,13 +337,16 @@ export class Acts {
         if (!prop || !who || !to || !body) break;
         const k = ease.soft(p), s = prop.shape, side = to.x > who.x ? 1 : -1;
         s.x = mix(who.x + side * (body.width / 2 + 0.3), to.x - side * (to.puppet.build.width / 2 + 0.3), k);
-        s.y = body.face.y * 0.8 + 0.6 * Math.sin(Math.PI * k);
+        // from hand to hand, below both faces
+        const under = Math.min(...[who, to].map(({ puppet: { build: b } }) => b.legs + b.face.y - b.face.r)) - s.height * 0.55;
+        s.y = Math.max(0.12, under) + 0.25 * Math.sin(Math.PI * k);
         s.z = 0.8;
         s.scale = 0.55;
         hold(pose!, body, side > 0 ? 1 : 0, 'out', 'open', fade);
         hold(to.puppet.pose, to.puppet.build, side > 0 ? 0 : 1, 'out', 'open', ramp(p, 0.4, 0.3));
         break;
       }
+      case 'strings': this.stretch(d, u, p); break;
       case 'show':
         if (other && !this.props.get(d.args[0]!)) break;
         if (other) hold(other.puppet.pose, other.puppet.build, 1, 'out', 'up', ramp(p, 0, 0.4), 0.2, 0.2);
@@ -379,8 +392,15 @@ export class Acts {
       }
       case 'link': this.thread(d, u); break;
       case 'clear': {
-        const slam = ramp(u, d.a + 0.05, 0.2, ease.in);
-        this.cards.get(d.index)?.set({ x: 0.5, y: 0.7, w: film.world.aspect < 1 ? 0.8 : 0.42, k: mix(3, 1, slam) * (slam > 0.02 ? 1 : 0), rz: 0.16, alpha: slam * (1 - ramp(u, d.b + 1.4, 0.3)) });
+        // on the one whom it concerns and on nobody else, below the face
+        const slam = ramp(u, d.a + 0.05, 0.2, ease.in), stamp = this.signs.get(d.index), s = this.show.subject(d.args[0]!);
+        if (stamp) stamp.visible = !!s && slam > 0.02;
+        if (stamp && s) {
+          stamp.scale.setScalar(Math.min(3.2, Math.max(1.9, s.half * 2.1)) * mix(3, 1, slam));
+          stamp.position.set(s.x, Math.max(s.feet + 0.45, s.faceY - s.faceR * 1.25), s.z + 0.8);
+          stamp.rotation.z = 0.16;
+          stamp.material.opacity = slam;
+        }
         mood.shake += film.calm ? 0 : 0.22 * pulse(u, d.a + 0.24, 0.35);
         if (pose) pose.squash += 0.16 * pulse(u, d.a + 0.24, 0.3);
         break;
@@ -436,6 +456,25 @@ export class Acts {
       if (much > 0) mixFace(part.puppet.pose.mask, moodFace(d.big && u < hit ? 'scared' : feeling, state), much, part.puppet.pose.mask);
     }
     this.copies.get(d.index)?.draw(since - BURST, u, s, amount, talks);
+  }
+
+  /** It steps up, sticks, and pulls itself away again: the strings between the two get longer and longer. */
+  private stretch(d: Doing, u: number, p: number) {
+    const strings = this.strings.get(d.index), a = this.show.part(d.args[0] ?? ''), b = this.shapeOf(d.args[1] ?? '');
+    if (!strings || !a || !b) return;
+    const pose = a.puppet.pose, side = Math.sign(pose.x - b.x) || 1, touching = b.x + side * ((a.puppet.build.width + b.width * b.scale) / 2 - 0.12);
+    const come = ramp(p, 0, 0.24), far = ramp(p, 0.34, 0.66, ease.out), home = pose.x + side * 0.7;
+    pose.x = mix(mix(pose.x, touching, come), home, far);
+    if (p < 0.24 || (p > 0.34 && p < 1)) pose.step = u * 12;
+    pose.bend += side * 0.22 * pulse(p, 0.34, 0.66);
+    b.x -= side * 0.45 * far;
+    b.bend += side * 0.12 * pulse(p, 0.34, 0.66);
+    b.squash += 0.05 * pulse(p, 0.2, 0.2);
+    strings.group.visible = p > 0.22;
+    if (!strings.group.visible) return;
+    const hold = (s: Pick<Shape, 'x' | 'y' | 'width' | 'height' | 'scale'>, to: number): Hold => ({ x: s.x + to * s.width * s.scale * 0.4, low: s.y + s.height * s.scale * 0.24, high: s.y + s.height * s.scale * 0.72 });
+    strings.group.position.z = Math.max(pose.z, b.z) + 0.3;
+    strings.draw(hold(this.shapeOf(a.id)!, -side), hold(b, side), far, u);
   }
 
   /** Red thread from one body to another. */

@@ -9,7 +9,7 @@ const EVENINGS = [
   },
   {
     name: 'a laptop, a soap opera', size: { width: 1200, height: 760 }, film: 'Soap opera', question: 'Why do onions make me cry?',
-    before: /Bread in your mouth/, right: /A sharper knife/, wrong: /An onion from the fridge/, answer: 'Inside an onion two substances are kept apart.', steps: [/In a whole onion cell/, /Together they make a gas/, /The gas irritates/],
+    before: /A faster cut/, right: /A sharper knife/, wrong: /An onion from the fridge/, answer: 'Inside an onion two substances are kept apart.', steps: [/In a whole onion cell/, /Together they make a gas/, /The gas irritates/],
   },
 ];
 

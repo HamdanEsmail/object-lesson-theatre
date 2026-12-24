@@ -126,21 +126,22 @@ export async function thenSheet(o: Options): Promise<HTMLCanvasElement> {
   return contactSheet(cells, Number(o.columns ?? cells.length));
 }
 
-/** Every move of the script, early, in the middle and at its end: `acts`, `acts slap,arrest`. */
+/** Every move of the script, early, in the middle and at its end: `acts`, `acts slap,arrest,light-grey`. */
 export async function actSheet(o: Options): Promise<HTMLCanvasElement> {
   await loadFonts();
   const { kind, header } = modelPlay(o.table ?? 'onion'), aspect = Number(o.aspect ?? 1.5), w = Number(o.w ?? 260);
   const world = new World(canvas(8, 8), { keep: true, shadows: 1024 });
   world.resize(w, Math.round(w / aspect), 1);
   const film = produce(world, await loadTable(), { kind, header, seed: 3, gentle: false, calm: false });
-  const [a, b] = header.cast.map((r) => r.id) as [string, string], two = ['go', 'hug', 'push', 'slap', 'link'], alone = ['thunder', 'smoke', 'petals', 'wait'];
+  const [a, b] = header.cast.map((r) => r.id) as [string, string], two = ['go', 'hug', 'push', 'slap', 'link', 'strings'], alone = ['thunder', 'smoke', 'petals', 'wait'];
   const argsOf = (verb: string) => (verb === 'give' ? [a, 'duck', b] : verb === 'show' || verb === 'hide' ? ['duck'] : verb === 'light' ? ['green'] : two.includes(verb) ? [a, b] : alone.includes(verb) ? [] : [a]);
   const names = o.words ? o.words.split(',') : Object.keys(ACTS).filter((v) => !['fx', 'pin', 'wait'].includes(v));
-  const cells = names.flatMap((verb) => {
-    const scene: ReadyScene = { n: 5, piece: 'truth', opts: {}, clips: [], drawn: [], pins: [], beats: [{ k: 'move', verb: verb as Act, args: argsOf(verb), big: false, ...(verb === 'sign' ? { text: 'IT WAS ME' } : {}) }] };
+  const cells = names.flatMap((name) => {
+    const [verb = '', ...more] = name.split('-');
+    const scene: ReadyScene = { n: 5, piece: 'truth', opts: {}, clips: [], drawn: [], pins: [], beats: [{ k: 'move', verb: verb as Act, args: verb === 'light' && more.length ? more : [...argsOf(verb), ...more], big: false, ...(verb === 'sign' ? { text: 'IT WAS ME' } : {}) }] };
     const reel = stage(film, scene), { a: from, b: to } = reel.beats[0]!;
     return [0.3, 0.55, 1].map((q) => ({
-      name: `${verb} ${q}`,
+      name: `${name} ${q}`,
       draw() {
         project(film, reel, from + (to - from) * q);
         return world.canvas;

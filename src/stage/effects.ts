@@ -37,7 +37,7 @@ const paint = (v: THREE.Vector4, name: Colour, much: number) => {
 };
 
 export function clean(s: Surface): void {
-  s.tint.value.w = s.fill.value.w = 0;
+  s.tint.value.w = s.fill.value.w = s.empty.value = 0;
   s.inside.value.w = s.turn.value.w = 0;
   s.crop.value = WHOLE;
   s.frost.value = s.wrinkle.value = s.crack.value = s.vanish.value = s.glow.value = s.half.value = s.gap.value = 0;
@@ -65,7 +65,7 @@ export const FEELING: Partial<Record<Effect, Mood>> = {
   grow: 'proud', shrink: 'scared', swell: 'shocked', squash: 'shocked', stretch: 'shocked', wrinkle: 'shocked', smooth: 'happy', limp: 'tired', stiff: 'shocked',
   tilt: 'puzzled', fill: 'shocked', drain: 'sad', glow: 'happy', smoke: 'angry', freeze: 'scared', melt: 'crying', shiver: 'scared', drip: 'sad', crack: 'shocked',
   split: 'shocked', multiply: 'shocked', sink: 'scared', float: 'happy', spin: 'puzzled', sparkle: 'happy', vanish: 'scared', tint: 'shocked',
-  open: 'shocked', out: 'shocked', lit: 'happy',
+  open: 'shocked', out: 'shocked', lit: 'happy', foam: 'shocked', bag: 'puzzled',
 };
 /** When a body that becomes many bursts, in seconds after the beginning. */
 export const BURST = 0.55;
@@ -116,8 +116,9 @@ export function affect(effect: Effect, s: Shape, m: Moment, bits: Bits): void {
       }
       break;
     case 'drain': {
-      f.fill.value.w *= 1 - k;
-      if (f.tint.value.w < 0.01) paint(f.tint.value, 'grey', 0.5 * k); // empty things are pale
+      // what was poured in sinks; otherwise it is the picture itself that runs out, and a pale shell stays
+      if (f.fill.value.w > 0.01) f.fill.value.w *= 1 - k;
+      else f.empty.value = Math.max(f.empty.value, 0.9 * k);
       pool(s, bits, k, 1.1, m.colour ? PAINTS[m.colour] : '#4aa3e8');
       break;
     }
@@ -189,6 +190,34 @@ export function affect(effect: Effect, s: Shape, m: Moment, bits: Bits): void {
       pool(s, bits, k, 2.1, s.colour);
       drips(s, k * (1 - 0.6 * ramp(since, 2.4, 1.5)), u, bits, 8, s.colour);
       break;
+    case 'foam': {
+      // it wells up over the brim and runs down on both sides, and never over the face
+      const from = s.top(), brim = Math.min(s.width * s.scale, 2.6), tone = m.colour ? PAINTS[m.colour] : '#ffffff';
+      for (let i = 0; i < 46; i++) {
+        const due = i / 46, there = ramp(k * 1.15, due, 0.14, ease.back), size = (0.3 + 0.24 * hash(i + 5)) * there;
+        if (there <= 0) continue;
+        const wobble = 0.03 * Math.sin(u * 3 + i * 1.3);
+        if (i < 22) {
+          const across = hash(i * 1.7) - 0.5, high = 0.62 * Math.sqrt(Math.max(0, 1 - 4 * across * across)) * hash(i + 11);
+          bits.add('foam', from.x + across * brim * 0.92, from.y - 0.22 + high * ramp(k, 0, 0.6) + wobble, from.z + 0.12 + 0.012 * i, size * 1.15, i, { colour: tone });
+        } else {
+          const side = i % 2 ? 1 : -1, down = (i - 22) / 24;
+          bits.add('foam', from.x + side * brim * (0.4 + 0.07 * hash(i)) + wobble, from.y - 0.2 - down * 0.72 * s.height * s.scale, from.z + 0.2 + 0.01 * i, size * (1.05 - 0.45 * down), i, { colour: tone });
+        }
+      }
+      for (let i = 0; i < 7; i++) {
+        const v = (u * 0.5 + hash(i + 2)) % 1;
+        bits.add('foam', from.x + (hash(i + 7) - 0.5) * brim * 1.3, from.y + 0.35 + 1.1 * v, from.z + 0.1, 0.19 * k * Math.sin(Math.PI * v), i, { colour: tone });
+      }
+      break;
+    }
+    case 'bag': {
+      // the bag is pulled up over it, and the zip shuts it
+      const tall = Math.max(s.height * s.scale, s.top().y - s.y) + 0.55, up = ramp(k, 0, 0.75, ease.back);
+      s.squash += 0.05 * pulse(k, 0.5, 0.4);
+      bits.add('bag', s.x, s.y - 0.12 + (tall * up) / 2, s.z + 0.62, tall * up, 0.012 * Math.sin(u * 1.6), { wide: (s.width * s.scale + 0.75) / tall / Math.max(0.2, up) });
+      break;
+    }
     case 'shiver': s.x += 0.06 * Math.sin(u * 41) * k; s.rz += 0.045 * Math.sin(u * 37) * k; s.squash += 0.03 * Math.sin(u * 53) * k; break;
     case 'drip': drips(s, k, u, bits, 9); pool(s, bits, k * 0.7, 1, '#4aa3e8'); break;
     case 'crack':

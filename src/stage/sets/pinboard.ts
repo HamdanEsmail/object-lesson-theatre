@@ -8,7 +8,7 @@ import { clamp, ease, hash, mix, pulse, ramp } from '../math';
 import { at, dot, flat } from './kit';
 
 /** A card that is put up: a found quote, or a picture with a few words. */
-export interface Pinned { key: string; words: string; quote: string; site: string; a: number; picture?: HTMLCanvasElement }
+export interface Pinned { key: string; words: string; say: string; quote: string; site: string; a: number; picture?: HTMLCanvasElement }
 /** A face on the board: a suspect. */
 export interface Portrait { id: string; name: string; picture: HTMLCanvasElement }
 export interface Thread { from: string; to: string; a: number; long: number }
@@ -35,7 +35,7 @@ export class Pinboard {
     this.lift = narrow ? clamp(tallest - 3.35, 0, 1.2) : 0;
     group.position.y = this.lift;
     this.cards = pins.map((it, i) => {
-      const picture = it.picture ? polaroid({ id: it.key, name: it.words, picture: it.picture }, i) : quoteCard(it.words, it.quote, it.site, kind), w = it.picture ? 2.7 : CARD, h = (w * picture.height) / picture.width;
+      const picture = it.picture ? polaroid({ id: it.key, name: it.words, picture: it.picture }, i) : quoteCard(it, kind), w = it.picture ? 2.7 : CARD, h = (w * picture.height) / picture.width;
       const mesh = flat(picture, w, { lit: false });
       mesh.renderOrder = 2;
       group.add(mesh);

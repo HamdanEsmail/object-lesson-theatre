@@ -17,7 +17,7 @@ describe('a show', () => {
     expect(show.last).toBe(10);
     expect(show.grumbles.length).toBeGreaterThan(2);
     expect(show.steps.every((s) => s.endedAt !== null)).toBe(true);
-    expect(scenes.find((s) => s.piece === 'evidence')!.pins).toEqual([{ fact: 'f2', quote: bathSheet.facts[1]!.quote, site: 'The Scientist' }]);
+    expect(scenes.find((s) => s.piece === 'evidence')!.pins).toEqual([{ fact: 'f2', say: bathSheet.facts[1]!.say, quote: bathSheet.facts[1]!.quote, site: 'The Scientist' }]);
   });
 
   test('is the same film on every phone, down to the label of the silent witness', async () => {

@@ -8,6 +8,8 @@ import * as THREE from 'three';
 export interface Surface {
   tint: { value: THREE.Vector4 }; // colour and how much of it
   fill: { value: THREE.Vector4 }; // colour and height of the level, 0 to 1
+  /** Run empty: how much of it, from the top down, is only a pale shell. */
+  empty: { value: number };
   frost: { value: number };
   wrinkle: { value: number };
   crack: { value: number };
@@ -30,7 +32,7 @@ export const WHOLE = 2;
 
 export const newSurface = (): Surface => ({
   tint: { value: new THREE.Vector4(1, 0, 0, 0) }, fill: { value: new THREE.Vector4(0, 0, 1, 0) },
-  frost: { value: 0 }, wrinkle: { value: 0 }, crack: { value: 0 }, vanish: { value: 0 }, glow: { value: 0 },
+  empty: { value: 0 }, frost: { value: 0 }, wrinkle: { value: 0 }, crack: { value: 0 }, vanish: { value: 0 }, glow: { value: 0 },
   half: { value: 0 }, gap: { value: 0 }, time: { value: 0 },
   inside: { value: new THREE.Vector4(1, 1, 1, 0) }, turn: { value: new THREE.Vector4(1, 1, 1, 0) }, crop: { value: WHOLE },
 });
@@ -73,7 +75,7 @@ export function inLimelight<T extends THREE.Material>(material: T, rim = false):
 
 const DECLARE = /* glsl */ `
 uniform vec4 uTint, uFill, uInside, uTurn;
-uniform float uCrop, uFrost, uWrinkle, uCrack, uVanish, uGlow, uHalf, uGap, uTime;
+uniform float uCrop, uEmpty, uFrost, uWrinkle, uCrack, uVanish, uGlow, uHalf, uGap, uTime;
 float speck(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float jag(float v) { return abs(fract(v) - 0.5); }
 /** Where a torn sheet shows which part of its picture; outside of it there is nothing. */
@@ -126,6 +128,11 @@ const PAINT = /* glsl */ `
   diffuseColor.rgb = mix(diffuseColor.rgb, uTint.rgb * (0.4 + 0.9 * lum), uTint.a);
   float level = uFill.a + 0.012 * sin(q.x * 26.0 + uTime * 3.0);
   if (uFill.a > 0.001 && q.y < level) diffuseColor.rgb = mix(diffuseColor.rgb, uFill.rgb * (0.55 + 0.6 * lum), q.y > level - 0.018 ? 0.35 : 0.78);
+  if (uEmpty > 0.001) {
+    float left = 1.0 - uEmpty + 0.012 * sin(q.x * 26.0 + uTime * 3.0);
+    vec3 shell = mix(vec3(0.90, 0.93, 0.97), vec3(1.0), smoothstep(0.35, 0.8, lum)) * (0.72 + 0.3 * lum);
+    if (q.y > left) diffuseColor.rgb = q.y < left + 0.016 ? vec3(0.45, 0.62, 0.78) : mix(diffuseColor.rgb, shell, 0.86);
+  }
   if (uWrinkle > 0.001) {
     float fold = sin(q.y * 46.0 + 3.0 * sin(q.x * 7.0) + 1.4 * sin(q.x * 19.0 + q.y * 11.0));
     diffuseColor.rgb *= 1.0 - uWrinkle * (0.62 * smoothstep(0.45, 1.0, fold) - 0.26 * smoothstep(0.4, 1.0, -fold));
@@ -149,6 +156,7 @@ export function paperMaterial(map: THREE.Texture, surface: Surface = newSurface(
     const u = shader.uniforms as Record<string, unknown>;
     u.uTint = surface.tint;
     u.uFill = surface.fill;
+    u.uEmpty = surface.empty;
     u.uFrost = surface.frost;
     u.uWrinkle = surface.wrinkle;
     u.uCrack = surface.crack;

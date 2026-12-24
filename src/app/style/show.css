@@ -178,8 +178,9 @@
 .score p { padding: 10px 12px 8px; border-radius: 10px; background: #e4eee8; color: #1d3a3f; text-align: center; font: 600 15.5px/1.2 var(--text) }
 .score b { display: block; font: 400 29px/1.05 var(--loud) }
 .score .sun { background: var(--sun); color: var(--plum) }
-.score .why { grid-column: 1 / -1; background: none; color: var(--plum); padding: 0; text-align: left; font-size: 16px; line-height: 1.35 }
-.score .why b { font-size: 19px; color: var(--berry) }
+.verdicts { display: grid; gap: 7px; font: 600 16px/1.35 var(--text) }
+.verdicts b { font-weight: 800; color: #6d3b52 }
+.verdicts .right b { color: var(--berry) }
 .aside { display: grid; gap: 28px }
 .explain { display: grid; gap: 10px; padding: 0 4px }
 .explain ol { display: grid; gap: 10px }

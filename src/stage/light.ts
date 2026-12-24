@@ -11,6 +11,8 @@ export interface Light {
   lift: number;
   /** Dark edges of the picture, 0 to 1. */
   vignette: number;
+  /** How much colour the eye still sees: 1 all of it, 0 only shades of grey. */
+  colour: number;
 }
 type Lamp = [number, number, number, number];
 type Spot3 = [number, number, number];
@@ -23,7 +25,7 @@ const OFF = lamp(0xffffff, 0);
 
 export const newLight = (o: Partial<Light> = {}): Light => ({
   ambient: lamp(0xffeeee, 1.5), key: lamp(0xfff0dc, 2.1), left: OFF, right: OFF,
-  keyAt: [-5, 9, 9], leftAt: [-4, 3.6, 2], rightAt: [4, 3.6, 2], rimLeft: OFF, rimRight: OFF, lift: 0, vignette: 0.32, ...o,
+  keyAt: [-5, 9, 9], leftAt: [-4, 3.6, 2], rightAt: [4, 3.6, 2], rimLeft: OFF, rimRight: OFF, lift: 0, vignette: 0.32, colour: 1, ...o,
 });
 
 /** What the word after `light` means, and the light of the sets. */
@@ -39,6 +41,8 @@ export const LIGHTS = {
   green: newLight({ ambient: lamp(0xb4e8b0, 0.85), key: lamp(0xc8ff9a, 1.6), left: lamp(0x6adf5a, 0.9), rimLeft: lamp(0x8aff5a, 0.8), lift: 0.2, vignette: 0.45 }),
   gold: newLight({ ambient: lamp(0xfff0dc, 1.35), key: lamp(0xffecc8, 2.4), left: lamp(0xffb850, 1), right: lamp(0xffb850, 1), vignette: 0.28 }),
   dark: newLight({ ambient: lamp(0x5a5f96, 0.42), key: lamp(0x8a96d8, 0.45), rimLeft: lamp(0x6a7aff, 0.7), rimRight: lamp(0xb06aff, 0.6), lift: 0.12, vignette: 0.75 }),
+  /** So dark that the eye sees no colours any more, neither on the walls nor on faces. */
+  grey: newLight({ ambient: lamp(0xb4bcd8, 0.62), key: lamp(0xc4ccec, 0.75), rimLeft: lamp(0xa0b0e0, 0.55), rimRight: lamp(0xa0b0e0, 0.55), lift: 0.16, vignette: 0.7, colour: 0 }),
   storm: newLight({
     ambient: lamp(0x9a90ff, 0.95), key: lamp(0xe6e0ff, 1.5), keyAt: [4, 8, 6], left: lamp(0xffa45a, 0.6), leftAt: [-3, 3.6, -2.4],
     rimLeft: lamp(0xffa050, 0.95), rimRight: lamp(0x7ab8ff, 1.1), lift: 0.3, vignette: 0.45,
@@ -60,11 +64,12 @@ export function mixLight(a: Light, b: Light, k: number, into: Light): Light {
   for (const name of ['ambient', 'key', 'left', 'right', 'keyAt', 'leftAt', 'rightAt', 'rimLeft', 'rimRight'] as const) mixList(a[name], b[name], k, into[name]);
   into.lift = mix(a.lift, b.lift, k);
   into.vignette = mix(a.vignette, b.vignette, k);
+  into.colour = mix(a.colour, b.colour, k);
   return into;
 }
 /** A copy that may be written into. */
 export const copyLight = (l: Light): Light => ({
   ambient: [...l.ambient], key: [...l.key], left: [...l.left], right: [...l.right],
   keyAt: [...l.keyAt], leftAt: [...l.leftAt], rightAt: [...l.rightAt],
-  rimLeft: [...l.rimLeft], rimRight: [...l.rimRight], lift: l.lift, vignette: l.vignette,
+  rimLeft: [...l.rimLeft], rimRight: [...l.rimRight], lift: l.lift, vignette: l.vignette, colour: l.colour,
 });

@@ -1,5 +1,6 @@
 import { v } from 'convex/values';
 import { lintOpening, lintScene, lintWhole } from '../../shared/lint';
+import { pinsIn } from '../../shared/pins';
 import { type Problem, ScriptReader } from '../../shared/script';
 import type { FilmKind, Header, Paper, Scene, Sheet } from '../../shared/types';
 import { AUTOMATIC, type Voice } from '../../shared/words';
@@ -15,7 +16,7 @@ import { SECOND } from '../lib/time';
 import { type Crew, crewFor } from '../partners';
 import { narratorOf } from '../partners/voices';
 import { closingScenes } from '../shows';
-import { BLANK, isVital, judge, linesOf, papersIn, pinsIn, secondsOf, toDraw } from './scene';
+import { BLANK, isVital, judge, linesOf, papersIn, secondsOf, toDraw } from './scene';
 
 const LOST = 'Something went wrong behind the curtain. Please ask again.';
 const VOICES_AT_ONCE = 4;

@@ -24,7 +24,7 @@ const KNOWN: [RegExp, Matter][] = [
   [/cloud|air|sky|gas|atmosphere|steam|wind/i, { top: '#d5effc', low: '#8fcbee', speck: 'rgba(255,255,255,.75)', specks: 30, size: 10, alive: true }],
   [/metal|iron|steel|spoon|copper|pan|pot/i, { top: '#e4ebf2', low: '#8a99ab', speck: 'rgba(255,255,255,.55)', specks: 30, size: 4 }],
   [/glass|window|prism|lens/i, { top: '#d8f7f2', low: '#7fcfd2', speck: 'rgba(255,255,255,.8)', specks: 14, size: 9 }],
-  [/wall|brick|house|clay/i, { top: '#e58a62', low: '#b3522f', speck: 'rgba(255,225,200,.4)', specks: 40, size: 9 }],
+  [/(?<!(concrete|stone|gr[ae]y|ice|wood(en)?|glass|metal) )wall|brick|house|clay/i, { top: '#e58a62', low: '#b3522f', speck: 'rgba(255,225,200,.4)', specks: 40, size: 9 }],
   [/cloth|cotton|wool|paper|fabric|jeans/i, { top: '#8fb4ea', low: '#4b72b8', speck: 'rgba(255,255,255,.35)', specks: 90, size: 3 }],
 ];
 const OTHERS: Matter[] = [

@@ -32,7 +32,7 @@ export const rigs = () =>
   Object.entries(RIGS)
     .map(([id, r]) => {
       const parts = Object.entries(r.parts).map(([name, kind]) => `${name}=${kind}`).join(' | ');
-      return `${id}: ${r.shows} For ${r.goodFor}.\n  SCENE: inside | rig=${id} | ${parts}\n${verbs(r.verbs, '  ')}`;
+      return `${id}: ${r.shows} For ${r.goodFor}.\n  | ${parts}\n${verbs(r.verbs, '  ')}`;
     })
     .join('\n');
 

@@ -19,7 +19,7 @@ export const onionSheet: Sheet = {
   choices: [
     { text: 'An onion from the fridge', right: false, common: true, why: 'Cold onions sprayed even more droplets in the test.' },
     { text: 'A sharper knife', right: true, common: false, why: 'A sharp blade slices the cells instead of crushing them, so less flies up.' },
-    { text: 'Bread in your mouth', right: false, common: false, why: 'The gas goes to the eyes, not through the mouth.' },
+    { text: 'A faster cut', right: false, common: false, why: 'In the test, faster cuts threw up more droplets.' },
   ],
   secret: ['sharp', 'blunt'],
   doubt: { text: 'The researchers counted droplets, not tears. How much less one cries was not measured.' },
@@ -74,7 +74,7 @@ mama (calm, whisper, to champ): You're not sad, darling. Your eyes are RINSING i
 SCENE: guess | ask=What keeps the tears away?
 - mama = An onion from the fridge (common)
 + knife = A sharper knife
-- champ = Bread in your mouth
+- champ = A faster cut
 
 SCENE: proof | who=knife
 *! fx drops multiply full

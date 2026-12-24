@@ -236,7 +236,7 @@ narrator: In the evening the light has much more air to cross.
 narrator: On the long way all the blue is thrown out.
 * pass red
 * arrive` },
-  wifi: { kind: 'detective', papers: 'PAPER: router = the router | art=tower\nPAPER: phone = the phone | art=phone', scene: `SCENE: inside | rig=wave | kind=radio | from=router | to=phone | through=the wall
+  wifi: { kind: 'detective', papers: 'PAPER: router = the router | art=router\nPAPER: phone = the phone | art=phone', scene: `SCENE: inside | rig=wave | kind=radio | from=router | to=phone | through=the concrete wall
 narrator: The radio wave sets out.
 * send
 * pass

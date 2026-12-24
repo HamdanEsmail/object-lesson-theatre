@@ -5,7 +5,7 @@ import { plainPaper } from './paper-material';
 import { tearPicture } from './puppet/garments';
 
 /** Small things in numbers: drops, puffs of smoke, sparkles, hearts. One draw call for each kind that is in the picture. */
-export type Bit = 'drop' | 'puff' | 'spark' | 'star' | 'heart' | 'flake' | 'shard' | 'pool' | 'halo' | 'ice' | 'dash' | 'cloud' | 'smoke' | 'flame' | 'bang' | 'cage';
+export type Bit = 'drop' | 'puff' | 'spark' | 'star' | 'heart' | 'flake' | 'shard' | 'pool' | 'halo' | 'ice' | 'dash' | 'cloud' | 'smoke' | 'flame' | 'bang' | 'cage' | 'foam' | 'bag';
 export interface BitLook {
   /** Width in shares of the height. */
   wide?: number;
@@ -14,7 +14,7 @@ export interface BitLook {
   flat?: boolean;
 }
 /** Light and smoke have no edge that one could cut out of paper. */
-const SOFT: Partial<Record<Bit, THREE.Blending>> = { puff: THREE.NormalBlending, spark: THREE.AdditiveBlending, halo: THREE.AdditiveBlending, ice: THREE.NormalBlending, dash: THREE.NormalBlending, smoke: THREE.NormalBlending, flame: THREE.NormalBlending };
+const SOFT: Partial<Record<Bit, THREE.Blending>> = { puff: THREE.NormalBlending, spark: THREE.AdditiveBlending, halo: THREE.AdditiveBlending, ice: THREE.NormalBlending, bag: THREE.NormalBlending, foam: THREE.NormalBlending, dash: THREE.NormalBlending, smoke: THREE.NormalBlending, flame: THREE.NormalBlending };
 const MOST = 90;
 
 const cloud = (shadow: string) => rimmed(160, 128, (g) => {
@@ -158,6 +158,40 @@ const PICTURES: Record<Bit, () => HTMLCanvasElement> = {
     g.moveTo(48, 142);
     g.lineTo(80, 112);
     g.stroke();
+  }),
+  /** One bubble of foam, a little ball of paper. */
+  foam: () => rimmed(96, 96, (g) => {
+    g.fillStyle = halo(g, 38, 34, 4, 48, [[0, '#ffffff'], [0.6, '#f1f6fc'], [1, '#bccbe0']]);
+    oval(g, 48, 48, 38, 38);
+    g.fill();
+  }, 4),
+  /** A clear bag with its zip shut: folds and shine, and whatever is inside stays to be seen. */
+  bag: () => painted(384, 384, (g) => {
+    g.beginPath();
+    g.moveTo(26, 30);
+    g.lineTo(358, 30);
+    g.bezierCurveTo(372, 130, 366, 260, 360, 352);
+    g.bezierCurveTo(250, 376, 130, 374, 24, 352);
+    g.bezierCurveTo(16, 250, 14, 120, 26, 30);
+    g.fillStyle = shade(g, [20, 20, 360, 360], [[0, 'rgba(236,248,255,.36)'], [0.5, 'rgba(200,228,246,.16)'], [1, 'rgba(226,242,255,.34)']]);
+    g.strokeStyle = 'rgba(255,255,255,.95)';
+    g.lineWidth = 9;
+    g.fill();
+    g.stroke();
+    g.lineCap = 'round';
+    for (const [x, y, dx, dy, w, a] of [[52, 96, 12, 200, 13, 0.6], [84, 110, 8, 110, 7, 0.5], [330, 120, -16, 180, 9, 0.45], [60, 330, 60, -26, 6, 0.5], [322, 332, -70, -30, 6, 0.5]] as const) {
+      g.strokeStyle = `rgba(255,255,255,${a})`;
+      g.lineWidth = w;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.quadraticCurveTo(x + dx * 0.2, y + dy * 0.5, x + dx, y + dy);
+      g.stroke();
+    }
+    // the zip
+    g.fillStyle = '#2a86dd';
+    g.fillRect(20, 40, 344, 20);
+    g.fillStyle = 'rgba(255,255,255,.75)';
+    g.fillRect(20, 47, 344, 5);
   }),
   dash: () => painted(256, 16, (g) => {
     g.fillStyle = shade(g, [0, 0, 256, 0], [[0, 'rgba(255,255,255,0)'], [0.4, 'rgba(255,255,255,.9)'], [1, 'rgba(255,255,255,0)']]);

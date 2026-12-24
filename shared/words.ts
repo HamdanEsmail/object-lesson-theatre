@@ -55,16 +55,16 @@ export type Gesture = keyof typeof GESTURES;
 
 /** Costumes, cut from paper. */
 export const WEARS = {
-  fedora: 'the grey hat of a detective or a crook',
-  trench: 'beige trench coat with a turned-up collar',
+  fedora: 'grey hat of a detective or a crook',
+  trench: 'beige trench coat',
   cap: 'police cap with a star',
   badge: "sheriff's star on the chest",
-  eyepatch: 'black patch over one eye',
+  eyepatch: 'black, over one eye',
   stripes: "prisoner's stripes",
-  glasses: 'round glasses',
-  monocle: 'monocle on a chain',
-  moustache: 'curled moustache',
-  scarf: 'long scarf',
+  glasses: 'round',
+  monocle: 'on a chain',
+  moustache: 'curled',
+  scarf: 'long',
   tie: 'loosened tie',
   bow: 'black bow tie',
   chain: 'thick gold chain',
@@ -72,9 +72,9 @@ export const WEARS = {
   pearls: 'string of pearls',
   hoops: 'big golden earrings',
   lipstick: 'red lips and long lashes',
-  curlers: 'pink curlers',
-  crown: 'small golden crown',
-  cape: 'black cape with red lining',
+  curlers: 'pink',
+  crown: 'small, golden',
+  cape: 'black with red lining',
   tophat: "villain's top hat",
   veil: "widow's veil",
   doctor: 'stethoscope and white cap',
@@ -146,10 +146,11 @@ export type TimeOfDay = (typeof TIMES)[number];
 
 /** Where the story lives. Each place plays all scenes, in both kinds of film, with a light of its own. */
 export const PLACES = {
-  room: 'the villa in a soap opera, the office in a detective case. When no other place fits the question',
-  kitchen: 'a kitchen with a stove, a steaming pot, hanging pans, shelves and a window. In a detective case police tape runs through it. For food, cooking, cleaning, everything in the house',
-  sky: 'outside on a hill under a huge sky with the sun or the moon, clouds, the weather and a small town far away. For sky, weather, space, seasons, plants and animals',
-  cabin: 'inside something that moves: a plane in a soap opera, a night train in a detective case, with clouds or hills flying past the windows, seats and suitcases. For flying, travel, speed, machines, far countries',
+  room: 'the villa in a soap opera, the office in a detective case: when no other place fits',
+  kitchen: 'stove, steaming pot, hanging pans, a window; police tape in a detective case. For food, cooking, cleaning, the house',
+  sky: 'outside on a hill under a huge sky with sun or moon and a small town far away. For sky, weather, space, seasons, plants, animals',
+  plane: 'inside an airliner, clouds behind the windows. For flying',
+  train: 'a night train, hills flying past. For travel, speed, machines, far countries',
 } as const;
 export type Place = keyof typeof PLACES;
 
@@ -182,7 +183,8 @@ export const ACTS = {
   show: { args: 'what:paper at?:role', does: 'the paper pops up large, or in the hand of a role' },
   hide: { args: 'what:paper', does: 'the paper vanishes' },
   sign: { args: 'who:who words:text', does: 'a card with at most three words above somebody; "" takes it away' },
-  light: { args: 'how:warm|cold|red|green|gold|dark|day', does: 'the light changes' },
+  strings: { args: 'a:role b:who colour?:colour', does: 'a sticks to b and pulls back: long strings stretch between them, like melted cheese' },
+  light: { args: 'how:warm|cold|red|green|gold|dark|day|grey', does: 'the light changes; grey = so dark that every colour is gone, from faces too' },
   spot: { args: 'who:who', does: 'everything goes dark except one spotlight' },
   thunder: { args: '', does: 'lightning and thunder' },
   smoke: { args: '', does: 'smoke drifts through' },
@@ -200,12 +202,13 @@ export type Act = keyof typeof ACTS;
 export const EFFECTS = {
   grow: 'gets bigger', shrink: 'gets smaller', swell: 'puffs up round', squash: 'pressed flat', stretch: 'pulled long',
   wrinkle: 'folds into wrinkles', smooth: 'becomes smooth again', limp: 'goes soft and hangs down', stiff: 'goes hard and straight',
-  tilt: 'leans over', fill: 'fills up from below with a colour', drain: 'runs empty', tint: 'takes on a colour', glow: 'glows',
-  open: 'is cut through: one sees its inside in the colour you name (cream, white, pink, yellow ...), only the peel stays as a rim; once more with another colour, and only the inside slowly changes',
-  out: 'its flame goes out, a thin thread of smoke rises: for a candle, a match, a stove', lit: 'its flame burns, or burns again',
+  tilt: 'leans over', fill: 'fills up from below with a colour', drain: 'runs empty from the top', tint: 'takes on a colour', glow: 'glows',
+  open: 'is cut through: one sees its inside in the colour you name, the peel stays as a rim; once more with another colour, and only the inside slowly changes',
+  out: 'its flame goes out, a thread of smoke rises', lit: 'its flame burns, or burns again',
   smoke: 'light smoke rises from its top', freeze: 'frost creeps over it', melt: 'drips and sags', shiver: 'trembles', drip: 'drops fall from it',
   crack: 'cracks run through it', split: 'breaks into two halves', multiply: 'becomes many small copies', sink: 'sinks into the ground',
   float: 'rises into the air', spin: 'turns round', sparkle: 'sparkles clean', vanish: 'dissolves',
+  foam: 'foam wells up over its brim', bag: 'sits in a clear airtight bag',
 } as const;
 export type Effect = keyof typeof EFFECTS;
 
@@ -304,7 +307,7 @@ export const PIECES = {
     soap: 'The curtain, the cast bows.',
     detective: 'The blinds close, the cast bows.',
     opts: '',
-    use: 'Always last. One line: what is still argued about, or what the play made simpler. Then TRY.',
+    use: 'Always last. One or two short lines, the last laugh. Then TRY.',
   },
   // written by the reader itself from the title and the cast, never by the writer
   title: { soap: 'The title in neon with roses.', detective: 'The neon sign in the rain.', opts: '', use: 'automatic' },

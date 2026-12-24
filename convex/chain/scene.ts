@@ -1,6 +1,6 @@
 import { lintScene, placeOfBigMoment } from '../../shared/lint';
 import { type Problem, isLine, lineSeconds, readScene } from '../../shared/script';
-import type { Beat, Clip, Header, Paper, PinnedFact, Scene, Sheet } from '../../shared/types';
+import type { Beat, Clip, Header, Paper, Scene, Sheet } from '../../shared/types';
 import { NARRATOR, type Voice } from '../../shared/words';
 import type { Verdict } from '../../writer';
 
@@ -50,11 +50,6 @@ export const toDraw = (header: Header): Paper[] => header.papers.filter((p) => !
 /** When the illustrator fails: a plain card. Its name tag says what it is. */
 export const BLANK =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect x="34" y="24" width="132" height="152" rx="16" fill="#f3e3c3"/><rect x="48" y="40" width="104" height="120" rx="10" fill="#e3b464"/></svg>';
-
-export function pinsIn(scene: Scene, sheet: Sheet): PinnedFact[] {
-  const named = scene.beats.flatMap((b) => (!isLine(b) && b.verb === 'pin' ? b.args : []));
-  return sheet.facts.filter((f) => named.includes(f.id)).map((f) => ({ fact: f.id, quote: f.quote, site: sheet.sources[f.source]?.site ?? '' }));
-}
 
 /** Who has to say what. */
 export function linesOf(scene: Scene, header: Header, narrator: Voice): { beat: number; text: string; voice: Voice }[] {

@@ -1,7 +1,8 @@
 import type { Header, ReadyScene, Thing } from '@shared/types';
 import { bathScript, bathSheet } from '../../../shared/examples/bath';
 import { onionScript, onionSheet } from '../../../shared/examples/onion';
-import { isMove, readScript } from '../../../shared/script';
+import { pinsIn } from '../../../shared/pins';
+import { readScript } from '../../../shared/script';
 import type { TablePhoto } from '../api';
 
 /** Gives the parts of a play to other things: `t3,t1,t6` in the order of the cast. Without a wish whoever comes first. */
@@ -18,13 +19,9 @@ export function modelPlay(name: string, table?: TablePhoto, cast?: string) {
   const [text, sheet] = name === 'onion' ? [onionScript, onionSheet] as const : [bathScript, bathSheet] as const;
   const { header: written, scenes } = readScript(text).script;
   const header = table && (cast || table.things.length < 8 || !table.things.some((t) => t.name === 'teapot')) ? recast(written, table.things, cast) : written;
-  const facts = new Map(sheet.facts.map((f) => [f.id, f]));
   const ready = scenes.map((scene): ReadyScene => ({
     ...scene, clips: [], drawn: [],
-    pins: scene.beats.flatMap((b) => {
-      const f = isMove(b) && b.verb === 'pin' ? facts.get(b.args[0] ?? '') : undefined;
-      return f ? [{ fact: f.id, quote: f.quote, site: sheet.sources[f.source]!.site }] : [];
-    }),
+    pins: pinsIn(scene, sheet),
   }));
   return { kind: name === 'onion' ? 'soap' as const : 'detective' as const, header, scenes: ready };
 }

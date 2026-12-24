@@ -21,7 +21,7 @@ export function useRecordedShow(id: RecordedId): ShowData | undefined {
 
 async function open(id: RecordedId) {
   const { kind, load } = RECORDED[id];
-  const [[text, sheet], table, { isMove, lastScene, readScript }] = await Promise.all([load(), ownTable(), import('@shared/script')]);
+  const [[text, sheet], table, { lastScene, readScript }, { pinsIn }] = await Promise.all([load(), ownTable(), import('@shared/script'), import('@shared/pins')]);
   const { header, scenes } = readScript(text).script;
   const say = new Map(sheet.facts.map((f) => [f.id, f]));
   const view: ShowView = {
@@ -36,10 +36,7 @@ async function open(id: RecordedId) {
   };
   const ready = scenes.map((scene): ReadyScene => ({
     ...scene, clips: [], drawn: [],
-    pins: scene.beats.flatMap((b) => {
-      const f = isMove(b) && b.verb === 'pin' ? say.get(b.args[0] ?? '') : undefined;
-      return f ? [{ fact: f.id, quote: f.quote, site: sheet.sources[f.source]!.site }] : [];
-    }),
+    pins: pinsIn(scene, sheet),
   }));
   return { view, scenes: ready };
 }

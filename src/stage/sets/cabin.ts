@@ -15,11 +15,11 @@ const WIDE = 26, HIGH = 10.7, UNIT = 2048 / WIDE, line = (y: number) => (HIGH - 
 const PLANE = { step: 3.25, w: 1.95, h: 2.75, round: 0.95, y: 3.75 }, TRAIN = { step: 4.33, w: 3.1, h: 2.6, round: 0.4, y: 3.75 };
 
 /**
- * On the way: an airliner in the soap opera, with clouds behind oval windows and seats of velvet, and a night train in the
- * detective case, where the lamps of the stations sweep through the carriage. Whatever hangs from the ceiling swings.
+ * On the way: an airliner with clouds behind oval windows and seats of velvet, or a night train, where the lamps of the
+ * stations sweep through the carriage. Whatever hangs from the ceiling swings.
  */
-export function cabin({ table, dress, calm }: SetStuff, kind: FilmKind): StageSet {
-  const group = new THREE.Group(), soap = kind === 'soap', pane = soap ? PLANE : TRAIN, { time, weather } = dress;
+export function cabin({ table, dress, calm }: SetStuff, kind: FilmKind, vehicle: 'plane' | 'train'): StageSet {
+  const group = new THREE.Group(), flying = vehicle === 'plane', pane = flying ? PLANE : TRAIN, { time, weather } = dress;
   const dark = time === 'night' || time === 'evening', wet = weather === 'rain' || weather === 'storm';
 
   // outside, seen through the holes in the wall
@@ -34,23 +34,23 @@ export function cabin({ table, dress, calm }: SetStuff, kind: FilmKind): StageSe
   (backdrop.material as THREE.MeshBasicMaterial).transparent = false;
   far(sunMoon(dark), 1.7, undefined, 3.5, 4.5, 2.2);
   const drift = [0, 1].map((k) => {
-    const picture = cloud(k + 2, wet, time), w = soap ? 3.4 - k : 2.4;
+    const picture = cloud(k + 2, wet, time), w = flying ? 3.4 - k : 2.4;
     const material = new THREE.MeshBasicMaterial({ map: textureOf(picture), transparent: true, depthWrite: false });
     const clouds = many(w, (w * picture.height) / picture.width, 5, material, (i, t, o) => {
-      const speed = soap ? 1.5 + k * 0.9 : 0.25;
-      o.position.set(18 - ((hash(i + k * 9) * 7 + i * 7.2 + t * speed) % 36), (soap ? 2.4 + k * 1.1 : 4.4) + 1.1 * hash(i + 40 + k * 7), WALL_Z - 1.9 + k * 0.4);
+      const speed = flying ? 1.5 + k * 0.9 : 0.25;
+      o.position.set(18 - ((hash(i + k * 9) * 7 + i * 7.2 + t * speed) % 36), (flying ? 2.4 + k * 1.1 : 4.4) + 1.1 * hash(i + 40 + k * 7), WALL_Z - 1.9 + k * 0.4);
     });
     outside.push(material);
     group.add(clouds.mesh);
     return clouds;
   });
-  const hills = soap ? [] : [{ seed: 2, y: 2.9, back: 1.7, speed: 0.022 }, { seed: 5, y: 2.2, back: 1.3, speed: 0.07 }].map(({ seed, y, back, speed }) => {
+  const hills = flying ? [] : [{ seed: 2, y: 2.9, back: 1.7, speed: 0.022 }, { seed: 5, y: 2.2, back: 1.3, speed: 0.07 }].map(({ seed, y, back, speed }) => {
     const m = far(ridge(1200, 200, { seed, rough: 0, colours: ['#6fae6a', '#3f8a5a'], time, haze: seed === 2 ? 1 : 0.7, snow: weather === 'snow' }), 40, 3, 0, y, back), { map } = m.material as THREE.MeshBasicMaterial;
     map!.wrapS = THREE.MirroredRepeatWrapping;
     map!.repeat.x = 2;
     return { map: map!, speed };
   });
-  const poles = soap ? null : many(0.16, 5, 3, new THREE.MeshBasicMaterial({ color: '#1a1230' }), (i, t, o) => o.position.set(20 - ((i * 13.4 + t * 13) % 40), 3, WALL_Z - 1));
+  const poles = flying ? null : many(0.16, 5, 3, new THREE.MeshBasicMaterial({ color: '#1a1230' }), (i, t, o) => o.position.set(20 - ((i * 13.4 + t * 13) % 40), 3, WALL_Z - 1));
   if (poles) group.add(poles.mesh);
   const falling = weather === 'clear' || weather === 'fog' ? null : fallen(weather === 'snow', [WALL_Z - 0.9, WALL_Z - 0.3]);
   if (falling) group.add(falling.mesh);
@@ -58,18 +58,18 @@ export function cabin({ table, dress, calm }: SetStuff, kind: FilmKind): StageSe
   group.add(bolt);
 
   // the wall with its windows, the carpet, and what hangs above
-  const side = wall(soap ? planeWall() : trainWall(table), WIDE, HIGH, HIGH / 2, WALL_Z, 0.5);
+  const side = wall(flying ? planeWall() : trainWall(table), WIDE, HIGH, HIGH / 2, WALL_Z, 0.5);
   (side.material as THREE.Material).alphaTest = 0.5;
-  group.add(side, floor(carpet(table, soap), 26, 11, 1.4));
-  const above = at(flat(soap ? lockers() : rack(), 24), 0, 7.35, WALL_Z + 0.95);
-  const board = dress.neon ? at(flat(flapBoard(dress.neon, soap), 4.4), 0, 6.15, WALL_Z + 1.25) : null;
+  group.add(side, floor(carpet(table, flying), 26, 11, 1.4));
+  const above = at(flat(flying ? lockers() : rack(), 24), 0, 7.35, WALL_Z + 0.95);
+  const board = dress.neon ? at(flat(flapBoard(dress.neon, flying), 4.4), 0, 6.15, WALL_Z + 1.25) : null;
   group.add(above);
   if (board) group.add(board);
   const lamps = many(2.3, 2.3, 6, new THREE.MeshBasicMaterial({ map: textureOf(glowPicture()), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), (i, _, o) => o.position.set((i - 2.5) * pane.step, pane.y + 0.55, WALL_Z + 0.2));
   lamps.draw(0);
   group.add(lamps.mesh);
 
-  const chair = seat(soap), seats = many(2.05, (2.05 * chair.height) / chair.width, 6, plainPaper(textureOf(chair)), (i, _, o) => {
+  const chair = seat(flying), seats = many(2.05, (2.05 * chair.height) / chair.width, 6, plainPaper(textureOf(chair)), (i, _, o) => {
     o.position.set((i < 3 ? -1 : 1) * (4 + (i % 3) * 2.15), 1.4, WALL_Z + 1.05);
   });
   seats.mesh.castShadow = seats.mesh.receiveShadow = true;
@@ -78,15 +78,15 @@ export function cabin({ table, dress, calm }: SetStuff, kind: FilmKind): StageSe
 
   // In the train the straps swing all the time. In the plane masks fall from the ceiling, but only when lightning strikes.
   let shaking = 0;
-  const hung = soap ? mask() : strap(), hanging = many(soap ? 0.62 : 0.5, soap ? 2.4 : 1.7, 9, plainPaper(textureOf(hung)), (i, t, o) => {
+  const hung = flying ? mask() : strap(), hanging = many(flying ? 0.62 : 0.5, flying ? 2.4 : 1.7, 9, plainPaper(textureOf(hung)), (i, t, o) => {
     const swing = (calm ? 0.02 : 0.09) * Math.sin(t * 2.1 + i * 0.12) + 0.22 * shaking * Math.sin(t * 13 + i);
-    const x = (i - 4) * (soap ? 1.63 : 1.7), y = soap ? 9.2 - 2.3 * Math.min(1, shaking * 1.6) : 6.9, long = soap ? 1.2 : 0.85;
-    o.position.set(x + Math.sin(swing) * long, y - Math.cos(swing) * long, soap ? WALL_Z + 1.4 : -1.9);
+    const x = (i - 4) * (flying ? 1.63 : 1.7), y = flying ? 9.2 - 2.3 * Math.min(1, shaking * 1.6) : 6.9, long = flying ? 1.2 : 0.85;
+    o.position.set(x + Math.sin(swing) * long, y - Math.cos(swing) * long, flying ? WALL_Z + 1.4 : -1.9);
     o.rotation.z = swing;
   });
   group.add(hanging.mesh);
 
-  const entry = door(kind, { dress }, soap ? { wing: planeDoor, casing: '#fff6e6' } : { leaf: { wood: ['#4a1f14', '#7a3420', '#3a160e'], words: ['Dining', 'Car'] }, casing: '#d9a441' });
+  const entry = door(kind, { dress }, flying ? { wing: planeDoor, casing: '#fff6e6' } : { leaf: { wood: ['#4a1f14', '#7a3420', '#3a160e'], words: ['Dining', 'Car'] }, casing: '#d9a441' });
   const things = movables(table, tableLamp());
   group.add(entry.group, things.group);
 
@@ -104,7 +104,7 @@ export function cabin({ table, dress, calm }: SetStuff, kind: FilmKind): StageSe
       const free = !o.bare;
       above.visible = seats.mesh.visible = free;
       if (board) board.visible = free && !o.closed;
-      hanging.mesh.visible = free && !o.closed && (!soap || shaking > 0.02);
+      hanging.mesh.visible = free && !o.closed && (!flying || shaking > 0.02);
       hanging.draw(t);
       above.position.y = 7.35 + 0.05 * shaking * Math.sin(t * 31);
       things.draw(t, o);
@@ -112,7 +112,7 @@ export function cabin({ table, dress, calm }: SetStuff, kind: FilmKind): StageSe
       for (const m of outside) m.color.setScalar(flash);
     },
     tone({ light: l }, t) {
-      if (soap) {
+      if (flying) {
         // the sun or the moon lies on the clouds and shines in from outside
         l.right = [1, dark ? 0.62 : 0.9, 0.7, 0.9];
         l.rightAt = [5.5, 4.4, -1.6];
@@ -213,9 +213,9 @@ const trainWall = (table: SetStuff['table']) => painted(2048, 843, (g) => {
 });
 
 /** The visitor's table with a long carpet on it. */
-const carpet = (table: SetStuff['table'], soap: boolean) => painted(1600, 700, (g) => {
-  g.drawImage(wood(table, { from: 0.4, to: 1, w: 1600, h: 700, warm: soap ? 'rgba(255,196,150,.28)' : 'rgba(40,12,16,.34)' }), 0, 0);
-  const [base, trim, dots] = soap ? ['#c93f63', '#ffd98a', '#ffb0b8'] : ['#6a1626', '#d9a441', '#a83a44'];
+const carpet = (table: SetStuff['table'], flying: boolean) => painted(1600, 700, (g) => {
+  g.drawImage(wood(table, { from: 0.4, to: 1, w: 1600, h: 700, warm: flying ? 'rgba(255,196,150,.28)' : 'rgba(40,12,16,.34)' }), 0, 0);
+  const [base, trim, dots] = flying ? ['#c93f63', '#ffd98a', '#ffb0b8'] : ['#6a1626', '#d9a441', '#a83a44'];
   g.fillStyle = trim!;
   g.fillRect(0, 170, 1600, 330);
   g.fillStyle = base!;
@@ -225,7 +225,7 @@ const carpet = (table: SetStuff['table'], soap: boolean) => painted(1600, 700, (
     g.save();
     g.translate(i * 80 + (y === 410 ? 40 : 0), y);
     g.scale(1.5, 0.8);
-    if (soap) heart(g, 13);
+    if (flying) heart(g, 13);
     else g.rotate(Math.PI / 4), g.beginPath(), g.rect(-10, -10, 20, 20);
     g.fill();
     g.restore();

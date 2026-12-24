@@ -135,6 +135,9 @@ export const orbit: MakeRig = (ctx) => {
   // the way the planet has come since it set out, the post at the start, and in red what is missing up to it
   const trail = trip ? new Strip(72, roundish('#c47a10', '#ffc93c', '#fff0a8'), { rim: 0.03 }) : null, missing = short ? new Strip(24, roundish('#8e1210', '#f0382c', '#ff9a80'), { rim: 0.045 }) : null;
   const post = missing ? sheet('<path d="M30 146V10" stroke="#fff6e8" stroke-width="10" stroke-linecap="round"/><path d="M34 12H118L98 38L118 64H34Z" fill="#ef4136"/><path d="M34 12H62V38H34ZM62 38H90V64H62ZM90 12H118L108 25L98 38H90Z" fill="#fff6e8"/>', 130, 150, 0.8, { rim: 4 }) : null;
+  // nobody would see a quarter of a day on this path, and nobody should believe the red piece
+  const honest = missing ? ctx.label('gap drawn far too big') : null;
+  if (honest) group.add(honest.group);
   for (const strip of [trail, missing]) if (strip) group.add(strip.group);
   if (post) group.add(post);
   /** A band along the path from one angle to another. */
@@ -229,10 +232,12 @@ export const orbit: MakeRig = (ctx) => {
         trail.group.position.z = -0.24;
       }
       if (missing && post) {
-        band(missing, angle, left < TAU / 3 && left > 0.04 ? angle + left : angle, 0.24);
+        const gap = left < TAU / 3 && left > 0.04;
+        band(missing, angle, gap ? angle + left : angle, 0.24);
         missing.group.position.z = -0.22;
         at(START, O, A, near, L);
         place(post, L[0] + 0.26, L[1] + 0.52, -0.2, 0.03 * Math.sin(u * 2)).scale.setScalar(Math.max(0.01, ramp(u, 0.7, 0.5, ease.back)));
+        honest!.set({ x: L[0] + (upright ? 0 : 1.75), y: L[1] + (upright ? 1.5 : 0.55), z: 0.3, k: 0.72 * (gap ? clamp((left - 0.04) * 4) : 0) });
       }
       if (showAxis) {
         const k = ramp(u, 0.9, 0.5, ease.back);

@@ -191,9 +191,11 @@ export interface Clip {
   voice?: Voice;
 }
 
-/** What a pinned fact shows: the quote and where it comes from. */
+/** What a pinned fact shows: what it says in plain words, the quote behind it and where that comes from. */
 export interface PinnedFact {
   fact: string; // f2
+  /** Missing in shows that were made before the cards had it. */
+  say?: string;
   quote: string;
   site: string;
 }

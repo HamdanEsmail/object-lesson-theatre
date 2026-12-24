@@ -79,7 +79,7 @@ SCENE: guess | ask=Who wrinkled Nella?
 
 SCENE: evidence
 * pin f2 "broken nerve"
-pott (stern, point, to us): Same bath. But this finger here has a broken nerve. {f2}
+pott (stern, point, to us): Same bath. Same soap. But this finger here has a broken nerve. {f2}
 pott (shocked): Smooth as an EGG. Not one wrinkle! {f2}
 * clear water
 water (proud, cross): TOLD you.
@@ -101,6 +101,7 @@ nella (shocked, to pott): You mean... I did this to MYSELF?
 pott (tired): Case closed. Somebody get her a towel.
 
 SCENE: end
-sugar (calm, shrug, to us): Why do I do it? Maybe for a better grip. The experts are still fighting. {f5}
+pott (happy, to us): And at last, my tea is READY. Hm. Why does it taste of SOAP?
+butter (sly, shrug, to us): I told you, Inspector. I slip.
 TRY: Hold one hand in warm water for ten minutes. Then pick up wet spoons, first with the dry hand, then with the wrinkled one.
 `;
