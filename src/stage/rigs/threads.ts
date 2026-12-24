@@ -18,6 +18,8 @@ const STUFF: [RegExp, string][] = [
   [/protein|cheese|mozzarella/i, '#ffefbd'], [/dough|gluten|noodle|spaghetti|pasta|starch/i, '#f3d08c'], [/hair|fur/i, '#a8683a'], [/wool|yarn|cotton/i, '#e8879c'],
   [/muscle|meat/i, '#ec6a5e'], [/silk|web|spider/i, '#e6eefc'], [/paper|wood|cellulose/i, '#e9cfa0'], [/rubber|elastic/i, '#e2744a'], [/plastic|nylon|polymer/i, '#5fb0ee'],
 ];
+/** What can be done to a heap without opening it. */
+const STAYS = new Set(['link', 'unlink', 'swell', 'shrink', 'wait']);
 const toneOf = (name: string) => STUFF.find(([re]) => re.test(name))?.[1] ?? matterOf(name).top;
 
 /** The little bridge between two strands. */
@@ -36,7 +38,9 @@ const rung = () => makeSprite(painted(160, 64, (g) => {
 /** Long strands seen from near: a knotted heap that is drawn out until all of them lie side by side. */
 export const threads: MakeRig = (ctx) => {
   const { opts, moves } = ctx, upright = ctx.aspect < 1, group = new THREE.Group(), cues: Cue[] = [];
-  const cy = upright ? 4.15 : 3.15, held = !!(opts.left || opts.right), roomy = moves.some((m) => m.verb === 'stretch'), LONG = (upright ? (held ? 2.5 : 3.2) : held ? 3.75 : 4.7) * (roomy ? 0.88 : 1), HEAP = upright ? 2.0 : 2.5, HIGH = upright ? 2.1 : 1.7;
+  /** Before move i the strands lie side by side already. */
+  const isTaut = (i: number) => i > 0 && moves.slice(0, i).findLast((m) => !STAYS.has(m.verb))?.verb !== 'tangle';
+  const cy = upright ? 4.15 : 3.15, held = !!(opts.left || opts.right), roomy = moves.some((m, i) => m.verb === 'stretch' || (m.verb === 'pull' && isTaut(i))), LONG = (upright ? (held ? 2.5 : 3.2) : held ? 3.75 : 4.7) * (roomy ? 0.88 : 1), HEAP = upright ? 2.0 : 2.5, HIGH = upright ? 2.1 : 1.7;
   const usual = 0.29, gathers = moves.some((m) => m.verb === 'gather'), apart = gathers ? 0.6 : 0.5, TOUCHING = 0.3;
   group.add(backdrop(ctx.kind, 0, upright ? 3.9 : 3.1, upright ? 6.5 : 12.6, upright ? 8.6 : 7.2, -2));
 
@@ -77,12 +81,12 @@ export const threads: MakeRig = (ctx) => {
       noise('squeeze'), noise('slide-down', m.a + 0.2, 0.6);
     }
     if (m.verb === 'pull') {
-      const done = m.a + lasts * 0.72;
+      const done = m.a + lasts * 0.72, taut = isTaut(i); // nothing to open any more: they get longer
       pulled.to(m.a, done, 1, ease.line);
       curl.to(m.a, done, 0);
       slid.to(m.a, done, 0);
-      long.to(m.a, done, Math.max(1, long.end));
-      thick.to(m.a, done, Math.min(1, thick.end));
+      long.to(m.a, done, taut ? Math.min(1.32, long.end * 1.25) : Math.max(1, long.end), taut ? heavy : undefined);
+      thick.to(m.a, done, taut ? Math.max(0.42, thick.end * 0.66) : Math.min(1, thick.end), taut ? heavy : undefined);
       plucks.push(done);
       sweeps.push(done);
       noise('stretch'), noise('slide-up', m.a + 0.2, 0.8), noise('sparkle', done);
@@ -111,8 +115,7 @@ export const threads: MakeRig = (ctx) => {
       noise('slide-down'), noise('boing', m.a + lasts * 0.6, 0.6);
     }
     if (m.verb === 'link') {
-      straight(m.a, m.a + lasts * 0.4);
-      bridges.to(m.a + lasts * (pulled.at(m.a) < 1 ? 0.35 : 0.05), end, 1, ease.line);
+      bridges.to(m.a + lasts * 0.05, end, 1, ease.line);
       for (const j of [0, 1, 2, 3]) noise('click', m.a + lasts * (0.2 + 0.18 * j), 0.7);
       look = { x: 0, y: cy, w: upright ? 4.4 : 7, h: 4.2 };
     }
@@ -206,10 +209,11 @@ export const threads: MakeRig = (ctx) => {
       });
       if (rungs) {
         for (let n = 0; n < rungs.n; n++) {
-          const i = n % (N - 1), column = Math.floor(n / (N - 1)), j = Math.round(((column + 0.35 + 0.35 * (i % 2)) / RUNGS) * PIECES), g = gap(i, j), k = clamp((bridges.at(u) * 1.6 - 0.6 * hash(n * 3.1)) * 1.3) * (g.far < 1.1 ? 1 : 0);
+          const i = n % (N - 1), column = Math.floor(n / (N - 1)), j = Math.round(((column + 0.35 + 0.35 * (i % 2)) / RUNGS) * PIECES), g = gap(i, j), k = clamp((bridges.at(u) * 1.6 - 0.6 * hash(n * 3.1)) * 1.3) * (g.far < 1.1 || far < 1 ? 1 : 0);
           // between strands that touch there is no room: there the bridge lies over both like a clamp
           const clamps = g.far < apart * 0.8;
-          rungs.put(n, g.x, g.y, clamps ? 0.06 : -0.58, k > 0.01 ? (g.far + 0.12) * ease.back(k) : 0, g.turn);
+          const p = ease.both(far), knot = strands[i]!; // in the heap they are clips on the knots
+          rungs.put(n, mix(knot.x[j]!, g.x, p), mix(knot.y[j]!, g.y, p), clamps || p < 1 ? 0.06 : -0.58, k > 0.01 ? (mix(0.62, g.far, p) + 0.12 * p) * ease.back(k) : 0, mix(TAU * hash(n + 0.7), g.turn, p));
         }
         rungs.done();
       }

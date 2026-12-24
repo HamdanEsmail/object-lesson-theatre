@@ -106,7 +106,7 @@ export type Voice = keyof typeof VOICES;
 export const ARTS = {
   // water and weather
   drop: 'drop of water', wave: 'water wave', steam: 'steam', ice: 'ice cube', snowflake: 'snowflake', cloud: 'cloud',
-  lightning: 'lightning', wind: 'gust of wind', rainbow: 'rainbow', puddle: 'puddle',
+  lightning: 'lightning', wind: 'gust of wind', rainbow: 'rainbow', puddle: 'puddle of water',
   // sky
   sun: 'sun', moon: 'moon', earth: 'Earth', planet: 'planet', star: 'star', rocket: 'rocket', satellite: 'satellite',
   // fire, light, electricity
