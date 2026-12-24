@@ -3,7 +3,7 @@ import { internal } from './_generated/api';
 import type { Id } from './_generated/dataModel';
 import { type ActionCtx, internalAction, internalMutation, internalQuery } from './_generated/server';
 import { MINUTE, SECOND, sleep } from './lib/time';
-import { messageOf, report } from './lib/report';
+import { messageOf, posted, report } from './lib/report';
 import { address } from './partners/address';
 import { daytona } from './partners/daytona';
 
@@ -171,6 +171,7 @@ export const warm = internalAction({
       report(error, 'warming the workshop');
     }
     await ctx.runMutation(internal.workshops.release, { workshop: got.workshop, broken });
+    await posted();
   },
 });
 
@@ -192,5 +193,6 @@ export const tidy = internalAction({
       else if (row.sandbox) mine.add(row.sandbox);
     }
     for (const box of await api().list(LABEL)) if (!mine.has(box.id)) await api().remove(box.id).catch((e) => report(e, 'tidying up'));
+    await posted();
   },
 });

@@ -5,7 +5,7 @@ import { internal } from '../_generated/api';
 import { internalAction } from '../_generated/server';
 import { fromBase64, sizeOfJpeg, toBase64 } from '../lib/jpeg';
 import { expected } from '../lib/money';
-import { messageOf, report } from '../lib/report';
+import { messageOf, posted, report } from '../lib/report';
 import { Closed, Log } from '../lib/steps';
 import { crewFor, isFake } from '../partners';
 import type { CutJob, CutResult } from '../workshops';
@@ -85,6 +85,8 @@ export const run = internalAction({
       const problem: PhotoProblem = error instanceof NoGood ? error.problem : error instanceof Closed ? 'closed' : whose(error);
       if (!(error instanceof NoGood)) report(error, 'photo');
       await ctx.runMutation(internal.photos.giveUp, { photo, problem, why: messageOf(error) });
+    } finally {
+      await posted();
     }
   },
 });

@@ -3,7 +3,7 @@ import { MOST_LETTERS } from '../writer';
 import { internal } from './_generated/api';
 import { action, internalMutation } from './_generated/server';
 import { checkDevice, doors, slowDown } from './lib/limits';
-import { report } from './lib/report';
+import { posted, report } from './lib/report';
 import { crewFor } from './partners';
 
 const MOST_BYTES = 2_000_000;
@@ -22,6 +22,8 @@ export const listen = action({
     } catch (error) {
       report(error, 'listening');
       throw new ConvexError('I could not hear that. Please type your question.');
+    } finally {
+      await posted();
     }
   },
 });

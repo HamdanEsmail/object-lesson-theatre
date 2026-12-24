@@ -10,7 +10,7 @@ import type { Id } from '../_generated/dataModel';
 import { type ActionCtx, internalAction } from '../_generated/server';
 import { InOrder, limited } from '../lib/queue';
 import { expected } from '../lib/money';
-import { messageOf, report } from '../lib/report';
+import { messageOf, posted, report } from '../lib/report';
 import { Closed, type Ending, Log, costOfFailure } from '../lib/steps';
 import { SECOND } from '../lib/time';
 import { type Crew, crewFor } from '../partners';
@@ -49,6 +49,8 @@ export const run = internalAction({
         show, kind: error instanceof Closed ? 'closed' : 'error',
         say: error instanceof Closed ? 'The money for new shows is used up. The recorded shows still play.' : LOST, why: messageOf(error),
       });
+    } finally {
+      await posted();
     }
   },
 });

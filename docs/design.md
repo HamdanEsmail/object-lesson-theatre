@@ -51,7 +51,8 @@ flowchart LR
   convex -- writes the play --> opus[Claude Opus 5.6]
   convex -- tries to prove it wrong --> check[Claude Sonnet 5.6]
   convex -- speaks and hears --> aai[AssemblyAI]
-  ui -- errors and slow steps --> sentry[Sentry]
+  ui -- errors --> sentry[Sentry]
+  convex -- errors --> sentry
 ```
 
 Two things make it fast. The photo is worked on while the visitor still types. And the play is read, checked and spoken

@@ -35,6 +35,8 @@ jobs:
           TINYFISH_API_KEY: ${{ secrets.TINYFISH_API_KEY }}
           ASSEMBLYAI_API_KEY: ${{ secrets.ASSEMBLYAI_API_KEY }}
           DAYTONA_API_KEY: ${{ secrets.DAYTONA_API_KEY }}
+          # Where errors are reported. Not a secret: every page of the site carries it, and it only takes reports in.
+          SENTRY_DSN: https://cdd7434f656be3f54d74a8f493aa4273@o4512627924992000.ingest.us.sentry.io/4512656327180288
         run: |
           mkdir -p /tmp/deploy
           set -o pipefail

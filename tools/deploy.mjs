@@ -6,7 +6,7 @@ import { anyApi as api } from 'convex/server';
 import { addresses, deployKey } from './deployment.mjs';
 
 const { api: url, site } = addresses();
-const env = { ...process.env, CONVEX_DEPLOY_KEY: deployKey(), VITE_CONVEX_URL: url };
+const env = { ...process.env, CONVEX_DEPLOY_KEY: deployKey(), VITE_CONVEX_URL: url, VITE_SENTRY_DSN: process.env.SENTRY_DSN ?? '' };
 const run = (what, ...args) => {
   console.log(`\n$ ${args.join(' ')}`);
   const start = Date.now();

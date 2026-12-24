@@ -7,7 +7,7 @@ import type { Sheet } from '../../shared/types';
 import { internal } from '../_generated/api';
 import { internalAction } from '../_generated/server';
 import { expected } from '../lib/money';
-import { messageOf, report } from '../lib/report';
+import { messageOf, posted, report } from '../lib/report';
 import { Closed, Log } from '../lib/steps';
 import { type Crew, crewFor } from '../partners';
 
@@ -39,6 +39,8 @@ export const prepare = internalAction({
       report(error, 'preparing a show');
       const closed = error instanceof Closed;
       await ctx.runMutation(internal.shows.giveUp, { show, kind: closed ? 'closed' : 'error', say: closed ? CLOSED : LOST, why: messageOf(error) });
+    } finally {
+      await posted();
     }
   },
 });
@@ -100,6 +102,8 @@ export const grumble = internalAction({
       await ctx.runMutation(internal.shows.grumbled, { show, grumbles });
     } catch (error) {
       report(error, 'grumbling');
+    } finally {
+      await posted();
     }
   },
 });

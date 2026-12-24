@@ -18,7 +18,7 @@ export function watchForErrors(): void {
   const dsn = import.meta.env.VITE_SENTRY_DSN as string | undefined;
   if (!dsn) return;
   void import('@sentry/react').then((sentry) => {
-    sentry.init({ dsn, defaultIntegrations: false, integrations: [sentry.globalHandlersIntegration(), sentry.dedupeIntegration()] });
+    sentry.init({ dsn, defaultIntegrations: false, initialScope: { tags: { side: 'page' } }, integrations: [sentry.globalHandlersIntegration(), sentry.dedupeIntegration()] });
     send = (error) => sentry.captureException(error);
   });
 }
