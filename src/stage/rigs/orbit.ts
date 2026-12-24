@@ -222,6 +222,7 @@ export const orbit: MakeRig = (ctx) => {
   const matter = moon ? [{ group: new THREE.Group(), w: R.moon * 2, h: R.moon * 2 }] : [];
   if (looks.length) matter.push({ group: new THREE.Group(), w: glass * 1.6, h: glass * 1.6 });
   matter.forEach((m) => group.add(m.group));
+  const top = { at: [W[0], W[1] + glass, W[2]] as Vec, much: 0 };
 
   const pose = (body: Body, to: Vec, u: number, k: number, stretch = 0) => {
     if (body.ball) {
@@ -242,7 +243,7 @@ export const orbit: MakeRig = (ctx) => {
   };
 
   return {
-    group, cues, matter,
+    group, cues, matter, top,
     draw(u) {
       const cam = eye.at(u), angle = a.at(u) + 0.02 * Math.sin(u * 0.7), round = b.at(u) + (1 - lined.at(u)) * 0.05 * Math.sin(u * 0.9), day_ = light.at(u), row = lined.at(u), draw_ = drawn.at(u), arrive = (i: number) => ramp(u, 0.1 + i * 0.2, 0.7, ease.back);
       at(angle, O, A, near, P);
@@ -320,6 +321,7 @@ export const orbit: MakeRig = (ctx) => {
 
       const open = look.at(u);
       pane.visible = looks.length > 0 && open > 0.01;
+      top.much = looks.length ? clamp(open) : 0;
       if (looks.length) {
         matter.at(-1)!.group.visible = pane.visible;
         matter.at(-1)!.group.position.set(W[0], W[1] - glass * 0.8, W[2]);

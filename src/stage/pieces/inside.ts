@@ -67,7 +67,7 @@ export const inside: Piece = {
           const come = before && l.a - before.b < 0.8 ? 1 : ramp(u, l.a - 0.5, 0.6, ease.soft), go = after && after.a - l.b < 0.8 ? (u < after.a - 0.35 ? 1 : 0) : 1 - ramp(u, l.b + 0.2, 0.6, ease.soft);
           return u < l.a - 0.5 ? 0 : come * go * sides[i]!;
         }).reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a), 0);
-        cam = aside(cam, lean, world.aspect, small);
+        cam = under(aside(cam, lean, world.aspect, small), rig, world.aspect);
         const far = 7, high = 2 * Math.tan((cam.f / 720) * TAU) * far, wide = high * world.aspect;
         show.parts.forEach(({ id, puppet }) => {
           const { pose, build } = puppet;
@@ -119,7 +119,7 @@ function* placesOf(lines: readonly { who: string; a: number; b: number }[], rig:
       const cam = rig.draw(l.a + (l.b - l.a) * share);
       rig.group.updateMatrixWorld(true);
       for (const side of [1, -1] as const) {
-        const seen = aside(cam, side, aspect, false);
+        const seen = under(aside(cam, side, aspect, false), rig, aspect);
         const look = ({ group, w, h }: Pick<PaperSprite, 'group' | 'w' | 'h'>, at: number, up: number): [number, number] => {
           const [x, y] = project(seen, aspect, point.set(at * w, h * up, 0).applyMatrix4(group.matrixWorld).toArray());
           return [side > 0 ? x : 1 - x, y]; // x: 0 is the edge where the speaker stands
@@ -159,4 +159,13 @@ function aside(cam: Cam, lean: number, aspect: number, small: boolean): Cam {
   const x = aspect < 1 ? 0 : -lean * high * aspect * (small ? 0.185 : 0.15), y = aspect < 1 ? -high * (small ? 0.2 : 0.17) * much : 0;
   const move = (i: 0 | 1 | 2, by: number) => cam.l[i] + (cam.p[i] - cam.l[i]) * back + by;
   return { ...cam, p: [move(0, x), move(1, y), move(2, 0)], l: [cam.l[0] + x, cam.l[1] + y, cam.l[2]] };
+}
+
+/** An upright picture looks up as far as the highest thing that matters needs it. */
+function under(cam: Cam, { top }: Rig, aspect: number): Cam {
+  if (!top?.much || aspect >= 1) return cam;
+  const cut = 0.03 - project(cam, aspect, top.at)[1];
+  if (cut <= 0) return cam;
+  const deep = Math.abs(cam.p[2] - top.at[2]), up = cut * top.much * 2 * Math.tan((cam.f / 720) * TAU) * deep;
+  return { ...cam, p: [cam.p[0], cam.p[1] + up, cam.p[2]], l: [cam.l[0], cam.l[1] + up, cam.l[2]] };
 }

@@ -83,6 +83,8 @@ export interface Rig {
   readonly cues: Cue[];
   /** What nobody may stand in front of, besides papers and names: the origin is the middle of the lower edge. */
   readonly matter?: readonly Pick<PaperSprite, 'group' | 'w' | 'h'>[];
+  /** The highest point that has to stay in an upright picture, and how much it counts at the moment, 0..1. */
+  readonly top?: { at: [number, number, number]; much: number };
 }
 
 export interface RigContext {

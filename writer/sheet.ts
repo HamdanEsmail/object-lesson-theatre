@@ -18,7 +18,7 @@ facts: 5 to ${MOST_FACTS} statements that explain WHY or HOW, each proven by a q
 - say: the same in one short sentence that a child understands. The film shows it on a card. It claims no more than the quote does: "may" stays "may". If they tested something else than the question names, say what it was: "a block of aluminium", not "a spoon"; "mice", not "people".
 - kind: cause and step for the mechanism; evidence for something researchers saw or tried, above all something that would have come out differently if most people were right; myth for what many people think; number for an amount that surprises; doubt for what experts still argue about.
 - page: the number of the page.
-Try hard to have two to four steps of the mechanism, one piece of evidence against the common belief, and one doubt.
+Try hard to have two to four steps of the mechanism, one piece of evidence against the common belief, and one doubt. Two numbers that seem to contradict each other (the Moon goes round in 27 days, its shapes start over after 29 and a half) only with the reason why both are right; otherwise keep one of them.
 chain: the facts that ARE the mechanism, in the order of cause and effect, two to four of them.
 - simply: this step as a child tells it to somebody who missed the film. At most ten words, no expert's word, no more than the fact says. Every step is something new; none says again what another one said. Read one after the other they explain it, each because of the one before: "The nerves feel the water." "They tell the vessels to get tight." "The skin above them sinks into folds."
 

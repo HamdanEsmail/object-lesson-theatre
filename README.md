@@ -4,9 +4,9 @@
 
 ![Left: a photo of a desk with a glass of water and a phone. Right: the same glass, furious, beside the phone as a detective](docs/pictures/from-table-to-film.webp)
 
-*"Why does a glass break but a plastic cup doesn't?" Left the photo, right a scene of the film that the app made from it.*
+*"Why does a glass break but a plastic cup doesn't?" Left the photo, right a scene of the film that the app made from it. What we changed by hand in our recorded films afterwards is listed [on their page](https://aromatic-llama-220.convex.site/shows).*
 
-A child asks something at dinner. Nobody knows, somebody guesses, a phone comes out and the moment is gone. Object Lesson keeps the moment at the table. You take one photo and ask one question. A little over a minute later the teapot, the napkin and the butter dish, cut out of that very photo, get up as paper actors and play the answer as a soap opera or a detective case, with voices, music and a vote before the answer is revealed.
+A child asks something at dinner. Nobody knows, somebody guesses, a phone comes out and the moment is gone. Object Lesson keeps the moment at the table. You take one photo and ask one question. Usually 60 to 90 seconds later the teapot, the napkin and the butter dish, cut out of that very photo, get up as paper actors and play the answer as a soap opera or a detective case, with voices, music and a vote before the answer is revealed.
 
 - **Watch one at once, no waiting:** https://aromatic-llama-220.convex.site/shows
 - **See how one was made**, with its real photo, sources, script, repaired mistake and seconds: https://aromatic-llama-220.convex.site/how
@@ -42,7 +42,7 @@ flowchart LR
   convex -- reports errors --> sentry[Sentry]
 ```
 
-Two things make it fast. The photo is worked on while you still type. And the play is read, checked and spoken scene by scene while Claude is still writing it, so the curtain can rise while the last scenes are still being made.
+Two things make it fast. The photo is worked on while you still type. And the play is read, checked and spoken scene by scene, so the curtain rises as soon as the first scenes are ready, while the last ones are still being written, checked and spoken.
 
 Claude does not direct everything from nothing. Every scene uses a set piece that was directed once by hand and plays with any cast: the entrance in thunder, the interrogation, the line-up. Every explanation uses one of fourteen paper models, such as a swarm, a stream, a wave or a chain that tangles. They show the mechanism, not every detail. Claude picks the pieces, casts your things, writes the lines and drives the model, all in a small language that plain code reads line by line. Whatever is not in the vocabulary is dropped, so text in a photo or on a web page can never do anything else than end up in a play.
 
@@ -82,7 +82,7 @@ Questions about illness or grief get a quiet film without jokes and without a vo
 
 So the bar is missed: the critic is not convinced yet. The commonest complaint is an ending that goes on explaining. The four wrong pictures of round 5 have been repaired since, among them grey hair that was brown again in the last scene. Another strict critic saw nine of these films once more on the repaired stage, with the same scripts, together with the film above, and would show seven of the ten; it found no wrong explanation. That is no sixth round, because nothing in those scripts was new. It still disliked films in which somebody talks about an event that nobody sees; four new moves and a rule for the writer came out of that, and no test has judged them yet. In round 5 the app also turned one question down because it found no source it trusted: why a glass breaks and a plastic cup does not. It looks up missing pieces better now, and the film above is the result.
 
-**How long does it take?** From the question to the curtain, round 5: 62, 65, 66, 68, **72**, 73, 83, 98 and 112 seconds. The goal was 60. We say "a little over a minute".
+**How long does it take?** From the question to the curtain, round 5: 62, 65, 66, 68, **72**, 73, 83, 98 and 112 seconds. The goal was 60. Three films made after that for our gallery took 80, 84 and 85. So we say "usually 60 to 90 seconds".
 
 **What does it cost?** 19 to 43 cents of Claude per film. Everything else fits into free plans.
 
@@ -103,7 +103,7 @@ npm run dev     # in a second terminal
 A photo, any question and about twelve seconds later one of two model plays runs through the same steps, the same theatre and the same vote.
 
 ```sh
-npx vitest run  # 712 unit tests
+npx vitest run  # 716 unit tests
 npm run e2e     # whole evenings in a browser, with other phones voting
 ```
 

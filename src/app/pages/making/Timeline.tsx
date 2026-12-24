@@ -3,7 +3,7 @@ import { type Making, type Work, bars, clock } from './times';
 
 const ROWS: { name: string; partner: string; hue: Step['partner']; of: RegExp }[] = [
   { name: 'Looking and listening', partner: 'Claude', hue: 'Claude', of: /^(look|gate|glance|grumble)$/ },
-  { name: 'Reading', partner: 'Firecrawl, Wikipedia', hue: 'Firecrawl', of: /^search/ },
+  { name: 'Reading', partner: 'Firecrawl', hue: 'Firecrawl', of: /^search/ },
   { name: 'Cutting out', partner: 'Daytona', hue: 'Daytona', of: /^cut/ },
   { name: 'Answer with proof', partner: 'Claude', hue: 'Claude', of: /^sheet/ },
   { name: 'Writing the play', partner: 'Claude', hue: 'Claude', of: /^script/ },

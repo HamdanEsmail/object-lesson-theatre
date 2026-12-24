@@ -18,7 +18,13 @@ All tables that come with the app are in the public domain (CC0), found through 
 
 ## The recorded films
 
-The seven films under "Watch a film" were made by the app itself, from the photo to the last voice. In three of them, after two critics had seen them, four things on the stage were changed by hand; no spoken word was touched. In *The Fall Guy* the scene inside now plays on the paper model of a fall instead of two parts that fit together. In *Made from Scratch* the juice splashes when it says so. In *Give Me a Break* the stamp says "NO GIVE" instead of "IT GAVE WAY", which was the opposite of the answer, and the question above the vote got its missing verb.
+The seven films under "Watch a film" were made by the app itself, from the photo to the last voice. After strict critics had seen them, we changed five of them by hand. No spoken word was altered; three sentences were cut, because the scene after them says the same. The page "Now showing" tells it too.
+
+- *The Way You Look Tonight*: the dark part of the thin Moon is painted darker, one sentence is cut, and the programme says why 27 days for one trip and 29 and a half from shape to shape are both right.
+- *Is This Seat Taken?*: the scene inside plays on the paper model of parts that fit together, where caffeine takes the seat of the sleepy stuff; before, it plugged a pipe. Caffeine's picture wears the detective's hat. Two sentences are cut.
+- *The Fall Guy*: the scene inside plays on the paper model of a fall instead of two parts that fit together.
+- *Give Me a Break*: the stamp says "NO GIVE" instead of "IT GAVE WAY", which was the opposite of the answer, and the question above the vote got its missing verb.
+- *Made from Scratch*: the juice splashes when it says so.
 
 ## Voices
 

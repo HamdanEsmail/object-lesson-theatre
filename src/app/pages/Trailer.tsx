@@ -57,7 +57,7 @@ export function Trailer({ src, on, done }: { src: string; on: boolean; done(): v
       {on && (
         <>
           <span className="trailer-from"><Play /> <i>Watch it with sound</i><b>With sound</b></span>
-          {cut.say && <span className="trailer-say">{cut.name && <b>{cut.name}</b>}{cut.say}</span>}
+          {cut.say && <span className={`trailer-say ${cut.high ? 'high' : ''}`}>{cut.name && <b>{cut.name}</b>}{cut.say}</span>}
         </>
       )}
     </a>

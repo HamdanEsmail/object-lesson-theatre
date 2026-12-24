@@ -21,6 +21,8 @@ export function Programme({ data, poster, again }: { data: ShowData; poster: Pos
       <button className="btn" onClick={again}>Play it again</button>
     </div>
   );
+  // The answers in the words of the ballot, which can be a little shorter than those of the answer sheet.
+  const ballot = data.scenes.find((s) => s.piece === 'guess')?.choices, choices: Answers = ballot?.[p.right]?.right && ballot.length === view.choices.length ? ballot : view.choices;
   const cast = header?.cast.flatMap((r) => photo.things.filter((t) => t.id === r.body).map((thing) => ({ role: r, thing }))) ?? [];
   const next = (kind: 'same' | 'new') => {
     // The same table can play again at once: it is cut out already.
@@ -43,11 +45,11 @@ export function Programme({ data, poster, again }: { data: ShowData; poster: Pos
           <h2 className="cray">{view.question}</h2>
           <p className="sheet-answer">{p.answer}</p>
           {view.hint && <p className="sheet-hint">{view.hint}</p>}
-          {p.right >= 0 && <Verdicts choices={view.choices} programme={p} />}
+          {p.right >= 0 && <Verdicts choices={choices} programme={p} />}
           <Sources programme={p} />
           {/* It may be a dispute among experts or a simplification of ours; the label has to be true for both. */}
           {p.doubt && <p className="sheet-doubt"><b>To be honest:</b> {p.doubt}</p>}
-          {p.right >= 0 && board && <Score board={board} programme={p} />}
+          {p.right >= 0 && board && <Score board={board} choices={choices} programme={p} />}
         </div>
       </article>
       <div className="aside">
@@ -57,7 +59,7 @@ export function Programme({ data, poster, again }: { data: ShowData; poster: Pos
           <button className="btn" onClick={() => next('new')}>{view.yours ? 'Ask the next one' : 'Ask your own table'}</button>
           <div>
             <Keep data={data} />
-            <button className="btn plain" onClick={() => void sharePoster(poster, header?.title ?? 'Object Lesson', view.question).catch(report)}>Share the poster</button>
+            <button className="btn plain" onClick={() => void sharePoster(poster, header?.title ?? 'Object Lesson', view.question, data.recorded || view.keep ? `/s/${view.code}` : '').catch(report)}>Share the poster</button>
           </div>
           <div className="doors-links">
             <button className="lk" onClick={again}>Play it again</button>
@@ -95,8 +97,9 @@ function Sources({ programme: { facts, sources } }: { programme: Facts }) {
 }
 const WEIGHT = ['evidence', 'cause', 'step', 'number', 'myth', 'doubt'];
 
+type Answers = readonly { text: string; common?: boolean }[];
 /** The three answers of the vote: whoever was wrong wants to know why. */
-function Verdicts({ choices, programme: { right, why } }: { choices: ShowData['view']['choices']; programme: Facts }) {
+function Verdicts({ choices, programme: { right, why } }: { choices: Answers; programme: Facts }) {
   const order = choices.map((_, i) => i).sort((a, b) => Number(b === right) - Number(a === right));
   return (
     <ul className="verdicts">
@@ -107,17 +110,19 @@ function Verdicts({ choices, programme: { right, why } }: { choices: ShowData['v
   );
 }
 
-function Score({ board, programme }: { board: Board; programme: Facts }) {
+function Score({ board, choices, programme }: { board: Board; choices: Answers; programme: Facts }) {
   const count = (round: Board['votes'][number]['round']) => {
     const all = board.votes.filter((v) => v.round === round);
     return { right: all.filter((v) => v.choice === programme.right).length, all: all.length, names: all.filter((v) => v.choice === programme.right).map((v) => v.name) };
   };
   const before = count('before'), during = count('during'), after = count('after');
   if (!before.all && !during.all) return null;
+  // One against a film that wants to mislead: that is no score, it is what the film was after.
+  const alone = during.all === 1 && !during.right ? choices[board.votes.find((v) => v.round === 'during')!.choice] : undefined;
   return (
     <div className="score">
       {before.all > 0 && <p><b>{before.right} of {before.all}</b>knew it before</p>}
-      {during.all > 0 && <p className="sun"><b>{during.right} of {during.all}</b>{during.right ? `guessed it: ${listOf([...new Set(during.names)].slice(0, 4))}` : 'guessed it'}</p>}
+      {alone ? <p className="sun"><b>Fooled!</b>You said “{alone.text}”.{alone.common ? ' So do many people.' : ''}</p> : during.all > 0 && <p className="sun"><b>{during.right} of {during.all}</b>{during.right ? `guessed it: ${listOf([...new Set(during.names)].slice(0, 4))}` : 'guessed it'}</p>}
       {after.right > 0 && <p className="sun"><b>{after.right}</b>can explain it now</p>}
     </div>
   );

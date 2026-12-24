@@ -10,7 +10,7 @@ type Photo = Pick<ShowView['photo'], 'width' | 'height' | 'things'> & { photoUrl
 export function Table({ photo: { photoUrl, width: w, height: h, things }, question }: { photo: Photo; question: string }) {
   return (
     <div className="how-photo">
-      <img src={photoUrl} width={w} height={h} alt="A wooden table with a notepad, a pen, a glass of water, a laptop, a phone and a plant" />
+      <img src={photoUrl} width={w} height={h} alt="A wooden board with six kinds of cheese and a knife, two bottles behind it" />
       <svg viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
         {things.map((t) => {
           const d = pathOf(points(t.outline, w, h));
@@ -101,7 +101,7 @@ export function Repair({ text }: { text: string }) {
   );
 }
 
-const HEARD: [scene: number, beat: number][] = [[0, 0], [6, 2], [7, 1]];
+const HEARD: [scene: number, beat: number][] = [[0, 0], [5, 0], [4, 2]];
 
 /** Three lines to listen to, by the ones who say them. */
 export function Voices({ header, photo, scenes }: { header: ShowView['header']; photo: Photo; scenes: ReadyScene[] }) {
