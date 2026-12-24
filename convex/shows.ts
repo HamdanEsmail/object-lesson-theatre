@@ -1,5 +1,6 @@
 import { v } from 'convex/values';
 import { MOST_LETTERS } from '../writer';
+import { leaksIn } from '../shared/lint';
 import { programmeOf } from '../shared/programme';
 import { lastScene, plainEnding } from '../shared/script';
 import type { Programme, ReadyScene, ShowProblem, ShowView } from '../shared/types';
@@ -8,8 +9,9 @@ import { internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
 import { type MutationCtx, type QueryCtx, internalMutation, internalQuery, mutation, query } from './_generated/server';
 import { advance, fail, tableOf } from './lib/advance';
-import { checkDevice, countShow, countTraffic, doors } from './lib/limits';
+import { EVERYBODY, checkDevice, countShow, countTraffic, doors } from './lib/limits';
 import { MICROS_A_CENT } from './lib/money';
+import { tell } from './telemetry';
 import { close, closeAll, ending, stepView, stepsOf } from './lib/steps';
 import { ownTable, tableView } from './lib/tables';
 import { DAY, MINUTE, NEVER, SECOND } from './lib/time';
@@ -48,7 +50,7 @@ export const ask = mutation({
     });
     // The photo has to live as long as the show.
     if (photo && photo.expiresAt < now + DAY) await ctx.db.patch(photo._id, { expiresAt: now + DAY });
-    await countShow(ctx, device, now, 1);
+    await countShow(ctx, [device, EVERYBODY], now, 1);
     await ctx.scheduler.runAfter(0, internal.chain.show.prepare, { show });
     await ctx.scheduler.runAfter(SILENCE.before, internal.shows.watch, { show });
     return { code: (await ctx.db.get(show))!.code };
@@ -78,7 +80,7 @@ export const view = query({
       code: show.code, kind: show.kind, tone: show.tone, question: show.question, status: show.status, mark: show.mark,
       yours: show.device === device,
       ...(show.problem && { problem: show.problem }),
-      photo, grumbles: show.grumbles,
+      photo, grumbles: discreet(show),
       ask: show.sheet?.ask || null,
       choices: choicesOf(show),
       header: show.header ?? null, last: show.last ?? null, hint: show.hint ?? null,
@@ -103,6 +105,9 @@ async function photoOf(ctx: QueryCtx, show: Doc<'shows'>) {
   const photo = show.photo && (await ctx.db.get(show.photo));
   return photo ? photoView(ctx, photo, show.cast) : null;
 }
+
+/** The things grumble before anybody knows the answer. When one of them has said it by chance, that remark is not heard. */
+const discreet = (show: Doc<'shows'>) => show.grumbles.filter((g) => !leaksIn([g.text], show.sheet?.secret ?? []).length);
 
 export const choicesOf = (show: Doc<'shows'>) => (show.sheet?.choices ?? []).map(({ text }) => ({ text }));
 
@@ -130,7 +135,7 @@ export const scenes = query({
   },
 });
 
-const ORDER = ['before', 'guess', 'revealed', 'finished'] as const;
+const ORDER = ['before', 'guess', 'voted', 'revealed', 'finished'] as const;
 const markShow = mutation({
   args: { device: v.string(), code: v.string(), mark },
   handler: async (ctx, a): Promise<null> => {
@@ -254,6 +259,7 @@ async function letOut(ctx: MutationCtx, show: Doc<'shows'>, scenes: Out[], done:
     status: done ? 'done' : 'writing',
     ...(done && { doneAt: now, last: scenes.at(-1)?.scene.n ?? show.last }),
   });
+  if (done) await tell(ctx, show._id);
 }
 
 /** How long nothing may happen: before the curtain, and when somebody is already watching. */

@@ -5,6 +5,7 @@ import { go, linkTo } from '../route';
 import { pack } from '../table';
 import { type ShowData, useLiveShow } from './data';
 import { Evening } from './Evening';
+import { Forget } from './Forget';
 import { type RecordedId, isRecorded, useRecordedShow } from './recorded';
 import '../style/show.css';
 
@@ -21,11 +22,11 @@ function Page({ data }: { data: ShowData | null | undefined }) {
   if (data === undefined) return <main className="page velvet" aria-busy="true"><p className="show-wait">Looking for your seats</p></main>;
   if (data === null) return <Lost say="This show is not here any more. Photos and shows are deleted after a day." />;
   const { status, problem, question } = data.view;
-  if (status === 'refused' || status === 'failed') return <NoShow say={problem?.say} refused={status === 'refused'} question={question} />;
+  if (status === 'refused' || status === 'failed') return <NoShow data={data} say={problem?.say} refused={status === 'refused'} question={question} />;
   return <Evening data={data} />;
 }
 
-function NoShow({ say, refused, question }: { say: string | undefined; refused: boolean; question: string }) {
+function NoShow({ data, say, refused, question }: { data: ShowData; say: string | undefined; refused: boolean; question: string }) {
   const again = (words: string) => {
     pack({ question: words });
     go('/new');
@@ -39,6 +40,7 @@ function NoShow({ say, refused, question }: { say: string | undefined; refused: 
         <p className="no-show-say">{say ?? 'The actors got lost on the way to the stage. Please ask again.'}</p>
         <button className="btn" onClick={() => again(refused ? '' : question)}>{refused ? 'Ask something else' : 'Try it again'}</button>
         <a className="btn plain" {...linkTo('/shows')}>Watch a recorded show</a>
+        <Forget data={data} />
       </div>
       <Peeping mood={refused ? 'puzzled' : 'sad'} />
     </main>

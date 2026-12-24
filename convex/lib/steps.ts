@@ -20,6 +20,8 @@ const outcome = v.object({
   /** What it really cost. Without it the books keep what was reserved: the most that is likely. */
   micros: v.optional(v.number()),
   note: v.optional(v.string()),
+  /** When somebody else has done it than was planned. */
+  partner: v.optional(partner),
   failed: v.optional(v.string()),
 });
 export const ending = outcome;
@@ -48,12 +50,12 @@ async function open(ctx: MutationCtx, of: Owner, { reserve = 0, ...step }: Plan)
   return ctx.db.insert('steps', { ...of, ...step, startedAt: Date.now(), endedAt: null, micros: reserve });
 }
 
-export async function close(ctx: MutationCtx, { step, micros, note, failed }: Ending) {
+export async function close(ctx: MutationCtx, { step, micros, note, partner, failed }: Ending) {
   const row = await ctx.db.get(step);
   if (!row || row.endedAt !== null) return;
   const real = micros ?? row.micros;
   await book(ctx, real, -row.micros, false);
-  await ctx.db.patch(step, { endedAt: Date.now(), micros: real, ...(note && { note }), ...(failed && { failed }) });
+  await ctx.db.patch(step, { endedAt: Date.now(), micros: real, ...(note && { note }), ...(partner && { partner }), ...(failed && { failed }) });
 }
 
 export const begin = internalMutation({ args: { of: v.object(owner), step: plan }, handler: (ctx, { of, step }) => open(ctx, of, step) });
@@ -117,12 +119,11 @@ export class Log {
   }
 
   /** One step from start to end. */
-  async run<T>(step: Plan, work: () => Promise<Paid<T>>, note?: (value: T) => string | undefined): Promise<T> {
+  async run<T>(step: Plan, work: () => Promise<Paid<T>>, about?: (value: T) => Pick<Ending, 'note' | 'partner'>): Promise<T> {
     const id = await this.begin(step);
     try {
       const { value, micros } = await work();
-      const says = note?.(value);
-      await this.end({ step: id, ...(micros !== null && { micros }), ...(says && { note: says }) });
+      await this.end({ step: id, ...(micros !== null && { micros }), ...about?.(value) });
       return value;
     } catch (error) {
       await this.end({ step: id, failed: messageOf(error), ...costOfFailure(error) });

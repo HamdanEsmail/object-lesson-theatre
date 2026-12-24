@@ -42,7 +42,7 @@ export const run = internalAction({
       const looking = log.run(
         { key: 'look', label: 'Finding out who is on the table', partner: 'Claude', reserve: expected('look') },
         () => crew.ask(lookAsk({ jpeg, ...size })),
-        (seen) => `${seen.things.length} things`,
+        (seen) => ({ note: `${seen.things.length} things` }),
       ).then((seen) => {
         if (seen.problem) throw new NoGood(seen.problem);
         return seen;
@@ -61,7 +61,7 @@ export const run = internalAction({
       async function recognised(row: string) {
         const ids = seen.things.map((t) => t.id), actors = things.filter((t) => t.quality >= CAN_ACT).map((t) => ids.indexOf(t.id) + 1);
         const plan = { key: 'glance', label: 'Checking who is recognised on a stage', partner: 'Claude', reserve: expected('glance') } as const;
-        const taken = await log.run(plan, () => crew.ask(glanceAsk(row, actors)), (found) => `${found.size} looked at`).catch((error: unknown) => report(error, 'glance'));
+        const taken = await log.run(plan, () => crew.ask(glanceAsk(row, actors)), (found) => ({ note: `${found.size} looked at` })).catch((error: unknown) => report(error, 'glance'));
         if (!taken?.size) return;
         const alone = [...taken].flatMap(([n, sees]) => (ids[n - 1] ? [{ id: ids[n - 1]!, sees }] : []));
         await ctx.runMutation(internal.photos.recognised, { photo, alone });

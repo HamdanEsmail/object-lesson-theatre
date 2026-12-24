@@ -216,7 +216,7 @@ export interface ReadyScene extends Scene {
 export interface Step {
   key: string;
   label: string; // "Cutting out the salt shaker"
-  partner: 'Claude' | 'Daytona' | 'Firecrawl' | 'Wikipedia' | 'AssemblyAI' | 'Convex';
+  partner: 'Claude' | 'Daytona' | 'Firecrawl' | 'TinyFish' | 'Wikipedia' | 'AssemblyAI' | 'Convex';
   startedAt: number;
   endedAt: number | null;
   /** The place where something is being read: "The Scientist". Never a quote: it could give the answer away. */
@@ -248,7 +248,8 @@ export type ShowProblem =
   | 'no-sources' | 'closed' | 'limit' | 'error';
 
 /** How far the film has come on the device that plays it. That device reports it; the others follow. */
-export type Mark = 'before' | 'guess' | 'revealed' | 'finished';
+/** `voted`: the vote is over and the film goes on, but nobody knows the answer yet. */
+export type Mark = 'before' | 'guess' | 'voted' | 'revealed' | 'finished';
 
 export interface ShowView {
   code: string;

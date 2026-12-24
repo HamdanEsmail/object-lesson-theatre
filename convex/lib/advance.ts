@@ -2,7 +2,8 @@ import { CAN_ACT, type ShowProblem, type Thing } from '../../shared/types';
 import { internal } from '../_generated/api';
 import type { Doc, Id } from '../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../_generated/server';
-import { countShow } from './limits';
+import { tell } from '../telemetry';
+import { EVERYBODY, countShow } from './limits';
 import { closeAll } from './steps';
 import { ownTable } from './tables';
 
@@ -55,6 +56,8 @@ export async function fail(ctx: MutationCtx, show: Doc<'shows'>, kind: ShowProbl
   if (show.status !== 'reading' && show.status !== 'writing') return;
   await ctx.db.patch(show._id, { status, problem: { kind, say }, doneAt: Date.now() });
   await closeAll(ctx, { show: show._id }, why);
-  // Before the writer has started a show has cost next to nothing, so it does not count.
-  if (!show.cast) await countShow(ctx, show.device, show.createdAt, -1);
+  // Before the writer has started a show has cost next to nothing, so it does not count. Reading in vain costs a little:
+  // the family gets its show back, the house does not.
+  if (!show.cast) await countShow(ctx, kind === 'no-sources' ? [show.device] : [show.device, EVERYBODY], show.createdAt, -1);
+  await tell(ctx, show._id);
 }

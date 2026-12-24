@@ -46,7 +46,7 @@ async function titles(query: string, signal: AbortSignal): Promise<string[]> {
 async function article(title: string, signal: AbortSignal): Promise<RawPage[]> {
   const { query } = await ask<{ pages?: { title: string; extract?: string }[] }>({ prop: 'extracts', explaintext: '1', redirects: '1', titles: title }, signal);
   // One line is one paragraph there, and in Markdown there is an empty line between two of them.
-  return (query?.pages ?? []).flatMap((p) => (p.extract ? [{ url: `https://en.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g, '_'))}`, title: p.title, markdown: p.extract.replace(/\n+/g, '\n\n') }] : []));
+  return (query?.pages ?? []).flatMap((p) => (p.extract ? [{ url: `https://en.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g, '_'))}`, title: p.title, markdown: p.extract.replace(/\n+/g, '\n\n'), by: 'Wikipedia' as const }] : []));
 }
 
 /** mediawiki.org/wiki/API:Search and Extension:TextExtracts. Whoever asks says who they are. */

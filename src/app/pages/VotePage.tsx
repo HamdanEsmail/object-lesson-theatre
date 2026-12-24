@@ -39,7 +39,7 @@ export default function VotePage({ code }: { code: string }) {
   if (board === undefined) return <main className="page velvet" aria-busy="true"><p className="show-wait">Finding your seat</p></main>;
   if (board === null) return <Lost say="I do not know this show. Look at the code again." />;
   const { right, ask, choices, votes } = board;
-  const over = right !== null, won = over && mine === right;
+  const closed = mark === 'voted', over = right !== null, won = over && mine === right;
   const seen = votes.filter((v) => v.round === round || (over && v.round === 'during'));
   return (
     <main className={`page velvet vote ${over && mine !== null ? (won ? 'won' : 'lost') : ''}`}>
@@ -51,20 +51,20 @@ export default function VotePage({ code }: { code: string }) {
         ) : (
           <h1>{ask ?? 'The answers are still being written. Stay here.'}</h1>
         )}
-        {!over && choices.length > 0 && (
+        {!over && !closed && choices.length > 0 && (
           <p className="vote-name"><label htmlFor="name">Your name</label>
             <input id="name" className="field" value={name} maxLength={20} autoComplete="given-name" enterKeyHint="done" onChange={(e) => setName(e.target.value)} onBlur={() => mine !== null && void vote(mine)} />
           </p>
         )}
         <div className="vote-picks">
           {choices.map((c, i) => (
-            <button key={c.text} className={`pick ${over && i === right ? 'right' : ''}`} aria-pressed={mine === i} disabled={over} onClick={() => void vote(i)}>
+            <button key={c.text} className={`pick ${over && i === right ? 'right' : ''}`} aria-pressed={mine === i} disabled={over || closed} onClick={() => void vote(i)}>
               <b>{over && i === right ? '✓' : i + 1}</b><span>{c.text}</span>
             </button>
           ))}
         </div>
         <p role="status" className="vote-state">
-          {sent ?? (over ? (mark === 'finished' ? 'The film is over. Now it is your turn to ask.' : 'Look at the big screen: it shows why.') : mine !== null ? (mark === 'guess' ? 'Your name is on the screen. You can still change your mind.' : 'Good. The film stops for the vote later.') : choices.length ? 'Tap what you think.' : '')}
+          {sent ?? (over ? (mark === 'finished' ? 'The film is over. Now it is your turn to ask.' : 'Look at the big screen: it shows why.') : closed ? 'The vote is closed. Look at the big screen.' : mine !== null ? (mark === 'guess' ? 'Your name is on the screen. You can still change your mind.' : 'Good. The film stops for the vote later.') : choices.length ? 'Tap what you think.' : '')}
         </p>
         {seen.length > 0 && <p className="vote-all">{seen.map((v, i) => <Tag key={i} name={v.name} />)}</p>}
         {over && <a className="btn" {...linkTo('/')}>Ask your own table</a>}

@@ -14,6 +14,8 @@ const dayLimit = () => Number(process.env.DAY_LIMIT ?? 10);
 const PACES = {
   upload: { kind: 'token bucket', rate: 12, period: HOUR, capacity: 12 },
   uploadsOfAll: { kind: 'token bucket', rate: 60, period: HOUR, capacity: 60 },
+  /** Every photo costs a look by Claude, also when nobody asks anything afterwards. */
+  uploadsADay: { kind: 'token bucket', rate: 100, period: DAY, capacity: 100 },
   warm: { kind: 'token bucket', rate: 1, period: 2 * MINUTE, capacity: 2 },
   warmOfAll: { kind: 'token bucket', rate: 30, period: HOUR, capacity: 15 },
   listen: { kind: 'token bucket', rate: 20, period: HOUR, capacity: 10 },
@@ -80,8 +82,8 @@ export async function doors(ctx: Db, device: string): Promise<Doors> {
 }
 
 /** Counts a new show, or gives one back (-1) when the question was refused. */
-export async function countShow(ctx: MutationCtx, device: string, at: number, n: 1 | -1) {
-  for (const who of [device, EVERYBODY]) {
+export async function countShow(ctx: MutationCtx, whose: string[], at: number, n: 1 | -1) {
+  for (const who of whose) {
     const row = await day(ctx, who, at);
     if (row) await ctx.db.patch(row._id, { shows: Math.max(0, row.shows + n) });
     else if (n > 0) await ctx.db.insert('days', { day: dayOf(at), who, shows: 1 });

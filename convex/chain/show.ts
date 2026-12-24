@@ -56,20 +56,21 @@ async function answer(log: Log, crew: Crew, gate: Gate, gentle: boolean): Promis
   let about = [gate.question, ...gate.search].join(' '), times = 0;
   const read = async (wider: boolean, lacks = ''): Promise<Page[]> => {
     about = `${about} ${lacks}`;
-    const label = lacks ? `Still missing, so looking up: ${lacks}` : wider ? 'Looking further afield' : 'Reading what museums and universities say';
+    // What is missing stays among us: this is read before the vote.
+    const label = lacks ? 'One piece is still missing, so reading on' : wider ? 'Looking further afield' : 'Reading what museums and universities say';
     const found = await log.run(
       { key: `search${times++ ? `-${times}` : ''}`, label, partner: 'Firecrawl' },
       async () => ({ value: await crew.search(searchesFor(gate, wider, lacks), about, raw.map((r) => r.url)), micros: 0 }),
-      (pages) => placesOf(pickPages(pages, about)),
+      (found) => broughtBy(found, pickPages(found, about)),
     );
     raw.push(...found);
     return pickPages(raw, about);
   };
   const lookUp = async (titles: string[]): Promise<Page[]> => {
     const found = await log.run(
-      { key: `search-${++times}`, label: 'Still missing, so asking the encyclopedia', partner: 'Wikipedia' },
+      { key: `search-${++times}`, label: 'One piece is still missing, so asking the encyclopedia', partner: 'Wikipedia' },
       async () => ({ value: await crew.articles(titles), micros: 0 }),
-      (pages) => (pages.length ? 'Wikipedia' : undefined),
+      (pages) => (pages.length ? { note: 'Wikipedia' } : {}),
     );
     raw.push(...found);
     return pickPages(found, [about, ...titles].join(' '));
@@ -103,7 +104,13 @@ async function answer(log: Log, crew: Crew, gate: Gate, gentle: boolean): Promis
   return { sheet: null, read: raw.length };
 }
 
-const placesOf = (pages: Page[]) => pages.map((p) => p.site).join(', ') || undefined;
+/** The places, and who read most of them: Firecrawl has two stand-ins. */
+export function broughtBy(raw: RawPage[], pages: Page[]): { note?: string; partner?: NonNullable<RawPage['by']> } {
+  if (!pages.length) return {};
+  const by = pages.flatMap((p) => raw.find((r) => r.url === p.url)?.by ?? []), count = (who: RawPage['by']) => by.filter((b) => b === who).length;
+  const [most] = [...new Set(by)].sort((a, b) => count(b) - count(a));
+  return { note: pages.map((p) => p.site).join(', '), ...(most && { partner: most }) };
+}
 
 /** Remarks for the dressing room. If nobody says anything the show goes on. */
 export const grumble = internalAction({

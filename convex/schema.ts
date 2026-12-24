@@ -6,7 +6,7 @@ import type { Grumble, Header, Paper, PinnedFact, Scene, ShowProblem, Sheet, Ste
 const ours = <T>() => v.any() as unknown as VAny<T, 'required'>;
 
 export const kind = v.union(v.literal('soap'), v.literal('detective'));
-export const mark = v.union(v.literal('before'), v.literal('guess'), v.literal('revealed'), v.literal('finished'));
+export const mark = v.union(v.literal('before'), v.literal('guess'), v.literal('voted'), v.literal('revealed'), v.literal('finished'));
 export const round = v.union(v.literal('before'), v.literal('during'), v.literal('after'));
 export const photoProblem = v.union(
   v.literal('too-few-things'), v.literal('only-people'), v.literal('not-a-photo'), v.literal('closed'), v.literal('error'),

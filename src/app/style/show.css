@@ -169,6 +169,7 @@
 .sheet-hint { padding: 12px 14px; border-radius: 10px; background: #e4eee8; color: #1d3a3f; font-weight: 700 }
 .quotes { display: grid; gap: 10px }
 .quotes figure { background: var(--sand); border-radius: 10px; padding: 11px 13px 9px; font: 600 16px/1.32 var(--text) }
+.quotes figure p { margin-bottom: 5px; font-weight: 800 }
 .quotes figcaption { margin-top: 4px; color: var(--teal); font: 700 15px/1.2 var(--text) }
 .quotes a { text-underline-offset: 3px }
 .quotes .more { justify-self: start; padding: 6px 0; color: var(--teal); font-weight: 700; text-decoration: underline; text-underline-offset: 3px }

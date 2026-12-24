@@ -3,7 +3,7 @@ import { within } from '../lib/time';
 
 /** Somebody who finds addresses in the web and reads pages. */
 export interface Librarian {
-  name: string;
+  name: 'Firecrawl' | 'TinyFish';
   find(wish: Search, signal: AbortSignal): Promise<Found[]>;
   /** null: nothing to read there. */
   read(url: string, signal: AbortSignal): Promise<RawPage | null>;
@@ -46,7 +46,7 @@ export async function search(who: Librarian, wishes: Search[], { choose, enough 
       for (const url of next) {
         asked.add(url);
         reading++;
-        who.read(url, stop.signal).then((page) => (page ? pages.push(page) : useless++), (error) => {
+        who.read(url, stop.signal).then((page) => (page ? pages.push({ ...page, by: who.name }) : useless++), (error) => {
           if (error instanceof Refused && error.status === 429) tooMany = true;
           else useless++;
         }).finally(() => (reading--, look()));

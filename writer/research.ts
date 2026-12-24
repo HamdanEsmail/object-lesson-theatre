@@ -19,6 +19,8 @@ export interface RawPage {
   url: string;
   title?: string | null;
   markdown?: string | null;
+  /** Who brought it. */
+  by?: 'Firecrawl' | 'TinyFish' | 'Wikipedia';
 }
 /** What the writer of the answer sheet gets to read, and what every quote is checked against. */
 export interface Page {

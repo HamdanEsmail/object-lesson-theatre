@@ -18,6 +18,7 @@ export const uploadUrl = mutation({
     await mayUpload(ctx, checkDevice(device));
     await slowDown(ctx, 'upload', device);
     await slowDown(ctx, 'uploadsOfAll');
+    await slowDown(ctx, 'uploadsADay');
     return ctx.storage.generateUploadUrl();
   },
 });

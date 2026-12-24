@@ -1,6 +1,6 @@
 import type { Problem } from './script';
 import { countWords, isLine, isMove } from './script';
-import type { Header, Line, Scene, Script, Sheet } from './types';
+import type { FilmKind, Header, Line, Scene, Script, Sheet } from './types';
 import { type Mood, type PieceId, AUTOMATIC, NARRATOR, SHADOW } from './words';
 
 /**
@@ -60,6 +60,19 @@ const sceneWords = (s: Scene, h: Header) => [
   ...Object.values(s.opts),
   ...s.beats.filter(isMove).flatMap((m) => m.args).concat(Object.values(s.opts)).map((id) => h.papers.find((p) => p.id === id)?.label),
 ];
+
+/** For a second version that has the answer in its title again: the show goes on, without the words that say too much. */
+export function withoutSecrets(h: Header, sheet: Sheet, kind: FilmKind): Header {
+  if (sheet.tone === 'gentle') return h;
+  const says = (text?: string) => leaksIn([text], sheet.secret).length > 0;
+  return {
+    ...h,
+    title: says(h.title) ? (kind === 'soap' ? 'A Family Secret' : 'The Open Case') : h.title,
+    tagline: says(h.tagline) ? '' : h.tagline,
+    set: says(h.set.neon) ? { ...h.set, neon: '' } : h.set,
+    cast: h.cast.map((r) => (says(r.intro) ? { ...r, intro: '' } : r)),
+  };
+}
 
 /** Before anything goes on stage: title, cast and the order of the scenes. */
 export function lintOpening(header: Header, sheet: Sheet): Problem[] {

@@ -102,12 +102,28 @@ describe('cleaning', () => {
     expect(await t.query(api.photos.view, { photoId })).toBeNull();
   });
 
+  test('a photo without a question goes when the visitor takes another one, a failed show when they say so', async () => {
+    const t = backend();
+    const { photoId } = await photograph(t);
+    expect(await t.mutation(api.cleaning.forgetPhoto, { device: OTHER, photoId })).toBe(false);
+    expect(await t.mutation(api.cleaning.forgetPhoto, { device: DEVICE, photoId })).toBe(true);
+    instead.sheet = () => ({ lacks: '' });
+    const second = await photograph(t);
+    const { code } = (await t.mutation(api.shows.ask, { device: DEVICE, photoId: second.photoId, question: again(1), kind: 'detective' })) as { code: string };
+    expect((await theEnd(t, code)).status).toBe('failed');
+    // The family has its show back, but the house has read for it.
+    expect((await t.query(api.house.status, { device: DEVICE })).left).toEqual({ you: 2, today: 9 });
+    expect(await t.mutation(api.cleaning.forgetMine, { device: DEVICE, code })).toBe(true);
+    expect(await t.run(async (ctx) => (await ctx.db.system.query('_storage').collect()).length)).toBe(0);
+  });
+
   test('the family can delete photo and film itself, nobody else can', async () => {
     instead.speak = () => ({ mp3: new ArrayBuffer(1000), seconds: 1 });
     const t = backend();
     const { photoId } = await photograph(t);
     const { code } = (await t.mutation(api.shows.ask, { device: DEVICE, photoId, question: again(1), kind: 'detective' })) as { code: string };
     expect(await t.mutation(api.cleaning.forgetMine, { device: DEVICE, code })).toBe(false); // still being made
+    expect(await t.mutation(api.cleaning.forgetPhoto, { device: DEVICE, photoId })).toBe(false); // it is needed
     await theEnd(t, code);
     await t.mutation(api.shows.keep, { device: DEVICE, code });
     expect(await t.mutation(api.cleaning.forgetMine, { device: OTHER, code })).toBe(false);

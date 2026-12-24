@@ -7,6 +7,7 @@ import { go, linkTo } from '../route';
 import { pack } from '../table';
 import type { ShowData } from './data';
 import { Explain } from './Explain';
+import { Forget } from './Forget';
 import { type Poster } from './poster';
 import { sharePoster } from './share';
 
@@ -74,7 +75,7 @@ export function Programme({ data, poster, again }: { data: ShowData; poster: Pos
 function Sources({ programme: { facts, sources } }: { programme: Facts }) {
   const [all, setAll] = useState(false);
   const solid = facts.filter((f) => sources[f.source]);
-  // One quote is enough to read; the rest is one tap away.
+  // What we say, and below it what stands on the page. One is enough to read; the rest is one tap away.
   const order = [...solid].sort((a, b) => WEIGHT.indexOf(a.kind) - WEIGHT.indexOf(b.kind));
   return (
     <div className="quotes">
@@ -82,12 +83,13 @@ function Sources({ programme: { facts, sources } }: { programme: Facts }) {
         const s = sources[f.source]!;
         return (
           <figure key={f.id}>
+            <p>{f.say}</p>
             <blockquote>“{f.quote}”</blockquote>
             <figcaption><a href={/^https?:/.test(s.url) ? s.url : undefined} target="_blank" rel="noreferrer noopener">{s.site}</a></figcaption>
           </figure>
         );
       })}
-      {order.length > 1 && <button className="more" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Fewer quotes' : `${order.length - 1} more quotes, word for word`}</button>}
+      {order.length > 1 && <button className="more" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Only one of them' : `${order.length - 1} more facts, each with its quote`}</button>}
     </div>
   );
 }
@@ -130,26 +132,6 @@ function Keep({ data }: { data: ShowData }) {
       onClick={() => !kept && data.keep().then(() => setState('yes'), (e: unknown) => (report(e), setState('failed')))}>
       {kept ? 'Kept for you' : state === 'failed' ? 'Try again' : 'Keep the film'}
     </button>
-  );
-}
-
-const inSight = (box: HTMLElement | null): void => box?.scrollIntoView({ block: 'nearest' });
-
-/** Asks once more, because nobody can bring a film back. */
-function Forget({ data }: { data: ShowData }) {
-  const [state, setState] = useState<'no' | 'sure' | 'going' | 'failed'>('no');
-  if (data.recorded || !data.view.yours) return null;
-  if (state === 'no') return <button className="lk" onClick={() => setState('sure')}>Delete photo and film</button>;
-  const gone = () => {
-    setState('going');
-    data.forget().then((ok) => (ok ? go('/', { replace: true }) : setState('failed')), (e: unknown) => (report(e), setState('failed')));
-  };
-  return (
-    <div className="forget" role="group" aria-label="Delete photo and film" ref={inSight}>
-      <p>{state === 'failed' ? 'That did not work. Try it again?' : 'Delete the photo and every film from it? Nobody can bring them back.'}</p>
-      <button className="btn plain small" disabled={state === 'going'} onClick={gone}>Delete</button>
-      <button className="btn plain small" disabled={state === 'going'} onClick={() => setState('no')}>Leave it</button>
-    </div>
   );
 }
 

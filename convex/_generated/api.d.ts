@@ -31,9 +31,13 @@ import type * as partners_daytona from "../partners/daytona.js";
 import type * as partners_fake from "../partners/fake.js";
 import type * as partners_firecrawl from "../partners/firecrawl.js";
 import type * as partners_index from "../partners/index.js";
+import type * as partners_search from "../partners/search.js";
+import type * as partners_tinyfish from "../partners/tinyfish.js";
 import type * as partners_voices from "../partners/voices.js";
+import type * as partners_wikipedia from "../partners/wikipedia.js";
 import type * as photos from "../photos.js";
 import type * as shows from "../shows.js";
+import type * as telemetry from "../telemetry.js";
 import type * as votes from "../votes.js";
 import type * as workshops from "../workshops.js";
 
@@ -67,9 +71,13 @@ declare const fullApi: ApiFromModules<{
   "partners/fake": typeof partners_fake;
   "partners/firecrawl": typeof partners_firecrawl;
   "partners/index": typeof partners_index;
+  "partners/search": typeof partners_search;
+  "partners/tinyfish": typeof partners_tinyfish;
   "partners/voices": typeof partners_voices;
+  "partners/wikipedia": typeof partners_wikipedia;
   photos: typeof photos;
   shows: typeof shows;
+  telemetry: typeof telemetry;
   votes: typeof votes;
   workshops: typeof workshops;
 }>;

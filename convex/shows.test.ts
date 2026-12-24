@@ -1,7 +1,10 @@
 import { describe, expect, test, vi } from 'vitest';
 import table from '../public/tables/breakfast/table.json';
 import { bathScript, bathSheet } from '../shared/examples/bath';
+import type { Mark } from '../shared/types';
+import type { RawPage } from '../writer';
 import { api, internal } from './_generated/api';
+import { broughtBy } from './chain/show';
 import { CUT_OFF, instead } from './partners/fake';
 import { DEVICE, OTHER, ask, backend, photograph, theEnd, until, wholeShow } from './test.setup';
 
@@ -111,6 +114,26 @@ describe('a show', () => {
     expect(show.steps.filter((s) => s.key.startsWith('sheet'))).toHaveLength(2);
   });
 
+  test('says who really brought the pages', () => {
+    const raw: RawPage[] = [['a.org', 'Firecrawl'], ['b.org', 'TinyFish'], ['c.org', 'TinyFish']].map(([site, by]) => ({ url: `https://${site}/1`, by: by as RawPage['by'] }));
+    const read = raw.map(({ url }) => ({ url, title: '', site: url.slice(8, 13), text: '' }));
+    expect(broughtBy(raw, read)).toEqual({ note: 'a.org, b.org, c.org', partner: 'TinyFish' });
+    expect(broughtBy(raw, [])).toEqual({});
+  });
+
+  test('keeps a remark of the dressing room to itself when it gives the answer away', async () => {
+    instead.grumble = () => [{ thing: 't1', text: 'A nerve did it, I bet.', mood: 'sly' }, { thing: 't2', text: 'I am still asleep.', mood: 'tired' }];
+    const { show } = await wholeShow(backend());
+    expect(bathSheet.secret).toContain('nerve');
+    expect(show.grumbles.map((g) => g.thing)).toEqual(['t2']);
+  });
+
+  test('a second version with the answer in its title goes on stage without that title', async () => {
+    instead.script = () => bathScript.replace(/^TITLE: .*/m, 'TITLE: The Nerve Did It');
+    const { show } = await wholeShow(backend());
+    expect(show).toMatchObject({ status: 'done', header: { title: 'The Open Case' } });
+  });
+
   test('is made after all when the first pages knew only one half: the second search looks for the other', async () => {
     const asked: string[] = [];
     instead.search = ((wish: { query: string }) => void asked.push(wish.query)) as never;
@@ -119,7 +142,8 @@ describe('a show', () => {
     const { show } = await wholeShow(backend());
     expect(show.status).toBe('done');
     expect(asked).toEqual([expect.any(String), 'why does wind feed a fire']);
-    expect(show.steps.map((s) => s.label)).toContain('Still missing, so looking up: why does wind feed a fire');
+    expect(show.steps.map((s) => s.label)).toContain('One piece is still missing, so reading on');
+    expect(JSON.stringify(show.steps)).not.toContain('wind'); // the list is read before the vote
   });
 
   test('asks the encyclopedia first when the writer of the sheet knows its articles, and the web only after that', async () => {
@@ -290,9 +314,11 @@ describe('who may know what', () => {
     const t = backend();
     const { code } = await wholeShow(t);
     const right = async () => (await t.query(api.votes.board, { code }))!.right;
-    const mark = (m: 'before' | 'guess' | 'revealed' | 'finished', device = DEVICE) => t.mutation(api.shows.mark, { device, code, mark: m });
+    const mark = (m: Mark, device = DEVICE) => t.mutation(api.shows.mark, { device, code, mark: m });
     expect(await right()).toBeNull();
     await mark('guess');
+    expect(await right()).toBeNull();
+    await mark('voted');
     expect(await right()).toBeNull();
     await mark('revealed', OTHER);
     expect(await right()).toBeNull();
@@ -318,6 +344,8 @@ describe('who may know what', () => {
     expect(await vote('before', 0)).toBe(false);
     expect(await vote('during', 1)).toBe(true);
     expect(await vote('during', 0, 'dad1')).toBe(true);
+    await t.mutation(api.shows.mark, { device: DEVICE, code, mark: 'voted' }); // the film goes on
+    expect(await vote('during', 2)).toBe(false);
     const { votes } = (await t.query(api.votes.board, { code }))!;
     expect(votes).toHaveLength(3);
     expect(votes).toContainEqual({ name: 'Grandma Ann', round: 'before', choice: 2 });

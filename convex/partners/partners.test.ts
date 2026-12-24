@@ -125,7 +125,7 @@ describe('Firecrawl', () => {
     const lists: Record<string, Response> = { known: list('https://a.edu', 'https://b.edu', 'https://c.edu'), web: list('https://a.edu', 'https://d.com', 'https://e.com', 'https://f.com', 'https://g.com') };
     const calls = firecrawl((what) => lists[what] ?? (what === 'https://c.edu' ? page('gone', 404) : page()));
     const pages = await search(librarian, both, all);
-    expect(pages[0]).toEqual({ url: 'https://a.edu', title: 'A', markdown: 'text' });
+    expect(pages[0]).toEqual({ url: 'https://a.edu', title: 'A', markdown: 'text', by: 'Firecrawl' });
     expect(pages.map((p) => p.url)).not.toContain('https://c.edu');
     expect(pages).toHaveLength(5);
     expect(read(calls)).toHaveLength(6);
@@ -218,7 +218,7 @@ describe('Wikipedia', () => {
   test('brings the best articles of all searches, with a gap between their paragraphs', async () => {
     wikipedia({ 'Leap year': 'One.\nTwo.', Calendar: 'Three.' }, (w) => (w === 'a' ? ['Leap year', 'Gone'] : ['Leap year', 'Calendar']));
     expect(await encyclopedia(['a', 'b'])).toEqual([
-      { url: 'https://en.wikipedia.org/wiki/Leap_year', title: 'Leap year', markdown: 'One.\n\nTwo.' }, { url: 'https://en.wikipedia.org/wiki/Calendar', title: 'Calendar', markdown: 'Three.' },
+      { url: 'https://en.wikipedia.org/wiki/Leap_year', title: 'Leap year', markdown: 'One.\n\nTwo.', by: 'Wikipedia' }, { url: 'https://en.wikipedia.org/wiki/Calendar', title: 'Calendar', markdown: 'Three.', by: 'Wikipedia' },
     ]);
   });
   test('brings articles by their titles without looking for them', async () => {

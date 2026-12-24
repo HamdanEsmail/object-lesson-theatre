@@ -1,5 +1,5 @@
 import { v } from 'convex/values';
-import { lintOpening, lintScene, lintWhole } from '../../shared/lint';
+import { lintOpening, lintScene, lintWhole, withoutSecrets } from '../../shared/lint';
 import { pinsIn } from '../../shared/pins';
 import { type Problem, ScriptReader } from '../../shared/script';
 import type { FilmKind, Header, Paper, Scene, Sheet } from '../../shared/types';
@@ -22,10 +22,10 @@ const LOST = 'Something went wrong behind the curtain. Please ask again.';
 const VOICES_AT_ONCE = 4;
 /** That long the audience may look at the interval curtain before the plain answer closes the play. */
 const INTERVAL = 20 * SECOND;
-/** That long we wait for a voice when there was too much to say in one minute: at first, and once the film is running. */
 /** The curtain waits for these scenes. Their lines are spoken while they are still being checked. */
 const OPENING = 3;
-const VOICE_LATE = { opening: 15 * SECOND, story: 30 * SECOND, running: 6 * SECOND };
+/** That long we wait for a voice when there was too much to say in one minute: at first, and once the film is running. A curtain that rises later is better than a silent first act. */
+const VOICE_LATE = { opening: 40 * SECOND, story: 30 * SECOND, running: 6 * SECOND };
 
 interface Made {
   scene: Scene;
@@ -123,7 +123,7 @@ class Production {
           if (problems.length && (round === 1 || !e.header.cast.length || !e.header.plan.includes('truth'))) {
             refused = problems;
             enough.abort();
-          } else this.open(e.header);
+          } else this.open(withoutSecrets(e.header, this.sheet, this.job.kind));
         }
         if (e.type === 'scene') {
           this.queue(e.scene, pending);

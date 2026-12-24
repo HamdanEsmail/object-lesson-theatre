@@ -1,7 +1,8 @@
 name: Deploy
 
-# By hand, or with [deploy] in the message of a push. What happened is on the branch notes/deploy, the code of the door
-# on notes/door: both only as long as this repository is private.
+# By hand, or with [deploy] in the message of a push. Whether the theatre is open for everybody, and how many films there
+# are a day, stands in .github/house.json. What happened is left on the branch notes/deploy, and as long as this
+# repository is private the code of the door on notes/door.
 on:
   workflow_dispatch:
   push:
@@ -48,6 +49,7 @@ jobs:
           mkdir -p /tmp/deploy && echo "$GITHUB_SHA" > /tmp/deploy/commit.txt
           tools/leave.sh notes/deploy /tmp/deploy "Deployment of ${GITHUB_SHA:0:7}: ${{ job.status }}"
       - name: Leave the code of the door
+        if: github.event.repository.private
         run: |
           mkdir -p /tmp/door
           node -e "import('./tools/deployment.mjs').then((d) => console.log(d.doorCode()))" > /tmp/door/door.txt

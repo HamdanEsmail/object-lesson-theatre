@@ -144,12 +144,13 @@ export function Evening({ data }: { data: ShowData }) {
   };
   const goOn = (choice: number | null) => {
     voted.current = true;
+    mark('voted'); // the next scene may already give it away
     setGuess(null);
     stage?.answer(choice);
   };
 
   if (theatre === 'none' && phase !== 'programme') {
-    return <ReadThePlay data={data} done={() => (mark('guess'), mark('revealed'), mark('finished'), setPhase('programme'), scrollTo(0, 0))} />;
+    return <ReadThePlay data={data} done={() => (mark('guess'), mark('voted'), mark('revealed'), mark('finished'), setPhase('programme'), scrollTo(0, 0))} />;
   }
   return (
     <main className={`page velvet evening is-${phase} ${guess ? 'is-guess' : ''}`}>

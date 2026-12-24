@@ -35,6 +35,7 @@ export function callSheet(steps: readonly Step[], scenes: number | null): Row[] 
   return rows;
 }
 
+const READERS: Step['partner'][] = ['Firecrawl', 'TinyFish', 'Wikipedia'];
 /** The places where something was read, as they arrive. Never what stands there: it could give the answer away. */
 export const placesIn = (steps: readonly Step[]): string[] =>
-  [...new Set(steps.filter((s) => (s.partner === 'Firecrawl' || s.partner === 'Wikipedia') && s.note).flatMap((s) => s.note!.split(',').map((p) => p.trim()).filter(Boolean)))];
+  [...new Set(steps.filter((s) => READERS.includes(s.partner) && s.note).flatMap((s) => s.note!.split(',').map((p) => p.trim()).filter(Boolean)))];

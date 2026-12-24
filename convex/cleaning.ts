@@ -38,8 +38,20 @@ export const forgetMine = mutation({
   args: { device: v.string(), code: v.string() },
   handler: async (ctx, { device, code }): Promise<boolean> => {
     const show = await byCode(ctx, code);
-    if (!show || show.device !== device || show.status !== 'done') return false;
+    if (!show || show.device !== device || show.status === 'reading' || show.status === 'writing') return false;
     return (await removeTable(ctx, show)) > 0;
+  },
+});
+
+/** A photo that nobody asked anything about: the visitor has taken a better one. */
+export const forgetPhoto = mutation({
+  args: { device: v.string(), photoId: v.string() },
+  handler: async (ctx, { device, photoId }): Promise<boolean> => {
+    const id = ctx.db.normalizeId('photos', photoId), photo = id && (await ctx.db.get(id));
+    if (!photo || photo.device !== device) return false;
+    if (await ctx.db.query('shows').withIndex('by_photo', (q) => q.eq('photo', photo._id)).first()) return false;
+    await removePhoto(ctx, photo);
+    return true;
   },
 });
 

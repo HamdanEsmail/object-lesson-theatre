@@ -31,7 +31,7 @@ const WHY: Record<PhotoProblem, string> = {
 export function useTable() {
   const [mine, setMine] = useState<{ picture: string; width: number; height: number; photoId: string | null; problem: string | null } | null>(null);
   const [ours, setOurs] = useState<OwnTable | null>(null);
-  const uploadUrl = useMutation(api.photos.uploadUrl), start = useMutation(api.photos.start), drop = useMutation(api.photos.drop);
+  const uploadUrl = useMutation(api.photos.uploadUrl), start = useMutation(api.photos.start), drop = useMutation(api.photos.drop), forget = useMutation(api.cleaning.forgetPhoto);
   const view: PhotoView | null | undefined = useQuery(api.photos.view, mine?.photoId ? { photoId: mine.photoId } : 'skip');
   const turn = useRef(0); // a second photo overtakes the first
 
@@ -69,7 +69,14 @@ export function useTable() {
     setMine(null);
     ownTable().then(setOurs, report);
   }, []);
-  const clear = useCallback(() => (turn.current++, setMine(null), setOurs(null)), []);
+  const photoId = mine?.photoId;
+  const clear = useCallback(() => {
+    turn.current++;
+    setMine(null);
+    setOurs(null);
+    // Nobody asked anything about it, so there is no reason to keep it for a day.
+    if (photoId) void forget({ device, photoId }).catch(report);
+  }, [photoId, forget]);
   useEffect(() => {
     const url = mine?.picture;
     return () => void (url?.startsWith('blob:') && setTimeout(URL.revokeObjectURL, 60_000, url));
