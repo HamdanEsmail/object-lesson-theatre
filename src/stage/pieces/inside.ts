@@ -120,7 +120,7 @@ function* placesOf(lines: readonly { who: string; a: number; b: number }[], rig:
       rig.group.updateMatrixWorld(true);
       for (const side of [1, -1] as const) {
         const seen = aside(cam, side, aspect, false);
-        const look = ({ group, w, h }: Label | PaperSprite, at: number, up: number): [number, number] => {
+        const look = ({ group, w, h }: Pick<PaperSprite, 'group' | 'w' | 'h'>, at: number, up: number): [number, number] => {
           const [x, y] = project(seen, aspect, point.set(at * w, h * up, 0).applyMatrix4(group.matrixWorld).toArray());
           return [side > 0 ? x : 1 - x, y]; // x: 0 is the edge where the speaker stands
         };
@@ -133,7 +133,7 @@ function* placesOf(lines: readonly { who: string; a: number; b: number }[], rig:
             if (x < 0 || x > 1 || y < 0 || y > 1) covered[side] += 0.7;
           }
         }
-        for (const paper of papers) {
+        for (const paper of [...papers, ...(rig.matter ?? [])]) {
           if (!shown(paper.group)) continue;
           // the speaker comes from below, so the lower edge of a picture is what gets lost first
           const [x, y] = look(paper, 0, 0.1);

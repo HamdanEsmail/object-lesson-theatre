@@ -81,6 +81,8 @@ export interface Rig {
   draw(u: number): Cam;
   /** Noises that belong to the moves. */
   readonly cues: Cue[];
+  /** What nobody may stand in front of, besides papers and names: the origin is the middle of the lower edge. */
+  readonly matter?: readonly Pick<PaperSprite, 'group' | 'w' | 'h'>[];
 }
 
 export interface RigContext {

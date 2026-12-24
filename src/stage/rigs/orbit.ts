@@ -25,7 +25,8 @@ export const orbit: MakeRig = (ctx) => {
   // Who travels round the Sun is seen from further above and from further away, so that one sees all of the way.
   const trip = moves.some((m) => m.verb === 'circle' && m.args[0] === 'planet'), short = trip && moves.some((m) => m.args[1] === 'nearly'), below = upright && !trip;
   const O: Vec = trip ? [0, upright ? 4.1 : 3.2, 0] : upright ? [0, 4.3, 0] : [-0.9, 3.15, 0], A = trip ? (upright ? 2.05 : 4) : upright ? 2.45 : 4.1, near = trip ? 0.1 : upright ? 1.3 : 1.55;
-  const out = below ? [0, -1] as const : [1, 0] as const, side = trip ? [0, upright ? -1.05 : -0.46] as const : upright ? [0.5, 0] as const : [0, -0.3] as const;
+  // One looks from the north, where everything turns against the clock: whoever has passed the side of the Sun comes towards us first.
+  const out = below ? [0, -1] as const : [1, 0] as const, side = trip ? [0, upright ? 1.05 : 0.46] as const : upright ? [0.5, 0] as const : [0, 0.3] as const, behind = below ? 1 : -1;
   const R = trip ? { middle: upright ? 0.72 : 0.84, planet: upright ? 0.46 : 0.56, moon: upright ? 0.19 : 0.22 } : { middle: upright ? 0.86 : 1.12, planet: upright ? 0.74 : 0.92, moon: upright ? 0.27 : 0.34 }, D = trip ? (upright ? 0.8 : 1) : upright ? 1.22 : 1.72;
   group.add(backdrop(ctx.kind, 0, upright ? 3.95 : 3.1, upright ? 6.6 : 13, upright ? 8.8 : 7.3, -2.4, { middle: '#3d4f9e', edge: '#130f38', ray: 'rgba(255,255,255,.035)', dot: 'rgba(255,250,220,.75)' }));
 
@@ -48,7 +49,7 @@ export const orbit: MakeRig = (ctx) => {
   const watched = (i: number) => (moves[i]?.args[0] === 'moon' ? moves.findIndex((m, j) => j > i && m.verb === 'circle' && m.args[0] === 'moon') : -1);
   const watching = moves.some((m, i) => m.verb === 'look' && watched(i) > 0);
   /** A lap that is not quite finished begins at the top, where nothing hides the start. */
-  const START = short ? -TAU / 4 + 0.2 : below ? 0.25 : -0.3, MOON = below ? (watching ? 3.3 : 1.3) : 2.75, a = new Track(START), b = new Track(MOON), spin = new Track(0.1), tilt = new Track(0), light = new Track(0), lined = new Track(0), drawn = new Track(0), look = new Track(0), lit = { middle: new Track(0), planet: new Track(0), moon: new Track(0) };
+  const START = short ? TAU / 4 + 0.2 : below ? 0.25 : -0.3, MOON = below ? (watching ? 3.3 : 1.3) : 2.75, a = new Track(START), b = new Track(MOON), spin = new Track(0.1), tilt = new Track(0), light = new Track(0), lined = new Track(0), drawn = new Track(0), look = new Track(0), lit = { middle: new Track(0), planet: new Track(0), moon: new Track(0) };
   let seen: 'middle' | 'moon' = 'moon', eclipse: 'sun' | 'moon' = 'sun';
   // a line in which the Moon is looked at afterwards is an eclipse of the Moon: then the planet stands between
   if (moves.find((m) => m.verb === 'look')?.args[0] === 'moon') eclipse = 'moon';
@@ -58,7 +59,7 @@ export const orbit: MakeRig = (ctx) => {
     const c = Math.cos(angle) * long, s = Math.sin(angle) * long;
     to[0] = from[0] + out[0] * c + side[0] * s * open;
     to[1] = from[1] + out[1] * c + side[1] * s;
-    to[2] = from[2] + (s / long) * deep;
+    to[2] = from[2] + (s / long) * deep * behind;
     return to;
   };
   /** On a phone the little path is seen from further above, so that the Moon does not hide the planet. */
@@ -214,6 +215,13 @@ export const orbit: MakeRig = (ctx) => {
   if (noon) pane.add(place(noon, 0, 0, 0.02));
   if (cover) pane.add(cover.group);
   if (looks.length) group.add(pane);
+  /** Whose view it is stands on the hills at the bottom of the window. */
+  const whose = looks.length && planet.ball && ballOf(opts.planet!) === 'earth' ? ctx.label('seen from Earth') : null;
+  if (whose) group.add(whose.group);
+  // the Moon on its way and the window have to stay in sight while somebody talks
+  const matter = moon ? [{ group: new THREE.Group(), w: R.moon * 2, h: R.moon * 2 }] : [];
+  if (looks.length) matter.push({ group: new THREE.Group(), w: glass * 1.6, h: glass * 1.6 });
+  matter.forEach((m) => group.add(m.group));
 
   const pose = (body: Body, to: Vec, u: number, k: number, stretch = 0) => {
     if (body.ball) {
@@ -229,12 +237,12 @@ export const orbit: MakeRig = (ctx) => {
     const c = Math.cos(angle) * back, s = Math.sin(angle) * back;
     L[0] = out[0] * c + side[0] * s;
     L[1] = out[1] * c + side[1] * s;
-    L[2] = s * (trip ? 0.12 : 0.92); // the map shows the day on the side of the Sun
+    L[2] = s * (trip ? 0.12 : 0.92) * behind; // the map shows the day on the side of the Sun
     return L;
   };
 
   return {
-    group, cues,
+    group, cues, matter,
     draw(u) {
       const cam = eye.at(u), angle = a.at(u) + 0.02 * Math.sin(u * 0.7), round = b.at(u) + (1 - lined.at(u)) * 0.05 * Math.sin(u * 0.9), day_ = light.at(u), row = lined.at(u), draw_ = drawn.at(u), arrive = (i: number) => ramp(u, 0.1 + i * 0.2, 0.7, ease.back);
       at(angle, O, A, near, P);
@@ -254,6 +262,7 @@ export const orbit: MakeRig = (ctx) => {
       if (moon) {
         pose(moon, M, u, arrive(2));
         moon.ball?.set({ light: towards(angle, -1), night: day_, red: eclipse === 'moon' ? 0.85 * row : 0, shadow: [0, 0, 1.6, eclipse === 'moon' ? row * 0.55 : 0] });
+        matter[0]!.group.position.set(M[0], M[1] - R.moon, M[2]);
         little!.position.set(P[0], P[1], P[2]);
         little!.visible = arrive(2) > 0.5;
       }
@@ -311,6 +320,11 @@ export const orbit: MakeRig = (ctx) => {
 
       const open = look.at(u);
       pane.visible = looks.length > 0 && open > 0.01;
+      if (looks.length) {
+        matter.at(-1)!.group.visible = pane.visible;
+        matter.at(-1)!.group.position.set(W[0], W[1] - glass * 0.8, W[2]);
+      }
+      whose?.set({ x: W[0], y: W[1] - glass * 0.72, z: W[2] + 0.2, k: ((glass * 1.25) / whose.w) * Math.max(0.01, open), alpha: clamp(open) });
       if (pane.visible) {
         pane.position.set(...W);
         pane.scale.setScalar(Math.max(0.01, open));
