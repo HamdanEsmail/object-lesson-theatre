@@ -13,7 +13,7 @@ export const CUTS: readonly Cut[] = [
   { scene: 'proof', from: 3.9, to: 6.5, say: 'Nobody touches him. And still…' },
   { scene: 'proof', from: 8, to: 9.8, name: 'Tony Toast', say: 'That… that was ME!' },
   { scene: 'inside', from: 6.8, to: 8.2, name: 'Detective Salt', say: 'One side tips over the table’s edge.', high: true },
-  { scene: 'inside', from: 8.2, to: 10.9, name: 'Detective Salt', say: 'Half a turn, and the butter’s underneath.', high: true },
+  { scene: 'inside', from: 8.2, to: 10.9, name: 'Detective Salt', say: 'Half a turn: butter underneath.', high: true },
   { scene: 'truth', from: 10.7, to: 12.5, say: '' },
 ];
 export const RATE = 24;
