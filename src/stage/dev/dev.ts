@@ -6,6 +6,7 @@ import { rehearsal, steady } from './rehearsal';
 import { artSheet, spriteSheet } from './papers';
 import { programSheet } from './programs';
 import { rigSheet } from './rigs';
+import { trailer } from './filming';
 import { castSheet, faceSheet, gestureSheet, moodSheet, wearSheet } from './sheets';
 
 /** What tools/stills.mjs calls. Every sheet is a canvas; the tool saves it as a picture. */
@@ -35,11 +36,12 @@ const sheets: Record<string, (o: Options) => HTMLCanvasElement | Promise<HTMLCan
 };
 
 declare global {
-  interface Window { stills: (name: string, o: Options) => Promise<string> }
+  interface Window { stills: (name: string, o: Options) => Promise<string>; trailer: typeof trailer }
 }
 window.stills = async (name, o) => {
   const make = sheets[name];
   if (!make) throw new Error(`There is no sheet called ${name}. Known: ${Object.keys(sheets).join(', ')}`);
   return (await make(o)).toDataURL('image/jpeg', 0.88);
 };
+window.trailer = trailer;
 document.body.dataset.ready = 'yes';

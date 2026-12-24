@@ -1,8 +1,9 @@
 import { Suspense, lazy, useEffect } from 'react';
-import { desk } from '../desk';
+import { desk, filmLink } from '../desk';
 import { go, linkTo } from '../route';
 import { pack } from '../table';
-import { Camera } from './icons';
+import { Camera, Play } from './icons';
+import { TRAILER_OF } from './cuts';
 import { WakingTable } from './WakingTable';
 import '../style/front.css';
 
@@ -33,9 +34,12 @@ export function FrontPage() {
             <Camera /> Take a photo of your table
             <input type="file" accept="image/*" capture="environment" onChange={(e) => withPhoto(e.target.files?.[0])} onClick={() => void desk.unlock()} />
           </label>
+          <div className="front-pair">
+            <a className="btn plain" {...filmLink(TRAILER_OF)}><Play /> Watch a film</a>
+            <a className="btn plain" href="/new" onClick={(e) => (e.preventDefault(), pack({ ours: true }), go('/new'))}>Use our table</a>
+          </div>
           <nav aria-label="Other ways in">
-            <a className="lk" href="/new" onClick={(e) => (e.preventDefault(), pack({ ours: true }), go('/new'))}>Use our table</a>
-            <a className="lk" {...linkTo('/shows')}>Watch a show</a>
+            <a className="lk" {...linkTo('/shows')}>All films</a>
             <a className="lk" {...linkTo('/how')}>How it works</a>
           </nav>
         </div>

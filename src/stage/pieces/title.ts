@@ -57,7 +57,7 @@ export const title: Piece = {
           });
         });
         const under = land.at(-1)! + 0.45;
-        line?.set({ x: 0.5, y: 0.175 + words.length * 0.143, w: 0.56, tall: 0.07, alpha: ramp(u, under, 0.3), k: ramp(u, under, 0.4, ease.back) });
+        line?.set({ x: 0.5, y: 0.175 + words.length * 0.143, w: 0.7, tall: 0.092, alpha: ramp(u, under, 0.3), k: ramp(u, under, 0.4, ease.back) });
         mixLight(lit, LIGHTS.day, kind === 'detective' && !film.gentle ? 0.28 : 0, world.light); // the first picture of all has to be bright enough for a phone in the sun
         // the neon tube flickers on, two short winks only
         if (!film.calm && kind === 'detective' && u < 1.4) world.light.ambient[3] *= hash(Math.floor(u * 5)) > 0.4 ? 1 : 0.8;

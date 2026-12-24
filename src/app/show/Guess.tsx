@@ -6,6 +6,8 @@ import { Tag } from '../pages/Tag';
 import type { ShowData } from './data';
 
 const SECONDS = 30;
+/** Whoever sees somebody else vote gets at least this long. */
+const MORE = 10;
 
 /** The film stands still. Everybody at the table puts their name on an answer, here or on their own phone. */
 export function Guess({ data, guess, goOn }: { data: ShowData; guess: { ask: string; choices: Choice[] }; goOn(choice: number | null): void }) {
@@ -29,6 +31,15 @@ export function Guess({ data, guess, goOn }: { data: ShowData; guess: { ask: str
     setLast(i);
     void vote(who, name, 'during', i);
   };
+  // Every vote gives the others a moment. When the time is up the film goes on, if anybody has dared and nobody is writing.
+  useEffect(() => void (votes.length && setLeft((n) => Math.max(n, MORE))), [votes.length, mine]);
+  const go = useRef(goOn);
+  go.current = goOn;
+  useEffect(() => {
+    if (left > 0 || !(votes.length || mine !== null)) return;
+    if (document.activeElement instanceof HTMLInputElement) return setLeft(MORE);
+    go.current(last);
+  }, [left, votes.length, mine, last]);
   const next = (e?: FormEvent) => {
     e?.preventDefault();
     setWho(who + 1);
@@ -66,7 +77,7 @@ export function Guess({ data, guess, goOn }: { data: ShowData; guess: { ask: str
           </div>
         ))}
       </div>
-      <button className="btn guess-go" onClick={() => goOn(last)}>{votes.length || mine !== null ? 'Show us the answer' : 'Nobody dares? Go on'}</button>
+      <button className={`btn guess-go ${left ? '' : 'now'}`} onClick={() => goOn(last)}>{votes.length || mine !== null ? 'Show us the answer' : 'Nobody dares? Go on'}</button>
     </div>
   );
 }

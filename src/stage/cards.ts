@@ -81,15 +81,22 @@ export function bigWords(text: string, kind: Mood, i = 0): HTMLCanvasElement {
 
 export function ribbon(text: string, kind: FilmKind): HTMLCanvasElement {
   return cropped(painted(1500, 260, (g) => {
-    fitFont(g, text, TEXT, 66, 1360);
+    fitFont(g, text, TEXT, 66, 1230);
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.lineJoin = 'round';
-    g.lineWidth = 24;
-    g.strokeStyle = kind === 'soap' ? '#4d0a24' : '#0c1330';
-    g.strokeText(text, 750, 130);
-    g.fillStyle = '#ffe9c4';
-    g.fillText(text, 750, 130);
+    // a strip of paper, because behind it there may be a neon sign or a wall full of photos
+    const half = g.measureText(text).width / 2 + 46, notch = 30, ink = kind === 'soap' ? '#4d0a24' : '#0c1330';
+    g.beginPath();
+    for (const [x, y] of [[-half - notch, 78], [half + notch, 74], [half + 2, 128], [half + notch, 184], [-half - notch, 180], [-half - 2, 130]] as const) g.lineTo(750 + x, y);
+    g.closePath();
+    g.shadowColor = 'rgba(10, 4, 16, .55)';
+    g.shadowBlur = 16;
+    g.shadowOffsetY = 8;
+    g.fillStyle = '#fff3da';
+    g.fill();
+    g.shadowColor = 'transparent';
+    g.fillStyle = ink;
+    g.fillText(text, 750, 134);
   }));
 }
 

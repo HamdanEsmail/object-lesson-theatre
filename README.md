@@ -21,7 +21,7 @@ Made for [Build Break](https://buildbreak.sh/), week 2. Convex runs all of it.
 2. **The dressing room.** The things wake up in your own photo and grumble about the question. You guess for the first time. A list shows who is working on what, with real seconds.
 3. **The film.** About two and a half minutes. It is not a video: your browser plays a paper theatre live, in 3D. One scene goes inside and shows how it really works, as a paper model.
 4. **The vote.** Before the answer the film stops. Everybody votes, also from other phones with a QR code.
-5. **The programme.** The answer in two sentences, every claim with its quote and source, what experts still argue about, who guessed right, the steps to put in order yourself, and an experiment for the table.
+5. **The programme.** The answer in two sentences, the facts behind it with their quotes and sources, what experts still argue about, who guessed right, the steps to put in order yourself, and an experiment for the table.
 
 ## How a show is made
 
@@ -42,9 +42,9 @@ flowchart LR
   convex -- reports errors --> sentry[Sentry]
 ```
 
-Two things make it fast. The photo is worked on while you still type. And the play is read, checked and spoken scene by scene while Claude is still writing it, so the curtain rises long before the last line exists.
+Two things make it fast. The photo is worked on while you still type. And the play is read, checked and spoken scene by scene while Claude is still writing it, so the curtain can rise while the last scenes are still being made.
 
-Claude does not direct everything from nothing. Every scene uses a set piece that was directed once by hand and plays with any cast: the entrance in thunder, the interrogation, the line-up. Every explanation uses one of thirteen paper models that move the way the real thing does. Claude picks the pieces, casts your things, writes the lines and drives the model, all in a small language that plain code reads line by line. Whatever is not in the vocabulary is dropped, so text in a photo or on a web page can never do anything else than end up in a play.
+Claude does not direct everything from nothing. Every scene uses a set piece that was directed once by hand and plays with any cast: the entrance in thunder, the interrogation, the line-up. Every explanation uses one of fourteen paper models, such as a swarm, a stream, a wave or a chain that tangles. They show the mechanism, not every detail. Claude picks the pieces, casts your things, writes the lines and drives the model, all in a small language that plain code reads line by line. Whatever is not in the vocabulary is dropped, so text in a photo or on a web page can never do anything else than end up in a play.
 
 ## Who does what
 
@@ -52,17 +52,17 @@ Claude does not direct everything from nothing. Every scene uses a set piece tha
 |---|---|---|---|
 | **Convex** | Everything between the phone and the others: data, photos and voices, live updates, the order of the steps, limits, the count of the money, cleaning up, and the website itself. Components: rate limiter and static hosting | [`convex/`](convex) | nothing works |
 | **Daytona** | A sandbox with our own image cuts the things out of the photo and paints the table behind them empty. Woken when somebody opens the camera page, asleep again after ten idle minutes | [`workshop/`](workshop), [`convex/workshops.ts`](convex/workshops.ts), [`convex/partners/daytona.ts`](convex/partners/daytona.ts) | our own table still plays |
-| **Firecrawl** | Searches museums, universities and journals and reads the pages from which the answer sheet quotes | [`convex/partners/firecrawl.ts`](convex/partners/firecrawl.ts), [`writer/research.ts`](writer/research.ts) | TinyFish steps in after four seconds, then Wikipedia. Nothing good found: no show |
-| **AssemblyAI** | Gives every actor a voice that fits the mood of the line, and understands spoken questions | [`convex/partners/voices.ts`](convex/partners/voices.ts), [`convex/hearing.ts`](convex/hearing.ts) | captions |
-| **Sentry** | Hears about every error of the backend and of the page, without addresses, photos or questions of visitors | [`convex/lib/report.ts`](convex/lib/report.ts), [`src/app/errors.ts`](src/app/errors.ts) | nobody at the table notices |
+| **Firecrawl** | Searches a short list of places we trust (NASA, the NHS, the Library of Congress, Britannica, Wikipedia and others) and the whole web side by side, and reads the pages from which the answer sheet quotes | [`convex/partners/firecrawl.ts`](convex/partners/firecrawl.ts), [`writer/research.ts`](writer/research.ts) | TinyFish steps in after four seconds, then Wikipedia. Nothing good found: no show |
+| **AssemblyAI** | Gives every actor a voice of their own and understands spoken questions. The mood of a line, a sob or a whisper, is added in the browser ([`src/sound/`](src/sound)) | [`convex/partners/voices.ts`](convex/partners/voices.ts), [`convex/hearing.ts`](convex/hearing.ts) | captions |
+| **Sentry** | Gets the errors of the backend and of the page, and one timeline of every film with the seconds of each step, without addresses, photos or questions of visitors | [`convex/lib/report.ts`](convex/lib/report.ts), [`convex/telemetry.ts`](convex/telemetry.ts), [`src/app/errors.ts`](src/app/errors.ts) | nobody at the table notices |
 
 Claude (Opus 5.6, Sonnet 5.6 and Haiku 5.5) writes and checks. Every word it gets to read is in [`writer/`](writer).
 
 ## How it stays true
 
 1. The answer comes first, as a sheet. Each statement carries a sentence from a source, and **plain code looks whether that sentence really stands on the page**. If not, the statement goes.
-2. Fewer than two proven facts, or half of the question without an answer: it says what is missing, asks Wikipedia for exactly that and then searches the web again. Still not enough: no show, and it says why.
-3. A second Claude tries to prove every scene wrong before anybody speaks it. What fails is written again.
+2. Too few facts with proof: the search goes wider and the sheet is written again. When Claude can say what is missing, Wikipedia is asked for exactly that, and only if it does not have it the web is searched again. Still not enough: no show, and it says why.
+3. A second Claude tries to prove each scene wrong before it goes on stage. What fails is written again; what fails again is left out, unless it is only a joke or a quarrel without a claim. The title and the introductions of the actors are only checked by plain code.
 4. The words of the answer may not appear before the vote. Code checks that too.
 5. Where good sources disagree or we made something simpler, the programme says so.
 
@@ -80,7 +80,7 @@ Questions about illness or grief get a quiet film without jokes and without a vo
 | 4 | 4 | 4 | 6 statements |
 | 5 | 7 | 4 | no spoken line, 4 pictures |
 
-So the bar is missed: the critic is not convinced yet. The commonest complaint is an ending that goes on explaining. The four wrong pictures of round 5 are repaired since, among them grey hair that was brown again in the last scene, but no sixth round has checked that. In round 5 the app also turned one question down because it found no source it trusted: why a glass breaks and a plastic cup does not. It looks up missing pieces better now, and the film above is the result.
+So the bar is missed: the critic is not convinced yet. The commonest complaint is an ending that goes on explaining. The four wrong pictures of round 5 have been repaired since, among them grey hair that was brown again in the last scene. Another strict critic saw nine of these films once more on the repaired stage, with the same scripts, together with the film above, and would show seven of the ten; it found no wrong explanation. That is no sixth round, because nothing in those scripts was new. It still disliked films in which somebody talks about an event that nobody sees; four new moves and a rule for the writer came out of that, and no test has judged them yet. In round 5 the app also turned one question down because it found no source it trusted: why a glass breaks and a plastic cup does not. It looks up missing pieces better now, and the film above is the result.
 
 **How long does it take?** From the question to the curtain, round 5: 62, 65, 66, 68, **72**, 73, 83, 98 and 112 seconds. The goal was 60. We say "a little over a minute".
 
@@ -103,7 +103,7 @@ npm run dev     # in a second terminal
 A photo, any question and about twelve seconds later one of two model plays runs through the same steps, the same theatre and the same vote.
 
 ```sh
-npx vitest run  # 698 unit tests
+npx vitest run  # 712 unit tests
 npm run e2e     # whole evenings in a browser, with other phones voting
 ```
 
@@ -111,7 +111,7 @@ To run it with real partners, copy the names of the keys from [`tools/env.mjs`](
 
 ## Privacy and limits
 
-No accounts. Photos, recordings and films are deleted after a day unless you press "Keep the film", or at once if you press "Delete photo and film", and only people with the link can open one. Two new films a day per device, about ten a day for everybody: they cost 20 to 45 cents each and come out of one person's pocket. When the money is used up the recorded films go on playing and the site says so.
+No accounts. Photos, recordings and films are deleted after a day unless you press "Keep the film", or at once if you press "Delete photo and film", and only people with the link can open one. Two new films a day per device, about ten a day for everybody: they cost 19 to 43 cents each and come out of one person's pocket. When the money is used up the recorded films go on playing and the site says so.
 
 ## Made with
 

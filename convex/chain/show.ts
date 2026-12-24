@@ -57,7 +57,7 @@ async function answer(log: Log, crew: Crew, gate: Gate, gentle: boolean): Promis
   const read = async (wider: boolean, lacks = ''): Promise<Page[]> => {
     about = `${about} ${lacks}`;
     // What is missing stays among us: this is read before the vote.
-    const label = lacks ? 'One piece is still missing, so reading on' : wider ? 'Looking further afield' : 'Reading what museums and universities say';
+    const label = lacks ? 'One piece is still missing, so reading on' : wider ? 'Looking further afield' : 'Reading what good sources say';
     const found = await log.run(
       { key: `search${times++ ? `-${times}` : ''}`, label, partner: 'Firecrawl' },
       async () => ({ value: await crew.search(searchesFor(gate, wider, lacks), about, raw.map((r) => r.url)), micros: 0 }),

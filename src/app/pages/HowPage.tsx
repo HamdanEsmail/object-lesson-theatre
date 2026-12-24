@@ -1,5 +1,6 @@
 import type { ReadyScene, ShowView } from '@shared/types';
 import { type ReactNode, useEffect, useState } from 'react';
+import { filmLink } from '../desk';
 import { linkTo } from '../route';
 import { AnswerSheet, CutOut, Repair, Script, Slips, Table, Voices } from './making/pieces';
 import { Timeline } from './making/Timeline';
@@ -23,7 +24,7 @@ export default function HowPage() {
       <header className="bar"><a className="logo" {...linkTo('/')}>Object Lesson</a></header>
       <div className="wrap how">
         <h1>The making of “Give Me a Break”</h1>
-        <p className="how-intro">This is how one photo and one question became a film in 84 seconds. Nothing on this page is a mock-up: the photo, the sources, the script, the mistake and the seconds are the real ones of that film.</p>
+        <p className="how-intro">One photo and one question, and 84 seconds later the curtain rose. Nothing on this page is a mock-up: the photo, the sources, the script, the mistake and the seconds are the real ones of that film.</p>
         {kept ? <Stations {...kept} /> : <div className="how-wait" aria-busy="true" />}
         <Honest />
         <a className="btn" {...linkTo('/new')}>Try it with your table</a>
@@ -36,13 +37,18 @@ function Stations({ view, scenes, making }: Kept) {
   const { programme } = view, photo = { ...view.photo, photoUrl: `${SHOW}/photo.jpg` }, start = (key: string) => making.steps.find((s) => s.key === key)?.from ?? 0;
   return (
     <>
+      <section className="how-part">
+        <h2>Who worked when</h2>
+        <p>Convex is the stage manager. It starts everybody, keeps every step as a row in its database, and your phone sees each row the moment it changes. That is why so much can happen at once.</p>
+        <Timeline making={making} />
+      </section>
       <ol className="stations">
         <Station at={0} name="A photo and a question" who="Claude Sonnet">
           <p>Claude looks at the photo and names what could act: five things, after five seconds. People in a photo never have to act.</p>
           <Table photo={photo} question={view.question} />
         </Station>
         <Station at={start('search')} name="Reading" who="Firecrawl, then Wikipedia">
-          <p>While the scissors are still at work, Firecrawl searches museums, universities and journals and reads four pages. For this question that was not enough to prove an answer. So Claude named the articles that were missing, and the encyclopedia had them in a fifth of a second.</p>
+          <p>While the scissors are still at work, Firecrawl searches places we trust and the whole web side by side, and reads four pages. For this question that was not enough to prove an answer. So Claude named the articles that were missing, and the encyclopedia had them in a fifth of a second. For other films Firecrawl’s pages carry it all: <a className="in" {...filmLink('made-from-scratch')}>the onion film</a> quotes the American Chemical Society, the Library of Congress and The Conversation.</p>
           <Slips read={making.steps.find((s) => s.key === 'search')?.note ?? ''} quoted={programme?.sources ?? []} />
         </Station>
         <Station at={start('cut')} name="Scissors" who="Daytona">
@@ -53,7 +59,7 @@ function Stations({ view, scenes, making }: Kept) {
           </div>
         </Station>
         <Station at={start('sheet')} name="The answer first" who="Claude Sonnet, then plain code">
-          <p>Before there is a play there is an answer sheet. Every sentence needs a quote, and plain code looks if the quote really stands on the page, word for word. If it does not, the sentence goes.</p>
+          <p>Before there is a play there is an answer sheet. Every fact needs a quote, and plain code looks if the quote really stands on the page, word for word. If it does not, the fact goes.</p>
           {programme && <AnswerSheet programme={programme} only={['f3', 'f1', 'f2']} />}
         </Station>
         <Station at={start('script-1')} name="The play" who="Claude Opus">
@@ -62,26 +68,21 @@ function Stations({ view, scenes, making }: Kept) {
           <Script play={making.play} scene="inside" picture="/pictures/scene-inside.webp" alt="The notepad with glasses explains a model of tangled blue chains" />
         </Station>
         <Station at={start('check-0')} name="A second look" who="Another Claude">
-          <p>Somebody else tries to prove every scene wrong before a word of it is spoken. Eight scenes of this film passed. This one did not: not every plastic gives, and nobody had said yet that glass is not runny at all.</p>
+          <p>Somebody else tries to prove every scene wrong before it goes on stage. Eight scenes of this film passed. This one did not: not every plastic gives, and nobody had said yet that glass is not runny at all.</p>
           {making.repairs[0] && <Repair text={making.repairs[0]} />}
         </Station>
         <Station at={start('voice-0')} name="Voices" who="AssemblyAI">
-          <p>Everybody gets a voice, and every line its own mood. All voices are synthetic, none belongs to a real person. Listen:</p>
+          <p>Everybody gets a voice of their own. All voices are synthetic, none belongs to a real person. In the film your browser adds the mood of each line, a sob or a whisper; here you hear them as they come from AssemblyAI.</p>
           <Voices header={view.header} photo={photo} scenes={scenes} />
         </Station>
         <Station at={making.curtain} name="Curtain" who="Your own browser">
           <p>The film is not a video. Your browser plays it live as a paper theatre in 3D. The last scenes are still being checked and spoken while the first ones are playing.</p>
-          <a className="how-poster" {...linkTo('/s/give-me-a-break')}>
+          <a className="how-poster" {...filmLink('give-me-a-break')}>
             <img src={`${SHOW}/poster.webp`} width="800" height="475" alt="" loading="lazy" />
             <span className="btn small">Watch “Give Me a Break”</span>
           </a>
         </Station>
       </ol>
-      <section className="how-part">
-        <h2>Who worked when</h2>
-        <p>Convex is the stage manager. It starts everybody, keeps every step as a row in its database, and your phone sees each row the moment it changes. That is why so much can happen at once.</p>
-        <Timeline making={making} />
-      </section>
     </>
   );
 }
@@ -112,7 +113,7 @@ function Honest() {
           <tbody>{ROUNDS.map(([n, a, b, wrong]) => <tr key={n}><th scope="row">{n}</th><td>{a} of 10</td><td>{b} of 10</td><td>{wrong}</td></tr>)}</tbody>
         </table>
       </div>
-      <p>We wanted six from each, so the critic is not convinced yet. The four pictures are repaired since. In the last test the curtain rose after 72 seconds in the middle of nine films; the fastest took 62, the slowest 112.</p>
+      <p>We wanted six from each, so the critic is not convinced yet. The four pictures have been repaired since. Another strict critic then saw nine of these films again, with the same scripts, and the film on this page: seven of ten, and no wrong explanation. We do not count that as a sixth test. Half of the nine films of the last test began within 72 seconds; the fastest took 62, the slowest 112.</p>
       <h2>What we promise</h2>
       <p>Where experts still argue, or where we made something simpler, the programme says so. Where we find nothing we trust, there is no show. Questions about illness or grief get a quiet scene without jokes.</p>
       <p>Photos, spoken questions and shows are deleted after a day, unless you press “Keep the film”. “Delete photo and film” does it at once. Only people who have the link of a show can open it. When something breaks, Sentry tells us what and where, without your photo or your question.</p>

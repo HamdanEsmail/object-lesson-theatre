@@ -159,6 +159,8 @@ export interface Theatre {
   last(n: number): void;
   play(): void;
   pause(): void;
+  /** For the impatient: the next scene, at once. Does nothing while the audience votes. */
+  next(): void;
   /** Goes on after the guess. null when nobody voted. */
   answer(choice: number | null): void;
   replay(): void;

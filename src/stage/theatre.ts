@@ -322,6 +322,13 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
       clock.hold();
       hush();
     },
+    next() {
+      // `wanted` is ahead of the scene when the next one is on its way already.
+      if (!playing || top || !reel || voting || shutSince !== null || wanted > reel.scene.n) return;
+      hush();
+      caption(null);
+      go(reel.scene.n + 1);
+    },
     answer() {
       if (!voting || !reel) return;
       voting = false;

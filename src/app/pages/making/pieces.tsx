@@ -126,7 +126,7 @@ export function Voices({ header, photo, scenes }: { header: ShowView['header']; 
                 <Figure thing={thing} photo={{ url: photo.photoUrl, width: photo.width, height: photo.height }} mood={line.mood} wears={actor.wears} late={n} />
                 <span className="heard-name">{actor.name}</span>
                 <span className="heard-line">{line.text}</span>
-                <span className="heard-mood"><i aria-hidden="true">{on === clip.url ? '■' : '▶'}</i>{line.mood}</span>
+                <span className="heard-mood"><i aria-hidden="true">{on === clip.url ? '■' : '▶'}</i>{on === clip.url ? 'Stop' : 'Listen'}</span>
               </button>
             )}
           </Fragment>

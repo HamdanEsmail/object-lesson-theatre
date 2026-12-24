@@ -25,7 +25,8 @@ export function DressingRoom({ data, stage, ready, touched, raise }: Props) {
   const { photo } = view;
   const steps = [...photo.steps, ...view.steps];
   const places = placesIn(steps);
-  const left = useCountdown(ready && desk.state() === 'on' && !recorded);
+  // A finished film was picked with a tap, and that was enough. One's own play gets a drum roll.
+  const left = useCountdown(ready && desk.state() === 'on', recorded ? 0 : COUNT);
   useEffect(() => void (left === 0 && raise()), [left, raise]);
 
   return (
@@ -43,13 +44,13 @@ export function DressingRoom({ data, stage, ready, touched, raise }: Props) {
           {places.slice(-4).map((p, i) => <li key={p} style={{ rotate: `${[-4, 3, -2, 4][i % 4]}deg` }}><span>We read</span><b>{p}</b></li>)}
         </ul>
       </div>
-      <div className="behind wrap">
+      <div className={`behind wrap ${recorded ? 'is-kept' : ''}`}>
         <p className="cray asked">{view.question}</p>
         {!ready && <h1 className="unseen">The dressing room</h1>}
         {!recorded && <FirstGuess data={data} />}
         <Mirror view={view} />
         {!recorded && <CallSheet rows={callSheet(steps, view.last)} begun={steps.length > 0} />}
-        {ready && (
+        {ready && left !== 0 && (
           <section className="curtain-up">
             <div role="status"><h1>{view.header?.title ?? 'Everybody is dressed.'}</h1></div>
             <button className="btn" onClick={raise}>Raise the curtain{left !== null && left > 0 && <i key={left} aria-hidden="true">{left}</i>}</button>
@@ -60,14 +61,14 @@ export function DressingRoom({ data, stage, ready, touched, raise }: Props) {
   );
 }
 
-function useCountdown(on: boolean): number | null {
+function useCountdown(on: boolean, from: number): number | null {
   const [left, setLeft] = useState<number | null>(null);
   useEffect(() => {
     if (!on) return setLeft(null);
-    setLeft(COUNT);
-    const timer = setInterval(() => setLeft((n) => Math.max(0, (n ?? COUNT) - 1)), 1000);
+    setLeft(from);
+    const timer = setInterval(() => setLeft((n) => Math.max(0, (n ?? from) - 1)), 1000);
     return () => clearInterval(timer);
-  }, [on]);
+  }, [on, from]);
   return left;
 }
 
@@ -87,7 +88,8 @@ function Bubble({ view, stage, touched }: { view: ShowData['view']; stage: Theat
     things.forEach((t, i) => later(500 + i * 650, () => stage.wake(t.id)));
     const next = () => {
       if (performance.now() < quietUntil.current) return later(500, next);
-      const r = remarkAt(spoken.current, now.current, now.current.photo.things);
+      // Not every evening begins with the same joke.
+      const r = remarkAt(spoken.current, now.current, now.current.photo.things, now.current.code.length + now.current.code.charCodeAt(0));
       if (!r) return later(2000, next);
       spoken.current++;
       stage.act(r.thing, r.mood, SPEAK / 1000);
@@ -126,7 +128,7 @@ function Bubble({ view, stage, touched }: { view: ShowData['view']; stage: Theat
   return (
     <div className="talk" aria-live="polite">
       {remark && (
-        <p key={remark.text} className={`bubble ${under ? 'under' : ''}`} style={{ left: `${x * 100}%`, top: `${(y + (front ? 0.17 : under ? 0.1 : -0.09)) * 100}%`, '--lean': `${-12 - 76 * x}%` } as React.CSSProperties}>
+        <p key={remark.text} className={`bubble ${under ? 'under' : ''}`} style={{ left: `${x * 100}%`, top: `${(y + (front ? 0.17 : under ? 0.1 : -0.09)) * 100}%`, '--lean': `${-100 * x}%` } as React.CSSProperties}>
           <span className="unseen">The {name} says: </span>{remark.text}
         </p>
       )}

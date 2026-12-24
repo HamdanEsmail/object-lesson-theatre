@@ -32,15 +32,15 @@ const QUIET: { mood: Mood; text: string }[] = [
   { mood: 'calm', text: 'That is a good thing to ask.' },
 ];
 
-/** The next remark: first what was written for this question, then small talk. Serious questions get no jokes. */
-export function remarkAt(n: number, view: Pick<ShowView, 'grumbles' | 'tone' | 'kind'>, things: readonly Thing[]): Remark | null {
+/** The next remark: first what was written for this question, then small talk, which begins at `from`. Serious questions get no jokes. */
+export function remarkAt(n: number, view: Pick<ShowView, 'grumbles' | 'tone' | 'kind'>, things: readonly Thing[], from = 0): Remark | null {
   const written = view.grumbles.filter((g) => things.some((t) => t.id === g.thing));
   if (n < written.length) return written[n]!;
   const i = n - written.length;
   const thing = things[(n * 3 + 1) % Math.max(1, things.length)];
   if (!thing) return null;
   if (view.tone === 'gentle') return i < QUIET.length ? { thing: thing.id, ...QUIET[i]! } : null;
-  return { thing: thing.id, ...SMALL_TALK[i % SMALL_TALK.length]! };
+  return { thing: thing.id, ...SMALL_TALK[(i + from) % SMALL_TALK.length]! };
 }
 
 export const tickled = (n: number, thing: string): Remark => ({ thing, ...TICKLED[n % TICKLED.length]! });

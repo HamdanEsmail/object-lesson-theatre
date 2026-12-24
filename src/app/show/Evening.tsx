@@ -125,7 +125,9 @@ export function Evening({ data }: { data: ShowData }) {
   useEffect(() => {
     if (!filming) return;
     const key = (e: KeyboardEvent) => {
-      if (e.key !== ' ' || e.target instanceof HTMLButtonElement || e.target instanceof HTMLInputElement) return;
+      if (e.target instanceof HTMLInputElement) return;
+      if (e.key === 'ArrowRight' && !guess) return stage?.next();
+      if (e.key !== ' ' || e.target instanceof HTMLButtonElement) return;
       e.preventDefault();
       toggle();
     };
@@ -158,7 +160,7 @@ export function Evening({ data }: { data: ShowData }) {
       <div className="house">
         <div className="screen">
           <div className="screen-canvas" ref={host} onClick={filming ? toggle : undefined} />
-          {filming && !guess && <FilmButtons paused={paused} late={late} toggle={toggle} skip={view.status === 'done' ? finish : null} />}
+          {filming && !guess && <FilmButtons paused={paused} late={late} toggle={toggle} next={() => stage?.next()} skip={view.status === 'done' ? finish : null} />}
           {filming && !guess && <Audience />}
           {filming && <p className="caption" aria-live="polite">{caption?.name && <b>{caption.name}</b>}{caption?.text}</p>}
           {filming && piece && piece !== 'wake' && !guess && <p className="turn" key="turn">Turn your phone for a bigger stage</p>}
@@ -171,12 +173,17 @@ export function Evening({ data }: { data: ShowData }) {
   );
 }
 
-function FilmButtons({ paused, late, toggle, skip }: { paused: boolean; late: boolean; toggle(): void; skip: (() => void) | null }) {
+function FilmButtons({ paused, late, toggle, next, skip }: { paused: boolean; late: boolean; toggle(): void; next(): void; skip: (() => void) | null }) {
   return (
     <>
       <button className={`film-button ${paused ? 'big' : ''}`} onClick={toggle} aria-label={paused ? 'Go on' : 'Pause'}>
         <svg viewBox="0 0 24 24" aria-hidden="true">{paused ? <path d="M7 3.500v17l14 -8.500z" fill="currentColor" /> : <path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z" fill="currentColor" />}</svg>
       </button>
+      {!paused && !late && (
+        <button className="film-button film-next" onClick={next} aria-label="Next scene">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16l11 -8zM16 4h4.500v16H16z" fill="currentColor" /></svg>
+        </button>
+      )}
       {paused && skip && <button className="btn small plain film-skip" onClick={skip}>Skip to the answer</button>}
       {late && !paused && <p className="film-late" role="status">The next scene is still getting dressed</p>}
     </>

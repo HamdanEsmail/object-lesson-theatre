@@ -19,3 +19,9 @@ export const Tick = () => (
     <path d="M3 10l6 6L21 3" stroke="currentColor" strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
+
+export const Play = () => (
+  <svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true">
+    <path d="M3 1.500v21l18 -10.500z" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+  </svg>
+);

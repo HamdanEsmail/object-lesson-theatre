@@ -1,6 +1,7 @@
 import { FILMS } from '@shared/words';
 import { useEffect } from 'react';
 import { KEPT } from '../show/recorded';
+import { filmLink } from '../desk';
 import { linkTo } from '../route';
 import '../style/shows.css';
 
@@ -12,11 +13,11 @@ export default function ShowsPage() {
       <header className="bar"><a className="logo" {...linkTo('/')}>Object Lesson</a></header>
       <div className="wrap wide shows">
         <h1>Now showing</h1>
-        <p>The app made every one of these films by itself, from one photo and one question, in a little over a minute. They start at once.</p>
+        <p>The app made these films itself, each from one photo and one question, in a little over a minute. Every spoken word is as it came; on the stage of three of them we changed something small afterwards. They start at once.</p>
         <ul>
           {Object.entries(KEPT).map(([id, { kind, title, question, ...more }]) => (
             <li key={id}>
-              <a className="poster" {...linkTo(`/s/${id}`)}>
+              <a className="poster" {...filmLink(id)}>
                 <img src={`/shows/${id}/poster.webp`} alt="" width="800" height="475" loading="lazy" />
                 <span className="poster-title">{title}</span>
                 <span className="cray">{question}</span>

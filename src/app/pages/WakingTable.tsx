@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { Trailer, useTrailer } from './Trailer';
 
 /**
  * The first five seconds: a table that has just heard a child's question. One still picture, taken in our own theatre;
- * only the paper bubbles and the eyelids move, so that it costs a phone nothing.
+ * only the paper bubbles and the eyelids move, so that it costs a phone nothing. Then its things play the first answer.
  */
 const TALK = [
+  { ask: 'Why does toast land butter side down?', who: 'bread', say: 'Ow! Not again!' },
   { ask: 'Why do my fingers go wrinkly in the bath?', who: 'teapot', say: 'I play the detective!' },
   { ask: 'Why do onions make me cry?', who: 'napkin', say: 'Crying? That is my part.' },
   { ask: 'How does popcorn pop?', who: 'omelette', say: 'Please, not the hot pan.' },
@@ -34,22 +36,28 @@ const WIDE: View = {
 };
 
 export function WakingTable() {
-  const [n, setN] = useState(0);
+  const [n, setN] = useState(0), [playing, setPlaying] = useState(false);
+  const film = useTrailer();
   useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const timer = setInterval(() => setN((k) => (k + 1) % TALK.length), 5200);
-    return () => clearInterval(timer);
-  }, []);
+    if (playing || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // The first question gets its answer, as soon as the film is here.
+    const timer = setTimeout(() => (n === 0 && film ? setPlaying(true) : setN((n + 1) % TALK.length)), n === 0 ? 4200 : 5200);
+    return () => clearTimeout(timer);
+  }, [n, playing, film]);
+  const next = useCallback(() => (setPlaying(false), setN(1)), []);
   const { ask, who, say } = TALK[n]!;
   return (
-    <div className="waking" role="img" aria-label={`A breakfast table whose things have opened their eyes. Somebody asks: ${TALK[0].ask}`}>
-      <Still {...TALL} className="waking-tall" />
-      <Still {...WIDE} className="waking-wide" />
-      <div className="waking-ask" key={`ask${n}`}>
+    <div className={`waking ${playing ? 'is-playing' : ''}`}>
+      <div role="img" aria-label={`A breakfast table whose things have opened their eyes. Somebody asks: ${TALK[0].ask}`}>
+        <Still {...TALL} className="waking-tall" />
+        <Still {...WIDE} className="waking-wide" />
+      </div>
+      <div className="waking-ask" key={`ask${n}`} aria-hidden="true">
         <svg viewBox="0 0 362 142" preserveAspectRatio="none" aria-hidden="true"><path d="M22 30 L300 24 Q318 24 326 30 L356 0 L345 50 L348 108 Q348 124 330 126 L30 132 Q12 132 11 116 L7 46 Q7 31 22 30Z" fill="#fffaf0" /></svg>
         <span className="cray">{ask}</span>
       </div>
-      <div className={`waking-say at-${who}`} key={`say${n}`}>{say}</div>
+      <div className={`waking-say at-${who}`} key={`say${n}`} aria-hidden="true">{say}</div>
+      {film && <Trailer src={film} on={playing} done={next} />}
     </div>
   );
 }

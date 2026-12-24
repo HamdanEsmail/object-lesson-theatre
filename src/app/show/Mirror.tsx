@@ -60,7 +60,7 @@ export function Mirror({ view }: { view: ShowView }) {
         <Figure key={`${thing.id}${n}`} thing={thing} photo={from} wears={wears} mood={cast ? 'proud' : trial.mood} late={n % 3} />
         <span className="mirror-say">{say}</span>
       </button>
-      {cast ? <p className="mirror-name"><b>{cast.role.name}</b> your {cast.thing.name} as {cast.role.part}</p> : <p className="mirror-name">Tap the mirror for another hat.</p>}
+      {cast ? <p className="mirror-name"><b>{cast.role.name}</b> {view.yours ? 'your' : 'the'} {cast.thing.name} as {cast.role.part}</p> : <p className="mirror-name">Tap the mirror for another hat.</p>}
       {cast && paper.length > 0 && <p className="mirror-paper">Also on stage, cut from paper: {paper.map((r) => r.name).join(', ')}</p>}
     </section>
   );
