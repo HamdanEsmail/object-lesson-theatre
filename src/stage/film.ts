@@ -84,7 +84,8 @@ export function* producing(world: World, table: TablePhoto, o: FilmOptions): Ste
   view.hide();
   for (const n of view.naps) n.puppet.group.visible = false;
   yield;
-  const stuff = { table, dress: o.gentle ? { ...header.set, time: 'evening' as const } : header.set, gentle: o.gentle, calm: o.calm };
+  const moonless = [...header.cast.map((r) => `${r.body} ${r.part} ${r.really ?? ''}`), ...header.papers.map((p) => `${p.id} ${p.art ?? ''} ${p.label}`)].some((words) => /\bmoon\b/i.test(words));
+  const stuff = { table, dress: { ...header.set, ...(o.gentle ? { time: 'evening' as const } : {}), moonless }, gentle: o.gentle, calm: o.calm };
   const sets = new Map<SetId, StageSet>();
   // The pieces ask for the room of their film. Which one that is was decided by the writer; only that one is built.
   const room = () => roomOf(header.set.place, kind)(stuff);

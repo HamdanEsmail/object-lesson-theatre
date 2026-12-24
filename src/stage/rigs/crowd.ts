@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Cue, MakeRig, PaperSprite, TimedMove } from '../api';
 import type { Colour } from '@shared/words';
-import { clamp, ease, hash, mix, pulse, ramp } from '../math';
+import { TAU, clamp, ease, hash, mix, pulse, ramp } from '../math';
 import { backdrop } from './backdrop';
 import { Strip, cardboard, glow, place, sheet } from './cut';
 import { Eye } from './eye';
@@ -16,6 +16,9 @@ const SOLID = /spoon|fork|knife|metal|pan|wood|ice|solid|crystal|iron|copper|ste
 const PALE = /bubble|steam|air|ice|snow|cloud|bub/i;
 /** Crowds that do not glow when they run: a rush of people is not hot. */
 const NEVER_HOT = /person|people|coin|money|car|blood|bee|germ|virus|letter|phone|star|smell|baby|bird|fish|cell|seed|dust/i;
+
+/** What points somewhere keeps its place and only turns: jumbled means every which way, in order means all the same way. */
+const AIMS = /arrow|magnet|needle|compass/i;
 
 /** How somebody looks who no longer works. */
 const ASLEEP = '#8a8798';
@@ -39,8 +42,10 @@ class Kind {
   /** Its first place in the lists of everybody. */
   first = 0;
   n: number;
+  readonly aims: boolean;
   constructor(readonly paper: PaperSprite, n: number, side: number, x: number, w: number) {
     this.n = n;
+    this.aims = AIMS.test(paper.id);
     this.swarm = new Swarm(paper, MOST);
     this.x = new Track(x);
     this.w = new Track(w);
@@ -112,7 +117,7 @@ export const crowd: MakeRig = (ctx) => {
   /** From when on the box is open. */
   let opened = Infinity;
   let spreading: { a: number; long: number } | null = null, wild: 'calm' | 'wander' | 'rush' = 'wander';
-  if (moves[0]?.verb === 'calm') wild = 'calm';
+  if (moves[0]?.verb === 'calm' && !a.aims) wild = 'calm';
   else {
     // unless somebody calls for order the crowd is already on its way
     const first = moves.find((m) => ['calm', 'wander', 'rush'].includes(m.verb));
@@ -258,7 +263,7 @@ export const crowd: MakeRig = (ctx) => {
     // the unrest runs through the rows from one end to the other, everybody pushes the next one
     const wave = spreading ? clamp((u - spreading.a) / spreading.long * 1.5 - ((gx + 1) / 2) * 0.9 - ((gy + 1) / 2) * 0.1) : 1;
     const now = spreading && u < spreading.a + spreading.long ? ease.both(clamp(wave * 1.6)) : 1, l = loose.at(u) * (spreading && u >= spreading.a && u < spreading.a + spreading.long ? now / Math.max(0.001, ramp(u, spreading.a, spreading.long)) : 1);
-    const go = phase(k, u), nap = asleep(k, u, hash(s + 0.6)), free = clamp(l), dx = 0.32 + 0.5 * hash(s + 0.1), dy = 0.3 + 0.5 * hash(s + 0.2);
+    const go = phase(k, u), nap = asleep(k, u, hash(s + 0.6)), free = k.aims ? 0 : clamp(l), dx = 0.32 + 0.5 * hash(s + 0.1), dy = 0.3 + 0.5 * hash(s + 0.2);
     const bounce = (v: number) => 1 - Math.abs((((v % 4) + 4) % 4) - 2); // back and forth between two walls
     const fx = bounce(hash(s) * 4 + go * dx * (hash(s + 0.5) > 0.5 ? 1 : -1)), fy = bounce(hash(s + 0.3) * 4 + go * dy * (hash(s + 0.6) > 0.5 ? 1 : -1));
     const hot = heat.at(u) * now, buzz = (0.035 + 0.2 * hot * (1 - free)) * Math.min(1, size) * (1 - nap);
@@ -268,6 +273,11 @@ export const crowd: MakeRig = (ctx) => {
     spot.k = k.there.at(u);
     spot.heat = hot;
     spot.turn = mix((0.16 + 0.4 * free) * Math.sin(go * (1 + hash(s)) + s) + 0.12 * hot * Math.sin(u * 30 + s), hash(s + 0.4) > 0.5 ? 0.75 : -0.75, ease.both(nap));
+    if (k.aims) {
+      // no two neighbours point the same way, and nobody by chance the right one; order comes from one side to the other
+      const way = 0.75 + (TAU - 1.5) * ((i * 0.382 + 0.3) % 1), astray = clamp(loose.at(u - 0.3 * (gx + 1)));
+      spot.turn = mix(0.04 * Math.sin(u * 2 + s), (way > Math.PI ? way - TAU : way) + 0.22 * Math.sin(go * 1.7 + s), astray) + 0.3 * hot * Math.sin(u * 17 + s);
+    }
     for (const e of k.arrivals) {
       if (i < e.from) continue;
       const q = ramp(u, e.m.a + ((i - e.from) / Math.max(1, n - e.from)) * (e.m.b - e.m.a) * 0.5, 0.7, ease.out);

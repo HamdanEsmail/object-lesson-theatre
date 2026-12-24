@@ -32,7 +32,7 @@ export function cabin({ table, dress, calm }: SetStuff, kind: FilmKind, vehicle:
   };
   const backdrop = far(heavens(time, dark && !wet), 44, 9, 0, 4, 2.4);
   (backdrop.material as THREE.MeshBasicMaterial).transparent = false;
-  far(sunMoon(dark), 1.7, undefined, 3.5, 4.5, 2.2);
+  if (!(dark && dress.moonless)) far(sunMoon(dark), 1.7, undefined, 3.5, 4.5, 2.2);
   const drift = [0, 1].map((k) => {
     const picture = cloud(k + 2, wet, time), w = flying ? 3.4 - k : 2.4;
     const material = new THREE.MeshBasicMaterial({ map: textureOf(picture), transparent: true, depthWrite: false });

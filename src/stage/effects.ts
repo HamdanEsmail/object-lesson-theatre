@@ -36,6 +36,14 @@ const paint = (v: THREE.Vector4, name: Colour, much: number) => {
   v.set(colour.r, colour.g, colour.b, much);
 };
 
+/** The same over a colour that is there already: the one turns into the other. */
+const repaint = (v: THREE.Vector4, name: Colour, much: number, k: number) => {
+  if (v.w < 0.01) return paint(v, name, much * k);
+  const { x, y, z, w } = v;
+  paint(v, name, mix(w, much, k));
+  v.set(mix(x, v.x, k), mix(y, v.y, k), mix(z, v.z, k), v.w);
+};
+
 export function clean(s: Surface): void {
   s.tint.value.w = s.fill.value.w = s.empty.value = 0;
   s.inside.value.w = s.turn.value.w = 0;
@@ -47,11 +55,17 @@ export function clean(s: Surface): void {
 export function stay(s: Surface, { effect, colour: name, amount }: Lasting, flame: { base: number } | null): void {
   if (effect === 'out' && flame) s.crop.value = flame.base;
   if (effect === 'lit') s.crop.value = WHOLE;
+  if (effect === 'fill') paint(s.fill.value, name ?? 'blue', amount * 0.94);
+  if (effect === 'drain') s.empty.value = 0.6 * amount;
+  if (effect === 'tint') paint(s.tint.value, name ?? 'red', 0.78 * amount);
+  if (effect === 'wrinkle') s.wrinkle.value = amount;
   if (effect !== 'open') return;
   if (s.inside.value.w < 0.01) return paint(s.inside.value, name ?? 'cream', 1);
   settled(s);
   paint(s.turn.value, name ?? 'brown', amount);
 }
+/** How big somebody stays who has grown or shrunk: one still sees it, and the face can still be read. */
+export const sizeAfter = ({ effect, amount }: Lasting): number => (effect === 'grow' ? 1 + 0.22 * amount : effect === 'shrink' ? 1 - 0.36 * amount : 1);
 /** The colour that crept over the flesh is the colour of the flesh now. */
 const settled = (s: Surface) => {
   if (s.turn.value.w > 0) s.inside.value.lerp(s.turn.value, s.turn.value.w).setW(1);
@@ -109,7 +123,8 @@ export function affect(effect: Effect, s: Shape, m: Moment, bits: Bits): void {
       break;
     case 'tilt': s.rz -= 0.5 * ease.back(k); break;
     case 'fill':
-      paint(f.fill.value, m.colour ?? 'blue', k * 0.94);
+      repaint(f.fill.value, m.colour ?? 'blue', 0.94, k);
+      f.empty.value *= 1 - k;
       for (let i = 0; i < 8 && k > 0.1; i++) {
         const v = (u * 0.6 + hash(i)) % 1;
         bits.add('halo', at(i, 0.7), s.y + v * s.height * k * 0.9, front, 0.26 * Math.sin(Math.PI * v), 0, { colour: PAINTS[m.colour ?? 'blue'] });
@@ -122,7 +137,7 @@ export function affect(effect: Effect, s: Shape, m: Moment, bits: Bits): void {
       pool(s, bits, k, 1.1, m.colour ? PAINTS[m.colour] : '#4aa3e8');
       break;
     }
-    case 'tint': paint(f.tint.value, m.colour ?? 'red', 0.78 * k); s.squash += 0.08 * pulse(k, 0, 1); break;
+    case 'tint': repaint(f.tint.value, m.colour ?? 'red', 0.78, k); s.squash += 0.08 * pulse(k, 0, 1); break;
     case 'glow': {
       const tone = m.colour ? PAINTS[m.colour] : HOT, beat = 1 + 0.06 * Math.sin(u * 5), size = Math.max(s.width, s.height) * s.scale;
       f.glow.value = Math.max(f.glow.value, (0.6 + 0.1 * Math.sin(u * 5)) * k);

@@ -14,3 +14,13 @@ it('what is cut or blown out stays so in the scenes after it, what swells does n
   expect(lasting(film, 3, [])).toEqual([cut]);
   expect(lasting({} as Film, 5, [])).toEqual([]);
 });
+
+it('who has turned grey, run empty or shrunk is so until the curtain, unless it is taken back', () => {
+  const film = {} as Film, brown = happens('hair', 'tint', 'brown'), grey = happens('hair', 'tint', 'grey'), empty = happens('cup', 'drain'), full = happens('cup', 'fill', 'white');
+  expect(lasting(film, 1, [brown, empty, happens('jar', 'shrink'), happens('finger', 'wrinkle')])).toEqual([]);
+  expect(lasting(film, 2, [grey, full])).toEqual([brown, empty, happens('jar', 'shrink'), happens('finger', 'wrinkle')]);
+  // only the last colour counts, and who was filled up again is no longer empty
+  expect(lasting(film, 3, [happens('cup', 'drain'), happens('jar', 'grow'), happens('finger', 'smooth')])).toEqual([happens('jar', 'shrink'), happens('finger', 'wrinkle'), grey, full]);
+  // poured out again and grown again: as in the beginning
+  expect(lasting(film, 4, [])).toEqual([grey, happens('finger', 'smooth')]);
+});

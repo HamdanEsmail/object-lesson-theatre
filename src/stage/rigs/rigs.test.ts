@@ -64,6 +64,10 @@ describe('Stream', () => {
     expect(late.filter((d) => d.k > 0.5 && d.k < 1.05)).toHaveLength(0);
     expect(late.filter((d) => d.k > 0.3 && d.k <= 0.5).length).toBeGreaterThan(8);
   });
+  it('lets one lane through a neck that is nearly shut, and what has passed it runs out', () => {
+    const s = new Stream(channel({ walls: [{ k: 0.5, shut: (_, lane) => lane !== 1 }] })), behind = Array.from({ length: 42 }, (_, i) => ({ lane: i % 3, k: s.at(i, 11).k })).filter(({ k }) => k > 0.55 && k < 1);
+    expect(new Set(behind.map(({ lane }) => lane))).toEqual(new Set([1]));
+  });
   it('keeps the distance in every lane', () => {
     const s = new Stream(channel({ walls: [{ k: 0.5, shut: () => true }] })), lane = all(s, 9).filter((_, i) => i % 3 === 0).map((d) => d.k).filter((k) => k > 0 && k < 0.5).sort((a, b) => a - b);
     for (let i = 1; i < lane.length; i++) expect(lane[i]! - lane[i - 1]!).toBeGreaterThan((0.7 / 14) * 0.9);

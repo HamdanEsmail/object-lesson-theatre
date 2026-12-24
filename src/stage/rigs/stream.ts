@@ -20,8 +20,8 @@ export interface Channel {
   speed(t: number): number;
   /** How much of the usual width there is: where it is tight, everything has to hurry. */
   width(k: number, t: number): number;
-  /** Closed places: nothing gets past them. */
-  walls: { k: number; shut(t: number): boolean }[];
+  /** Closed places: nothing gets past them, in all lanes or only in some. */
+  walls: { k: number; shut(t: number, lane: number): boolean }[];
   hole: { k: number; open(t: number): boolean };
   drained(t: number): boolean;
   loads: TimedMove[];
@@ -62,7 +62,7 @@ export class Stream {
           }
           const before = k[i]! * way;
           let next = before + (Math.abs(speed) / long) * dt * Math.min(2.4, 1 / Math.max(0.2, c.width(k[i]!, t)));
-          for (const w of c.walls) if (w.shut(t) && before <= w.k * way - gap * 0.55) next = Math.min(next, w.k * way - gap * 0.62);
+          for (const w of c.walls) if (w.shut(t, lane) && before <= w.k * way - gap * 0.55) next = Math.min(next, w.k * way - gap * 0.62);
           next = Math.max(before, Math.min(next, front - gap * (0.98 + 0.12 * hash(i))));
           front = next;
           k[i] = next * way;

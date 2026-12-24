@@ -40,9 +40,11 @@ export interface StageSet {
 }
 
 /** What a set is built from: the visitor's own table and what the writer said about time and weather. */
+/** What the writer has chosen, and whether the moon stays out: in a play about its slice no full one hangs behind it. */
+export type Dress = SetDress & { moonless?: boolean };
 export interface SetStuff {
   table: TablePhoto;
-  dress: SetDress;
+  dress: Dress;
   /** A film without loud colours. */
   gentle?: boolean;
   /** No light that moves by itself. */
@@ -149,7 +151,7 @@ export const SKIES: Record<SetDress['time'], [string, string, string]> = {
   evening: ['#3a1c5e', '#c0467a', '#ffa25e'], night: ['#120a34', '#3c1a62', '#8a3a7a'],
 };
 /** What one sees through a window. */
-export function sky(dress: SetDress, w: number, h: number, city: boolean): HTMLCanvasElement {
+export function sky(dress: Dress, w: number, h: number, city: boolean): HTMLCanvasElement {
   const night = dress.time === 'night' || dress.time === 'evening';
   return painted(w, h, (g) => {
     const [top, middle, low] = SKIES[dress.time];
@@ -165,11 +167,13 @@ export function sky(dress: SetDress, w: number, h: number, city: boolean): HTMLC
     }
     if (!city) {
       const x = w * 0.64, y = h * 0.26, r = w * 0.15;
-      g.fillStyle = halo(g, x - r * 0.2, y - r * 0.2, r * 0.1, r, night ? [[0, '#fffbe0'], [1, '#ffe08a']] : [[0, '#fff6c0'], [1, '#ffc53a']]);
-      dot(g, x, y, r);
-      if (night) {
-        g.fillStyle = 'rgba(220,170,80,.35)';
-        for (const [a, b, c] of [[-0.35, -0.3, 0.17], [0.3, 0, 0.22], [-0.1, 0.4, 0.14]] as const) dot(g, x + a * r, y + b * r, c * r);
+      if (!(night && dress.moonless)) {
+        g.fillStyle = halo(g, x - r * 0.2, y - r * 0.2, r * 0.1, r, night ? [[0, '#fffbe0'], [1, '#ffe08a']] : [[0, '#fff6c0'], [1, '#ffc53a']]);
+        dot(g, x, y, r);
+        if (night) {
+          g.fillStyle = 'rgba(220,170,80,.35)';
+          for (const [a, b, c] of [[-0.35, -0.3, 0.17], [0.3, 0, 0.22], [-0.1, 0.4, 0.14]] as const) dot(g, x + a * r, y + b * r, c * r);
+        }
       }
       for (const [dy, colour] of [[0.8, night ? '#5b2a78' : '#ffffff'], [0.92, night ? '#7b3585' : '#eef8ff']] as const) {
         g.fillStyle = colour;

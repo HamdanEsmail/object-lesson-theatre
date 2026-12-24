@@ -25,6 +25,8 @@ const KINDS: [RegExp, { wall: [string, string]; inside: [string, string] }][] = 
 
 /** So fast the last of it runs out that the channel is empty when the move is over. */
 const EMPTYING = 9;
+/** How fast everything behind a tight neck moves on when nothing comes through it any more. */
+const RUNNING_OUT = 3.2;
 
 /** A channel, cut open along its length. Something streams through it. */
 export const flow: MakeRig = (ctx) => {
@@ -42,6 +44,8 @@ export const flow: MakeRig = (ctx) => {
   const firstDoor = verbs.find((v) => v === 'open' || v === 'close'), gated = !!opts.gate || !!firstDoor;
   if (firstDoor === 'open') shut.to(-1, -0.9, 1);
   const drains: number[] = [], runs: number[] = [];
+  /** A neck that is nearly shut lets only the middle lane through, and when all stops there, what had already passed it runs out. */
+  const pinched = new Track(0), choked = new Track(0);
   const eye = new Eye(ctx, { x: 0, y: middle - (upright ? 0 : 0.1), w: upright ? 5.3 : 10.6, h: upright ? 7 : 5.3 });
   const at = (k: number, w: number, h = w * 0.55) => ({ x: path.x(k), y: path.y(k), w, h });
   moves.forEach((m, i) => {
@@ -49,14 +53,17 @@ export const flow: MakeRig = (ctx) => {
     let view = { x: 0, y: middle, w: upright ? 4.4 : 8.4, h: 4.2 };
     const noise = (n: Cue['noise'], t = m.a, gain = 1) => n && cues.push({ t, noise: n, gain });
     if (m.verb === 'run') {
-      const v = SPEED[m.args[0] ?? 'steady'] ?? 1.7;
-      speed.to(m.a, m.a + long * 0.4, v);
+      const v = SPEED[m.args[0] ?? 'steady'] ?? 1.7, neck = v === 0 && tight.end >= MUCH.half!;
+      speed.to(m.a, m.a + long * 0.4, neck ? RUNNING_OUT : v);
+      choked.to(m.a, m.a + 0.1, neck ? 1 : 0);
+      // out of a tight nozzle it shoots all the faster: there nothing is held back
+      if (v > 2) pinched.to(m.a, m.a + 0.1, 0);
       runs.push(m.a);
       if (dried.end > 0) dried.to(m.a, m.a + long * 0.7, 0);
       noise(v > 2 ? 'whoosh' : v < 0 ? 'slide-down' : v === 0 ? 'thud' : 'hum', m.a, 0.7);
     }
-    if (m.verb === 'narrow') tight.to(m.a, end, MUCH[m.args[0] ?? 'half'] ?? 0.54, heavy), noise('squeeze'), (view = at(0.5, upright ? 3.6 : 5));
-    if (m.verb === 'widen') tight.to(m.a, end, tight.end > 0.1 && !m.args[0] ? 0 : -0.62 * (MUCH[m.args[0] ?? 'half'] ?? 0.54), heavy), noise('stretch'), (view = at(0.5, upright ? 3.8 : 5.6));
+    if (m.verb === 'narrow') tight.to(m.a, end, MUCH[m.args[0] ?? 'half'] ?? 0.54, heavy), pinched.to(m.a + long * 0.4, m.a + long * 0.5, m.args[0] === 'nearly' ? 1 : 0), noise('squeeze'), (view = at(0.5, upright ? 3.6 : 5));
+    if (m.verb === 'widen') pinched.to(m.a, m.a + 0.1, 0), choked.to(m.a, m.a + 0.1, 0), tight.to(m.a, end, tight.end > 0.1 && !m.args[0] ? 0 : -0.62 * (MUCH[m.args[0] ?? 'half'] ?? 0.54), heavy), noise('stretch'), (view = at(0.5, upright ? 3.8 : 5.6));
     if (m.verb === 'block') {
       const bang = m.a + long * 0.4;
       plugged.to(m.a, bang, 1, ease.in);
@@ -108,7 +115,7 @@ export const flow: MakeRig = (ctx) => {
   const dark = /blood/i.test(opts.stuff ?? '') && !!opts.carry;
   const stream = new Stream({
     length: ctx.length, long: path.long, size, n, lanes, speed: (t) => speed.at(t), width: share,
-    walls: [{ k: PLUG, shut: (t) => plugged.at(t) > 0.85 }, { k: GATE + 0.035, shut: (t) => gated && shut.at(t) > 0.6 }],
+    walls: [{ k: PLUG, shut: (t) => plugged.at(t) > 0.85 }, { k: 0.46, shut: (t, lane) => choked.at(t) > 0.5 || (pinched.at(t) > 0.5 && lane !== 1) }, { k: GATE + 0.035, shut: (t) => gated && shut.at(t) > 0.6 }],
     hole: { k: HOLE, open: (t) => hole.at(t) > 0.5 },
     drained: (t) => drains.some((d) => t >= d && !runs.some((r) => r > d && t >= r)), loads, unloads,
   });

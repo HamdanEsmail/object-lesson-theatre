@@ -9,7 +9,7 @@ import type { Subject } from './camera';
 import { HOLD, hitOf } from './coverage';
 import { textureOf } from './canvas';
 import { touch } from './contact';
-import { AMOUNT, BURST, FEELING, type Fire, type Shape, affect, burn, clean } from './effects';
+import { AMOUNT, BURST, FEELING, type Fire, type Shape, affect, burn, clean, sizeAfter, stay } from './effects';
 import { bigMoment } from './big-moment';
 import { HudCard } from './hud';
 import { type Lasting, lasting } from './lasting';
@@ -201,9 +201,14 @@ export class Acts {
     for (const part of this.show.parts) clean(part.puppet.material.surface);
     for (const p of this.props.values()) resetProp(p, this.show, this.beside);
     for (const f of this.fires.values()) Object.assign(f, { burns: f.began ? 1 : 0, out: 0 });
-    for (const { who, effect, amount, colour } of this.before) {
-      const s = this.shapeOf(who);
-      if (s) affect(effect, s, { k: amount, u, since: 99, colour, fire: this.fireOf(who) }, film.bits);
+    for (const l of this.before) {
+      const s = this.shapeOf(l.who);
+      if (!s) continue;
+      if (l.effect === 'open' || l.effect === 'out' || l.effect === 'lit') affect(l.effect, s, { k: l.amount, u, since: 99, colour: l.colour, fire: this.fireOf(l.who) }, film.bits);
+      else {
+        stay(s.surface, l, null);
+        s.scale *= sizeAfter(l);
+      }
     }
     this.board?.draw(u);
     for (const d of this.doing) {

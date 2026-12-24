@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Cue, MakeRig, PaperSprite } from '../api';
-import { TAU, clamp, ease, hash, mix, pulse, ramp } from '../math';
+import { type Ease, TAU, clamp, ease, hash, mix, pulse, ramp } from '../math';
 import { backdrop } from './backdrop';
 import { Ball, ballOf } from './ball';
 import { Cord, Path, roundish } from './cord';
@@ -8,6 +8,8 @@ import { Strip, glow, place, sheet } from './cut';
 import { Eye } from './eye';
 import { Track, heavy } from './track';
 
+/** Seen through the round window every shape of the Moon gets its time. */
+const evenly: Ease = (p) => p ** 1.25;
 /** How much is missing after a lap that is `nearly` done. In truth it is a quarter of a day; nobody would see that. */
 const MISSING = 0.3;
 const TURN: Record<string, number> = { quarter: TAU / 4, half: TAU / 2, full: TAU };
@@ -42,8 +44,11 @@ export const orbit: MakeRig = (ctx) => {
   });
 
   // ---------------------------------------------------------------- what the moves do
+  /** The round window stays open while the Moon goes round, so that one sees its shape come and go: then it makes room for the others. */
+  const watched = (i: number) => (moves[i]?.args[0] === 'moon' ? moves.findIndex((m, j) => j > i && m.verb === 'circle' && m.args[0] === 'moon') : -1);
+  const watching = moves.some((m, i) => m.verb === 'look' && watched(i) > 0);
   /** A lap that is not quite finished begins at the top, where nothing hides the start. */
-  const START = short ? -TAU / 4 + 0.2 : below ? 0.25 : -0.3, MOON = below ? 1.3 : 2.75, a = new Track(START), b = new Track(MOON), spin = new Track(0.1), tilt = new Track(0), light = new Track(0), lined = new Track(0), drawn = new Track(0), look = new Track(0), lit = { middle: new Track(0), planet: new Track(0), moon: new Track(0) };
+  const START = short ? -TAU / 4 + 0.2 : below ? 0.25 : -0.3, MOON = below ? (watching ? 3.3 : 1.3) : 2.75, a = new Track(START), b = new Track(MOON), spin = new Track(0.1), tilt = new Track(0), light = new Track(0), lined = new Track(0), drawn = new Track(0), look = new Track(0), lit = { middle: new Track(0), planet: new Track(0), moon: new Track(0) };
   let seen: 'middle' | 'moon' = 'moon', eclipse: 'sun' | 'moon' = 'sun';
   // a line in which the Moon is looked at afterwards is an eclipse of the Moon: then the planet stands between
   if (moves.find((m) => m.verb === 'look')?.args[0] === 'moon') eclipse = 'moon';
@@ -58,13 +63,18 @@ export const orbit: MakeRig = (ctx) => {
   };
   /** On a phone the little path is seen from further above, so that the Moon does not hide the planet. */
   const wideOpen = below ? 2 : 1;
-  /** The round window stays open while the Moon goes round, so that one sees its shape come and go: then it makes room for the others. */
-  const watched = (i: number) => (moves[i]?.args[0] === 'moon' ? moves.findIndex((m, j) => j > i && m.verb === 'circle' && m.args[0] === 'moon') : -1);
-  const watching = moves.some((m, i) => m.verb === 'look' && watched(i) > 0);
-  const P: Vec = [0, 0, 0], M: Vec = [0, 0, 0], L: Vec = [0, 0, 0], W: Vec = watching ? (upright ? [0.95, 6.15, 2.2] : [-3.45, 3.75, 2.2]) : upright ? [0.55, 5.35, 2.2] : [-3.05, 3.55, 2.2], glass = watching ? (upright ? 1.4 : 1.75) : upright ? 1.75 : 1.95;
+  const P: Vec = [0, 0, 0], M: Vec = [0, 0, 0], L: Vec = [0, 0, 0], W: Vec = watching ? (upright ? [0.95, 6.15, 2.2] : [-3.5, 3.75, 2.2]) : upright ? [0.55, 5.35, 2.2] : [-3.05, 3.55, 2.2], glass = watching ? (upright ? 1.4 : 1.75) : upright ? 1.75 : 1.95;
   const eye = new Eye(ctx, { x: 0, y: upright ? 3.95 : trip ? 3.15 : 3.05, w: upright ? 5.5 : 11.4, h: upright ? 7.3 : trip ? 6.2 : 5.9 });
   /** Next time the angle is a whole turn plus `rest`. */
   const ahead = (now: number, rest: number) => rest + TAU * Math.ceil((now - rest + 0.35) / TAU);
+  /**
+   * When a lap is over. A whole month goes on while somebody talks about it: whoever says that we see more of the bright
+   * half and then less should say it while the moon grows and shrinks, not when it is dark again.
+   */
+  const lapEnds = (i: number) => {
+    const m = moves[i]!, next = moves[i + 1]?.a ?? Infinity;
+    return m.args[0] === 'moon' && (m.args[1] ?? 'full') === 'full' ? Math.max(m.b, Math.min(m.a + 10, next, ctx.length - 0.8)) : Math.min(m.b + 0.4, next);
+  };
   /** When the round window is shut again. */
   let open = 0;
   moves.forEach((m, i) => {
@@ -79,8 +89,8 @@ export const orbit: MakeRig = (ctx) => {
     if (m.verb === 'circle') {
       const much = short && m.args[1] === 'nearly' ? TAU - MISSING : TURN[m.args[1] ?? 'full'] ?? TAU;
       // a lap is over before the next one begins, so that one sees where it ended
-      const over = Math.min(m.b + 0.4, moves[i + 1]?.a ?? Infinity);
-      if (who === 'moon') b.to(m.a, over, b.end + much, ease.both), shine('moon'), (view = open > m.a ? { x: 0, y: upright ? 3.95 : 3.05, w: upright ? 5.5 : 11.4, h: upright ? 7.3 : 5.9 } : { ...close(), w: 5.2, h: 4.4 });
+      const over = lapEnds(i);
+      if (who === 'moon') b.to(m.a, over, b.end + much, open > m.a ? evenly : ease.both), shine('moon'), (view = open > m.a ? { x: 0, y: upright ? 3.95 : 3.05, w: upright ? 5.5 : 11.4, h: upright ? 7.3 : 5.9 } : { ...close(), w: 5.2, h: 4.4 });
       else a.to(m.a, over, a.end + much, ease.both), shine('planet'), (spin.to(m.a, over, spin.end + much / TAU * 2, ease.both));
       lined.to(m.a, m.a + 0.3, 0);
       noise('whoosh', m.a, 0.7);
@@ -104,13 +114,18 @@ export const orbit: MakeRig = (ctx) => {
     }
     if (m.verb === 'look') {
       if (who === 'middle' || who === 'moon') shine(who);
-      const lap = moves[watched(i)];
-      open = Math.min((lap ? lap.b + 2.6 : m.b + 1.4), moves.slice(i + 1).find((x) => x.verb === 'look')?.a ?? Infinity);
+      const lap = watched(i);
+      open = Math.min(lap > 0 ? lapEnds(lap) + 1 : m.b + 1.4, moves.slice(i + 1).find((x) => x.verb === 'look')?.a ?? Infinity);
       look.to(m.a, m.a + long * 0.5, 1, ease.back).to(open, open + 0.5, 0);
       noise('pop');
       view = { x: W[0], y: W[1], w: 4.6, h: 4.5 };
     }
     if (m.verb === 'pull') drawn.to(m.a, m.a + long * 0.4, 1).to(m.b + 0.8, m.b + 1.5, 0), noise('stretch'), noise('hum', m.a + 0.2, 0.6), (view = moon ? { ...close(), w: 5.4, h: 4.4 } : view);
+    if (m.verb === 'circle' && who === 'moon' && open > m.a) {
+      // the round window stays whole, also when somebody who speaks takes a part of the picture
+      eye.go(m.a - 0.5, m.a + 0.8, upright ? view : { ...view, x: -1.15, w: 12.2 }).go(open, open + 1.1, eye.whole);
+      return;
+    }
     // a journey round the middle and the round window need the whole picture
     eye.follow(m, view, moves[i + 1], (m.verb === 'circle' && who !== 'moon') || m.verb === 'look' ? 0.08 : 0.38, m.verb === 'look' ? 0.3 : 0.94);
   });

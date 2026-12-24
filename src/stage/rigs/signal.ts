@@ -95,6 +95,7 @@ export const signal: MakeRig = (ctx) => {
       });
       if (!r.lost) {
         goal.lit.to(b - 0.05, b + 0.2, 1);
+        goal.dark.to(b - 0.05, b + 0.2, 0);
         noise('ding', b, 0.6);
       }
       s.lit.to(m.a, m.a + 0.15, Math.max(1, s.lit.end));
@@ -109,8 +110,19 @@ export const signal: MakeRig = (ctx) => {
     if (m.verb === 'squeeze') s.size.to(m.a, end, 0.62, heavy), noise('squeeze');
     if (m.verb === 'cut' || m.verb === 'mend') {
       const link = links[Math.min(at, n - 2)]!, snap = m.a + long * 0.25, x = link.path.x(0.5), y = link.path.y(0.5);
-      if (m.verb === 'cut') link.cut.to(snap, snap + 0.7, 1, ease.bounce), noise('crack', snap);
-      else link.cut.to(m.a, m.a + long * 0.6, 0, ease.both), noise('click', m.a + long * 0.6);
+      if (m.verb === 'cut') {
+        link.cut.to(snap, snap + 0.7, 1, ease.bounce);
+        noise('crack', snap);
+        // whoever stands behind the gap gets nothing any more: one after the other they go dark
+        stations.slice(Math.min(at, n - 2) + 1).forEach((far, j) => {
+          far.lit.to(snap + 0.4 + 0.3 * j, snap + 1.1 + 0.3 * j, 0);
+          far.dark.to(snap + 0.4 + 0.3 * j, snap + 1.1 + 0.3 * j, 1);
+        });
+      } else {
+        link.cut.to(m.a, m.a + long * 0.6, 0, ease.both);
+        noise('click', m.a + long * 0.6);
+        for (const far of stations.slice(Math.min(at, n - 2) + 1)) far.dark.to(m.a + long * 0.6, end, 0);
+      }
       look = { x, y, w: R * 4.6, h: R * 3.4 };
     }
     if (m.verb === 'repeat') {

@@ -49,6 +49,7 @@ export function hill({ table, dress, gentle, calm }: SetStuff, kind: FilmKind): 
   const light = at(layered(flat(glowPicture(hour.dark ? '255,224,150' : '255,236,170'), 11, { glow: true })), 3.6, 7.3, FAR + 0.3);
   const orb = paper(sunMoon(hour.dark), 4.2, 3.6, time === 'evening' || time === 'morning' ? 5.2 : 6.5, FAR + 0.4);
   light.position.y = orb.position.y;
+  light.visible = orb.visible = !(hour.dark && dress.moonless);
   group.add(light);
   const bolts = [-5.4, 1.2].map((x, i) => at(layered(flat(boltPicture(), 2.6, { lit: false, shadow: false })), x, 6.4 + i, FAR + 0.6));
   group.add(...bolts);
