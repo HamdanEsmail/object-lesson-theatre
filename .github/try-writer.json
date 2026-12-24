@@ -1,23 +1,18 @@
 {
-  "name": "12-encyclopedia",
+  "name": "13-in-order-or-not",
   "library": "tinyfish",
   "sheets": [
     {
-      "question": "Why does a glass break but a plastic cup doesn't?",
-      "query": "why does glass break easily but plastic cup bends",
-      "wide": "brittle fracture glass vs plastic deformation polymer drop impact experiment",
-      "efforts": [
-        "medium",
-        "medium"
-      ]
+      "question": "Why does bread rise in the oven?",
+      "query": "why does bread rise in the oven yeast oven spring",
+      "wide": "oven spring yeast carbon dioxide gluten steam starch sets experiment",
+      "efforts": ["medium"]
     },
     {
-      "question": "Why does popcorn pop but rice doesn't?",
-      "query": "why does popcorn pop but rice does not",
-      "wide": "popcorn hull pericarp pressure moisture popping experiment versus rice grain",
-      "efforts": [
-        "medium"
-      ]
+      "question": "Why do cats purr?",
+      "query": "why do cats purr",
+      "wide": "cat purring function communication healing vocal folds study",
+      "efforts": ["medium"]
     }
   ]
 }
