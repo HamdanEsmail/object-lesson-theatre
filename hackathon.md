@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** claude-opus-5-6, claude-sonnet-5-6, claude-haiku-5-5; SAM 2.1 and LaMa in the sandbox; AssemblyAI speech to text and text to speech
 - **Started:** 2026-12-23T12:38:40Z
-- **Last updated:** 2026-12-24T14:39:00Z
+- **Last updated:** 2026-12-25T03:24:00Z
 
 ## Partner evidence
 
@@ -58,3 +58,9 @@ The front page plays twenty seconds of a real film, and one tap starts one. What
 and splash, and caffeine takes a seat (`src/stage/rigs/lock.ts`). Two new films by the live app make it seven at `/shows`, with
 a list of what we changed by hand. Limits per day and per device (`.github/house.json`), "Delete photo and film", and a
 timeline of every film in Sentry (`convex/telemetry.ts`). `/how` follows one film from the photo to the curtain.
+
+### 2026-12-25 - d939e86
+Finished films play for a class at `/t/`: the phones sit down by QR code, guess before the film and vote in the middle of it
+(`convex/rooms.ts`). The programme prints on one sheet. All plays and verdicts of the fifth test lie in `eval/round-5/`, a film
+whose answer was too sure of itself is out, and part of the money is kept for January. New: the answer as a short film to send.
+The browser draws the best half minute picture by picture and writes an MP4 with sound, nothing is uploaded (`src/app/short/`).
