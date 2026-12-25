@@ -137,7 +137,7 @@ npm run dev     # in a second terminal
 A photo, any question and about twelve seconds later one of two model plays runs through the same steps, the same theatre and the same vote.
 
 ```sh
-npx vitest run  #  unit tests
+npx vitest run  # 748 unit tests
 npm run e2e     # whole evenings in a browser, with other phones voting
 ```
 

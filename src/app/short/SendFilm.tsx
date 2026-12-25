@@ -24,7 +24,7 @@ export function SendFilm({ data, stage, done }: { data: ShowData; stage: { theat
   const [failed, setFailed] = useState(false);
   const [tall] = useState(() => innerHeight > innerWidth);
   const canvas = useRef<HTMLCanvasElement>(null), box = useRef<HTMLDivElement>(null);
-  const { W, H, page } = sizeFor(tall);
+  const shape = sizeFor(tall), { W, H, high, page } = shape;
   useAwake(!ready);
   useEffect(() => box.current?.focus({ preventScroll: true }), []);
   useEffect(() => {
@@ -33,13 +33,13 @@ export function SendFilm({ data, stage, done }: { data: ShowData; stage: { theat
     let url = '';
     before = before.then(async () => {
       stop.signal.throwIfAborted();
-      const short = await stage.theatre.short({ w: page, h: (page * H) / W, ratio: W / page }, CARD);
+      const short = await stage.theatre.short({ w: page, h: (page * high) / W, ratio: W / page }, CARD);
       if (!short) throw new Error('this play has no short version');
       try {
         stop.signal.throwIfAborted();
         const whole = data.recorded || view.keep;
-        const words = { question: view.question, title, address: `${location.host}${whole ? `/s/${view.code}` : ''}`, whole };
-        const { film, cover } = await (await import('./film')).filmed(short, stage.canvas, screen, desk, words, FPS, setFar, stop.signal);
+        const words = { question: view.question, title, address: [location.host, ...(whole ? [`/s/${view.code}`] : [])], whole };
+        const { film, cover } = await (await import('./film')).filmed(short, stage.canvas, screen, desk, words, shape, FPS, setFar, stop.signal);
         url = URL.createObjectURL(film);
         setReady({ file: new File([film], `${nameOf(title)}.mp4`, { type: 'video/mp4' }), url, cover });
       } finally {

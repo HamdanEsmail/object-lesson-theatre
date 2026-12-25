@@ -2,6 +2,7 @@ import { AudioBufferSource, BufferTarget, CanvasSource, Mp4OutputFormat, Output,
 import type { Short } from '../../stage/api';
 import type { Desk } from '../../sound';
 import { type Words, letters, painter } from './paint';
+import type { Shape } from './shape';
 
 const VIDEO = 4_200_000, SOUND = 128_000;
 
@@ -9,7 +10,7 @@ const VIDEO = 4_200_000, SOUND = 128_000;
  * Makes the film on this device, picture by picture and not while it plays: a slow phone needs longer, but nothing ever
  * stutters. Nothing leaves the device. `on` hears how far it is, 0 to 1.
  */
-export async function filmed(short: Short, stage: HTMLCanvasElement, canvas: HTMLCanvasElement, desk: Desk, words: Words, fps: number, on: (done: number) => void, stop: AbortSignal): Promise<{ film: Blob; cover: string }> {
+export async function filmed(short: Short, stage: HTMLCanvasElement, canvas: HTMLCanvasElement, desk: Desk, words: Words, shape: Shape, fps: number, on: (done: number) => void, stop: AbortSignal): Promise<{ film: Blob; cover: string }> {
   const { width, height } = canvas;
   const [sound] = await Promise.all([desk.mix(short.score), letters()]);
   // Every phone and every chat plays H.264 with AAC. The others are for browsers that cannot write these.
@@ -30,7 +31,7 @@ export async function filmed(short: Short, stage: HTMLCanvasElement, canvas: HTM
   await output.start();
   let cover = '';
   try {
-    const paint = painter(canvas, words), many = Math.round(short.score.seconds * fps);
+    const paint = painter(canvas, shape, words), many = Math.round(short.score.seconds * fps);
     const heard = track && sound ? track.add(sound).then(() => track.close()) : Promise.resolve();
     let breath = performance.now(), last: HTMLCanvasElement | null = null;
     for (let i = 0; i < many; i++) {
