@@ -1,1 +1,1 @@
-{ "open": false, "filmsADevice": 2, "filmsADay": 20, "cents": 4000, "kept": { "cents": 600, "until": "2027-01-16" } }
+{ "open": true, "filmsADevice": 2, "filmsADay": 20, "cents": 4000, "kept": { "cents": 600, "until": "2027-01-16" } }
