@@ -1,8 +1,8 @@
 name: Deploy
 
 # By hand, or with [deploy] in the message of a push. Whether the theatre is open for everybody, and how many films there
-# are a day, stands in .github/house.json. As long as this repository is private, what happened is left on the branch
-# notes/deploy and the code of the door on notes/door.
+# are a day, stands in .github/house.json. Only runs in the private workshop repository, where the keys are. The public one
+# holds the same code without any key. What happened is left there on notes/deploy, the code of the door on notes/door.
 on:
   workflow_dispatch:
   push:
@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[deploy]')
+    if: github.event.repository.private && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[deploy]'))
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
@@ -45,12 +45,11 @@ jobs:
           # Convex names the team in its report; nobody needs that name here.
           node tools/deploy.mjs /tmp/workshop.json 2>&1 | sed -uE 's#(/t/)[^/ ]+#\1…#g; s#(\[Production\] )[^: ]+:#\1#g' | tee /tmp/deploy/log.txt
       - name: Leave the result on its own branch
-        if: always() && github.event.repository.private
+        if: always()
         run: |
           mkdir -p /tmp/deploy && echo "$GITHUB_SHA" > /tmp/deploy/commit.txt
           tools/leave.sh notes/deploy /tmp/deploy "Deployment of ${GITHUB_SHA:0:7}: ${{ job.status }}"
       - name: Leave the code of the door
-        if: github.event.repository.private
         run: |
           mkdir -p /tmp/door
           node -e "import('./tools/deployment.mjs').then((d) => console.log(d.doorCode()))" > /tmp/door/door.txt

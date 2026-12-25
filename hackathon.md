@@ -4,7 +4,7 @@
 - **Event:** Build Break
 - **What it does:** Photograph your table, ask any question, and your own things get up as paper actors and play the sourced answer as a film, with a vote before the reveal.
 - **Live app:** https://aromatic-llama-220.convex.site
-- **Repo:** https://github.com/HamdanEsmail/object-lesson
+- **Repo:** https://github.com/HamdanEsmail/object-lesson-theatre
 - **Frontend:** Convex static hosting
 - **Convex deployment:** https://aromatic-llama-220.convex.cloud
 - **Components:** @convex-dev/rate-limiter, @convex-dev/static-hosting

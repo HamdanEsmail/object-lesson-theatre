@@ -1,6 +1,7 @@
 name: Check the keys
 
 # Runs by hand, or when the check itself changes. Writes its verdicts to the branch notes/key-check.
+# Only in the private workshop repository, where the keys are.
 on:
   workflow_dispatch:
   push:
@@ -13,6 +14,7 @@ permissions:
 
 jobs:
   check:
+    if: github.event.repository.private
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
