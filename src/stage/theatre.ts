@@ -9,6 +9,7 @@ import { CARD_BEAT, type Freeze, introductions, passedOver } from './introductio
 import { clamp } from './math';
 import { type Reel, type Voice, captionAt, project, rehearsing, stage, staging } from './reel';
 import { Sharpness } from './sharpness';
+import { cutsOf, scoreOf } from './short';
 import { TableTop } from './tabletop';
 import { timeBeats } from './timing';
 import { STAGINGS } from './pieces';
@@ -46,6 +47,7 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
   let toBed = Infinity; // when the table is asleep again and the film may begin
   let open = true;
   let voting = false;
+  let filming = false; // the short version is being made, and nobody else may use the stage
   let shutSince: number | null = null; // the interval curtain closes, on the desk's clock
   let said = '';
   let stops: (() => void)[] = [];
@@ -219,6 +221,7 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
     const took = now - last;
     if (took < FASTEST) return;
     last = now;
+    if (filming) return chores.work(SPARE.shut);
     // Pictures that had to wait for a chore say nothing about the phone.
     if (chores.idle && busy === 0 && sharpness.saw(took)) resize();
     // Every third picture is late anyway? Then the chores have to wait a little, but never for long.
@@ -238,7 +241,7 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
   /** A canvas is empty after it got another size: the picture is painted again at once, or the stage is black for a moment. */
   const refit = () => {
     const { w, h } = size();
-    if (!open || (w === fitted.w && h === fitted.h)) return;
+    if (!open || filming || (w === fitted.w && h === fitted.h)) return;
     resize();
     draw();
   };
@@ -351,6 +354,43 @@ export function createTheatre(canvas: HTMLCanvasElement, desk: SoundDesk, events
       const once = stage(film, scene);
       project(film, once, u);
       film.strike(once.props);
+    },
+    async short({ w, h, ratio }, card) {
+      const production = film, cuts = cutsOf([...scenes.values()], (piece) => STAGINGS[piece].gaps, production?.gentle ?? false);
+      if (!production || !cuts || filming) return null;
+      theatre.pause();
+      filming = true;
+      awake();
+      world.resize(w, h, ratio);
+      const made: Reel[] = [];
+      const close = () => {
+        if (!filming) return;
+        for (const r of made) production.strike(r.props);
+        filming = false;
+        resize();
+      };
+      try {
+        for (const { n } of cuts) {
+          const scene = scenes.get(n)!, drawn = [...scenes].flatMap(([m, s]) => (m < n ? s.drawn : []));
+          made.push(await chores.do(-1, staging(production, scene, { voices: await loadVoices(scene, []), drawn })));
+          atOnce(world.warming(made.at(-1)!.props));
+        }
+      } catch (e) {
+        close();
+        throw e;
+      }
+      const seconds = cuts.reduce((sum, c) => sum + c.to - c.from, 0);
+      return {
+        seconds, close, asks: cuts[0]!.to - cuts[0]!.from,
+        score: scoreOf(cuts, (cut) => (({ scene, beats, staging: { cues } }) => ({ scene, beats, cues }))(made[cuts.indexOf(cut)]!), card),
+        draw(t) {
+          let i = 0, u = Math.max(0, t);
+          for (; i < cuts.length - 1 && u >= cuts[i]!.to - cuts[i]!.from; i++) u -= cuts[i]!.to - cuts[i]!.from;
+          const { from, to } = cuts[i]!, at = Math.min(from + u, to);
+          project(production, made[i]!, at);
+          return captionAt(production, made[i]!, at, from - 0.05);
+        },
+      };
     },
     lengthOf(n) {
       const scene = scenes.get(n);

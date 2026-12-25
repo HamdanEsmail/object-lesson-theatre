@@ -23,6 +23,40 @@ test('a film from the front page: one tap, skipping, and a vote that ends by its
   expect(problems).toEqual([]);
 });
 
+/** For somebody who was not at the table: half a minute as a file, made in the browser. */
+test('the answer as a short film: made on the device, watched, saved, and the stage plays on', async ({ page }) => {
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  await page.goto('/s/the-way-you-look-tonight?rate=8');
+  await page.getByRole('button', { name: 'Raise the curtain' }).click();
+  await page.waitForTimeout(3000);
+  await page.keyboard.press(' ');
+  await page.getByRole('button', { name: 'Skip to the answer' }).click();
+
+  const send = page.getByRole('button', { name: 'Send the answer as a short film' }), room = page.getByRole('dialog', { name: 'The short film' });
+  // Whoever changes their mind leaves the stage as it was.
+  await send.click();
+  await expect(room.getByRole('heading', { name: 'Making your short film' })).toBeVisible();
+  await room.getByRole('button', { name: 'Cancel' }).click();
+  await expect(room).toBeHidden();
+  await send.click();
+  await expect(room.getByRole('heading', { name: 'Your short film is ready' })).toBeVisible({ timeout: 120_000 });
+  const film = await room.locator('video').evaluate(async (v: HTMLVideoElement) => {
+    if (v.readyState < 1) await new Promise((go) => v.addEventListener('loadedmetadata', go, { once: true }));
+    return { seconds: v.duration, wide: v.videoWidth, high: v.videoHeight };
+  });
+  expect(film).toMatchObject({ wide: 720, high: 1280 });
+  expect(film.seconds).toBeGreaterThan(15);
+  expect(film.seconds).toBeLessThan(31);
+  const [file] = await Promise.all([page.waitForEvent('download'), room.getByRole('button', { name: 'Save it' }).click()]);
+  expect(file.suggestedFilename()).toBe('The Way You Look Tonight.mp4');
+  await room.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Play it again' }).click();
+  await expect(page.locator('.is-film')).toBeVisible();
+  await expect(page.locator('.caption')).not.toBeEmpty({ timeout: 60_000 });
+  expect(problems).toEqual([]);
+});
+
 /** One screen for all, a phone for everybody. */
 test('a class: the phones sit down before the curtain, vote, and learn the answer together with the film', async ({ page, browser, baseURL }) => {
   const shots = process.env.SHOTS, look = async (which: typeof page, name: string) => void (shots && (await which.screenshot({ path: `${shots}/class-${name}.jpg`, type: 'jpeg', quality: 80 })));

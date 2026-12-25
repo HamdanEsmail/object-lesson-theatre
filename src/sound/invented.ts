@@ -112,8 +112,14 @@ export function invent() {
   vi.stubGlobal('addEventListener', window.addEventListener.bind(window));
   vi.stubGlobal('navigator', { userAgent: 'test', audioSession: { type: 'auto' } });
   vi.stubGlobal('AudioContext', Invented);
-  vi.stubGlobal('OfflineAudioContext', class {
-    constructor(_: number, __: number, private readonly rate: number) {}
+  vi.stubGlobal('OfflineAudioContext', class extends Invented {
+    constructor(_: number, readonly length: number, private readonly rate: number) {
+      super();
+      if (length === 1) Invented.all.pop(); // that one only turns files into samples
+    }
+    async startRendering() {
+      return this.createBuffer(2, this.length, this.rate);
+    }
     async decodeAudioData(b: ArrayBuffer) {
       const [seconds] = new Float32Array(b);
       if (seconds! < 0) throw new Error('not a sound');

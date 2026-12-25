@@ -8,14 +8,19 @@ const W = 1080;
  */
 export async function sharePoster(poster: Poster | null, title: string, question: string, film = ''): Promise<void> {
   const picture = await draw(poster, title, question, film);
-  const file = new File([picture], `${title.replace(/[^\w ]/g, '').trim() || 'Object Lesson'}.jpg`, { type: 'image/jpeg' });
+  await hand(new File([picture], `${nameOf(title)}.jpg`, { type: 'image/jpeg' }), title, question);
+}
+export const nameOf = (title: string): string => title.replace(/[^\w ]/g, '').trim() || 'Object Lesson';
+
+/** To the share sheet of the phone, or into the folder with the downloads. */
+export async function hand(file: File, title: string, question: string): Promise<void> {
   const what = { files: [file], title, text: `${question} Our table played the answer.` };
-  if (navigator.canShare?.(what)) {
-    await navigator.share(what).catch((e: Error) => {
-      if (e.name !== 'AbortError') throw e; // somebody changed their mind
-    });
-    return;
-  }
+  if (!navigator.canShare?.(what)) return save(file);
+  await navigator.share(what).catch((e: Error) => {
+    if (e.name !== 'AbortError') throw e; // somebody changed their mind
+  });
+}
+export function save(file: File): void {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(file);
   link.download = file.name;

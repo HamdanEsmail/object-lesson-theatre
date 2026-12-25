@@ -29,6 +29,8 @@ Made for [Build Break](https://buildbreak.sh/), week 2. Convex runs all of it.
 
 **For a class or a full living room:** every finished film, ours or yours, also plays at `/t/` and its code. Then the QR code hangs beside the stage from the start, the screen counts the phones that are here, everybody guesses before the film and votes in the middle of it, and nothing goes on until you press the button. "Print it" puts the programme on paper: question, answer, all quotes with their addresses, steps and experiment. It costs nothing, so there is no limit a day. [Try it with toast](https://aromatic-llama-220.convex.site/t/the-fall-guy).
 
+**For somebody who was not at the table:** "Send the answer as a short film" turns any finished film into a video of under half a minute: the table wakes up with the question, the big moment, the answer. The browser draws it picture by picture on the same paper stage and writes an ordinary MP4 with sound, upright on a phone, wide on a laptop. Nothing is uploaded, it costs nothing, and a slow phone needs longer instead of making a film that stutters ([`src/app/short/`](src/app/short), [`src/stage/short.ts`](src/stage/short.ts)).
+
 ![Four phone screens: the photo with dashed lines round eight things, the question and two kinds of film; the things waking up while one guesses; the line-up with three numbered suspects and two votes; the programme with the answer](docs/pictures/on-the-phone.webp)
 
 *From our browser test, which plays a finished model film: photo and question, dressing room, vote, programme.*
@@ -135,7 +137,7 @@ npm run dev     # in a second terminal
 A photo, any question and about twelve seconds later one of two model plays runs through the same steps, the same theatre and the same vote.
 
 ```sh
-npx vitest run  # 725 unit tests
+npx vitest run  #  unit tests
 npm run e2e     # whole evenings in a browser, with other phones voting
 ```
 

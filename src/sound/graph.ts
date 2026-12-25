@@ -1,6 +1,6 @@
 /** The wires of the desk: three groups, a small room of cardboard, and a ceiling that nothing may touch. */
-export interface Graph {
-  readonly ctx: AudioContext;
+export interface Graph<Ctx extends BaseAudioContext = BaseAudioContext> {
+  readonly ctx: Ctx;
   readonly voices: AudioNode;
   readonly noises: AudioNode;
   readonly music: AudioNode;
@@ -12,7 +12,7 @@ export interface Graph {
 /** How much of each group is heard back from the walls. The room is stereo and gives our mono files their width. */
 const ECHO = { voices: 0.1, noises: 0.14, music: 0.16 };
 
-export function wire(ctx: AudioContext, volume: number): Graph {
+export function wire<Ctx extends BaseAudioContext>(ctx: Ctx, volume: number): Graph<Ctx> {
   const gain = (value: number, to: AudioNode) => {
     const node = ctx.createGain();
     node.gain.value = value;

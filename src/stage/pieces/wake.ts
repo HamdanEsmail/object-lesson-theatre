@@ -98,7 +98,7 @@ export const wake: Piece = {
             const part = show.part(who);
             if (!part) return cam.chair;
             const close = frame([subjectOf(part.puppet)], { size: 'medium', aspect: world.aspect, tall: world.size.h, pitch: 0.62, yaw: part.puppet.pose.x > 0 ? -0.12 : 0.12 });
-            return between(cam.chair, close, world.aspect < 1 ? 0.62 : 0.7);
+            return between(cam.chair, close, world.aspect < 1 ? 0.88 : 0.7);
           };
           const start = before ? near((before.beat as Line).who) : at;
           at = between(start, near((now.beat as Line).who), ramp(u, now.a - 0.35, 0.7, ease.soft));

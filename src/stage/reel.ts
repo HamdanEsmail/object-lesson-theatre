@@ -111,9 +111,10 @@ export function project(film: Production, reel: Reel, u: number, shut = 0): void
   renderer.autoClear = true;
 }
 
-export function captionAt(film: Production, reel: Reel, u: number): Caption | null {
+/** `since`: words that began before it are not shown; a cut does not begin with the end of a sentence. */
+export function captionAt(film: Production, reel: Reel, u: number, since = -Infinity): Caption | null {
   if (reel.scene.piece === 'title' && film.world.aspect >= 1) return null; // the stage itself shows title and tagline
-  const now = reel.beats.findLast(({ beat, a, b }) => isLine(beat) && u >= a - 0.05 && u < b + 0.35);
+  const now = reel.beats.findLast(({ beat, a, b }) => isLine(beat) && a >= since && u >= a - 0.05 && u < b + 0.35);
   if (!now || !isLine(now.beat)) return null;
   const { who, text } = now.beat;
   return { who, name: film.role(who)?.name ?? '', text };

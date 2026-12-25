@@ -14,11 +14,12 @@ function silentDesk(rate = 1): Desk {
     expect() {},
     unlock: async () => void (state = 'on'),
     volume() {},
+    mix: () => Promise.resolve(null),
     state: () => state,
   };
 }
 
-const rate = Number(devSwitch('rate')) || 1;
+export const rate = Number(devSwitch('rate')) || 1;
 /** One for the whole visit: a phone allows sound once, with the first tap. */
 export const desk: Desk = rate === 1 ? createDesk() : silentDesk(rate);
 

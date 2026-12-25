@@ -1,9 +1,11 @@
 import type { Board, Programme as Facts } from '@shared/types';
 import { useState } from 'react';
+import type { Theatre } from '../../stage/api';
 import { memo } from '../backend';
 import { report } from '../errors';
 import { Figure } from '../figure/Figure';
 import { go, linkTo } from '../route';
+import { SendFilm, canSend } from '../short/SendFilm';
 import { pack } from '../table';
 import type { ShowData } from './data';
 import { Explain } from './Explain';
@@ -12,7 +14,8 @@ import { type Poster } from './poster';
 import { sharePoster } from './share';
 
 /** What stays when the curtain has fallen: the true answer, where it comes from, and who knew it. */
-export function Programme({ data, poster, again }: { data: ShowData; poster: Poster | null; again(): void }) {
+export function Programme({ data, poster, stage, again }: { data: ShowData; poster: Poster | null; stage: { theatre: Theatre; canvas: HTMLCanvasElement } | null | 'none'; again(): void }) {
+  const [sending, setSending] = useState(false);
   const { view, board, vote } = data;
   const { programme: p, header, photo } = view, gentle = view.tone === 'gentle';
   if (!p) return (
@@ -62,6 +65,7 @@ export function Programme({ data, poster, again }: { data: ShowData; poster: Pos
         {p.tryIt && <section className="try-it paper"><h2>Try it at the table</h2><p>{p.tryIt}</p></section>}
         <section className="doors">
           <button className="btn" onClick={() => next('new')}>{view.yours ? 'Ask the next one' : 'Ask your own table'}</button>
+          {stage !== 'none' && canSend(data) && <button className="btn plain" onClick={() => setSending(true)}>Send the answer as a short film</button>}
           <div>
             <Keep data={data} />
             <button className="btn plain" onClick={() => void sharePoster(poster, header?.title ?? 'Object Lesson', view.question, data.recorded || view.keep ? `/s/${view.code}` : '').catch(report)}>Share the poster</button>
@@ -77,6 +81,7 @@ export function Programme({ data, poster, again }: { data: ShowData; poster: Pos
           {view.cost && <p className="made-in">Made in {view.cost.seconds} seconds for {view.cost.cents} cents.</p>}
         </section>
       </div>
+      {sending && stage !== 'none' && <SendFilm data={data} stage={stage} done={() => setSending(false)} />}
     </div>
   );
 }

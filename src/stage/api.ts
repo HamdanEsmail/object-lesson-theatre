@@ -143,6 +143,28 @@ export interface SoundDesk {
   hush(): void;
 }
 
+/** Everything that can be heard in a short film, planned at once: seconds from its beginning. */
+export interface Score {
+  seconds: number;
+  voices: { url: string; at: number; line?: { part?: Voice; mood?: Mood; seconds?: number } }[];
+  noises: { name: Noise; at: number; gain: number }[];
+  /** null fades the music out. */
+  tunes: { name: Tune | null; at: number }[];
+}
+
+/** The short version of the film, ready to be drawn into another canvas at any second and in any order. */
+export interface Short {
+  /** Where it ends and the card with the address begins. `score.seconds` includes the card. */
+  seconds: number;
+  /** So long the table still lies there with its question. */
+  asks: number;
+  score: Score;
+  /** Draws second `t` into the canvas of the theatre and says what is spoken there. */
+  draw(t: number): Caption | null;
+  /** Gives the stage back. */
+  close(): void;
+}
+
 export interface Theatre {
   /** The photo as a table in 3D, all things asleep. Used on the front page and in the dressing room. */
   showTable(table: TablePhoto): Promise<void>;
@@ -171,6 +193,8 @@ export interface Theatre {
 
   /** Draws one picture of one scene, for tests and posters. */
   still(scene: number, u: number): void;
+  /** The short version in a size of its own; null when this play has none. The theatre rests until it is closed. `card`: seconds for the card at the end. */
+  short(size: { w: number; h: number; ratio: number }, card: number): Promise<Short | null>;
   /** Length of a scene in seconds, 0 when it is not there. */
   lengthOf(scene: number): number;
   resize(): void;

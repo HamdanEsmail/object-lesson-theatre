@@ -1,9 +1,10 @@
 import type { FilmKind } from '@shared/words';
-import type { SoundDesk } from '../stage/api';
+import type { Score, SoundDesk } from '../stage/api';
 import { DeskClock } from './clock';
 import { Duck } from './duck';
 import { type Graph, wire } from './graph';
 import { library } from './load';
+import { mixed } from './mix';
 import { Music } from './music';
 import type { Noise, Tune } from './names';
 import { Noises } from './noises';
@@ -17,6 +18,8 @@ export interface Desk extends SoundDesk {
   /** Has to be called inside of a tap, or phones stay silent. Done when there is sound, or when there will be none. */
   unlock(): Promise<void>;
   volume(v: number): void;
+  /** All of a short film at once, as it would sound on the stage, without a single tone from the speakers. */
+  mix(score: Score): Promise<AudioBuffer | null>;
   /** `locked` also after an interruption that needs a new tap. `broken`: no sound here, the clock runs without it. */
   state(): 'locked' | 'on' | 'broken';
 }
@@ -30,7 +33,7 @@ const LOOK = 500; // ms
 export function createDesk(base = '/sound/'): Desk {
   const wall = () => performance.now() / 1000;
   const clock = new DeskClock(wall), files = library(base);
-  let graph: Graph | null = null;
+  let graph: Graph<AudioContext> | null = null;
   let wished = false; // somebody has tapped: from now on there should be sound
   let broken = false;
   let loud = 1;
@@ -63,7 +66,7 @@ export function createDesk(base = '/sound/'): Desk {
     following = graph;
     clock.follow(graph.ctx);
   };
-  let following: Graph | null = null;
+  let following: Graph<AudioContext> | null = null;
   const giveUp = () => {
     if (broken) return;
     broken = true;
@@ -137,6 +140,7 @@ export function createDesk(base = '/sound/'): Desk {
       loud = Math.max(0, Math.min(1, v));
       graph?.volume.setTargetAtTime(loud, graph.ctx.currentTime, 0.03);
     },
+    mix: (score) => mixed(score, files),
     state: () => (broken ? 'broken' : running() ? 'on' : 'locked'),
   };
 }

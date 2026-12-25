@@ -210,6 +210,21 @@
 .doors-links { display: flex; flex-wrap: wrap; gap: 2px 24px; justify-content: center }
 .forget { display: flex; flex-wrap: wrap; gap: 10px 14px; justify-content: center; align-items: center; width: 100%; padding: 12px 16px; border-radius: 16px; background: rgba(255, 223, 231, .12); font-weight: 700 }
 .forget p { width: 100%; text-align: center }
+/* The short film: it is seen while it is being made. */
+.short { position: fixed; inset: 0; z-index: 40; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 34px; align-items: center; padding: 30px 40px; overflow: auto; color: #fff; background: radial-gradient(120% 90% at 40% 30%, #7d1a3b 0, #43102a 60%, #1a0510 100%) }
+.short:focus { outline: none }
+.short-screen { display: grid; place-items: center; min-width: 0 }
+.short canvas, .short video { display: block; max-width: 100%; max-height: calc(100svh - 60px); height: auto; border: 8px solid var(--cream); border-radius: 14px; box-shadow: var(--lift); background: #14050f }
+.short-side { display: grid; gap: 16px; justify-items: stretch }
+.short h2 { font: 400 40px/1.05 var(--show); color: var(--sun) }
+.short p { font-size: 19px; font-weight: 700; color: var(--blush) }
+.short progress { appearance: none; width: 100%; height: 18px; border: 0; border-radius: 9px; overflow: hidden; background: rgba(255, 223, 231, .18) }
+.short progress::-webkit-progress-bar { background: transparent } .short progress::-webkit-progress-value { background: var(--sun); border-radius: 9px } .short progress::-moz-progress-bar { background: var(--sun) }
+@media (max-aspect-ratio: 1/1) {
+  .short { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 18px; padding: calc(16px + env(safe-area-inset-top)) var(--edge) calc(20px + env(safe-area-inset-bottom)) }
+  .short canvas, .short video { max-height: 56svh; width: auto }
+  .short h2 { font-size: 30px } .short p { font-size: 17px }
+}
 .made-in { text-align: center; color: var(--blush); font-size: 15px }
 
 .no-show { display: grid; gap: 20px; padding-top: 40px }
@@ -260,7 +275,7 @@
 @media print {
   @page { size: A4; margin: 14mm }
   html, body, .page.velvet { background: #fff; color: #111; min-height: 0; padding: 0 }
-  .is-programme .bar, .is-programme .house, .aside, .quotes .more, .sheet-poster:not(.titled), .sheet-hint, .score, .offline { display: none }
+  .is-programme .bar, .is-programme .house, .aside, .short, .quotes .more, .sheet-poster:not(.titled), .sheet-hint, .score, .offline { display: none }
   .programme { display: block; max-width: none; padding: 0 }
   .sheet { position: relative; overflow: visible; background: none; color: #111; box-shadow: none; animation: none }
   .sheet-poster.titled { position: absolute; right: 0; top: 0; width: 200px; min-height: 0; background: none }

@@ -37,6 +37,10 @@ Every voice is synthetic and comes from the catalogue of AssemblyAI's text to sp
 
 The orchestra is the sound font [FluidR3 GM](https://packages.debian.org/sid/fluid-soundfont-gm) by Frank Wen (MIT), the audience is spoken by [Kokoro 82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0). How the music and the noises are made stands in [`tools/sound`](../tools/sound/README.md).
 
+## The short film
+
+[Mediabunny](https://mediabunny.dev) puts pictures and sound into an MP4 file (MPL 2.0). For browsers that write no AAC sound themselves its encoder comes along, which is the one of [FFmpeg](https://ffmpeg.org) (LGPL 2.1), and only when somebody makes a film there.
+
 ## Models in the workshop
 
 SAM 2.1 hiera tiny by Meta (Apache 2.0) and LaMa by Samsung Research (Apache 2.0). See [`workshop`](../workshop/README.md).

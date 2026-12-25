@@ -1,6 +1,6 @@
 import type { Caption } from '../../stage/api';
 import type { Choice, PieceId } from '@shared/types';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { desk } from '../desk';
 import { report } from '../errors';
 import { linkTo } from '../route';
@@ -49,6 +49,11 @@ export function Evening({ data }: { data: ShowData }) {
     tap: (thing) => setTouched({ thing }),
   });
   const stage = theatre === 'none' ? null : theatre;
+  // The short film is made on the same stage, as soon as all scenes are there.
+  const studio = useMemo(() => {
+    const canvas = host.current?.querySelector('canvas');
+    return theatre === 'none' ? 'none' : theatre && opened && canvas ? { theatre, canvas } : null;
+  }, [theatre, opened]);
 
   const finish = () => {
     stage?.pause();
@@ -168,7 +173,7 @@ export function Evening({ data }: { data: ShowData }) {
         </div>
         {phase === 'dressing' && <DressingRoom data={data} stage={laid ? stage : null} ready={ready} touched={touched} raise={raise} />}
       </div>
-      {phase === 'programme' && <Programme data={data} poster={poster} again={again} />}
+      {phase === 'programme' && <Programme data={data} poster={poster} stage={studio} again={again} />}
     </main>
   );
 }
