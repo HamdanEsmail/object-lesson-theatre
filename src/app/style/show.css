@@ -233,8 +233,18 @@
 .no-show-say { font-size: 20px; font-weight: 700 }
 .read { display: grid; gap: 18px; padding-top: 10px }
 .read h1 { font: 400 40px/1.05 var(--show); color: var(--sun) }
-.read .paper { padding: 16px 18px; display: grid; gap: 10px }
+.read .paper { padding: 12px 18px; display: grid; gap: 4px }
 .read .paper b { color: var(--berry) }
+.read-cast { display: flex; justify-content: center; margin: -34px -10px 0 }
+.read-cast li { flex: 1 1 0; min-width: 0; max-width: 190px; display: grid; justify-items: center; align-content: end }
+.read-cast .figure { width: 100%; height: clamp(130px, 36vw, 220px) }
+.read-cast .tag { position: relative; margin-top: -8px; padding: 6px 9px 5px; font-size: clamp(13px, 3.6vw, 17px); text-align: center }
+.read-hear { display: grid; justify-items: center; gap: 8px }
+.read-stage video { width: 100%; border: 6px solid var(--cream); border-radius: 14px; box-shadow: var(--lift) }
+.read-stage figcaption { padding-top: 8px; font-size: 15px; color: var(--blush) }
+.read-line { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 58px; margin: 0 -10px; padding: 4px 10px; border-radius: 12px; transition: background .2s }
+.read-line[aria-current] { background: #ffe9a6 }
+.read-face .figure { width: 92px; height: 78px; margin: -8px -9px }
 .read section:not(.paper) { display: grid; gap: 10px }
 
 @media (min-width: 900px) {

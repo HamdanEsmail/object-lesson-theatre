@@ -19,7 +19,8 @@ export function useTheatre(host: RefObject<HTMLDivElement | null>, events: Stage
     host.current!.append(canvas);
     const none = (why: unknown) => {
       if (gone) return;
-      report(why);
+      // A browser without 3D is nobody's mistake: its visitor gets the play on paper, and nobody has to be woken.
+      if (canvas.getContext('webgl2')) report(why);
       setTheatre('none');
     };
     canvas.addEventListener('webglcontextlost', () => none(new Error('the 3D picture was lost')));

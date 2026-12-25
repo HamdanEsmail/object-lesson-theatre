@@ -113,7 +113,8 @@ export function Evening({ data }: { data: ShowData }) {
 
   // Waking up and the title take a quarter of a minute, and by then the first act has long been here.
   const has = (n: number) => scenes.some((s) => s.n === n);
-  const ready = opened > 0 && (view.status === 'done' || (has(0) && has(1)) || scenes.some((s) => s.n > 2));
+  const written = view.status === 'done' || (has(0) && has(1)) || scenes.some((s) => s.n > 2);
+  const ready = opened > 0 && written;
   const raise = useCallback(() => {
     void desk.unlock();
     setPaused(false);
@@ -156,7 +157,8 @@ export function Evening({ data }: { data: ShowData }) {
     stage?.answer(choice);
   };
 
-  if (theatre === 'none' && phase !== 'programme') {
+  // Without 3D there is still a dressing room to wait in: only the table does not wake up.
+  if (theatre === 'none' && written && phase !== 'programme') {
     return <ReadThePlay data={data} done={() => (mark('guess'), mark('voted'), mark('revealed'), mark('finished'), setPhase('programme'), scrollTo(0, 0))} />;
   }
   return (

@@ -64,3 +64,5 @@ Finished films play for a class at `/t/`: the phones sit down by QR code, guess 
 (`convex/rooms.ts`). The programme prints on one sheet. All plays and verdicts of the fifth test lie in `eval/round-5/`, a film
 whose answer was too sure of itself is out, and part of the money is kept for January. New: the answer as a short film to send.
 The browser draws the best half minute picture by picture and writes an MP4 with sound, nothing is uploaded (`src/app/short/`).
+The first visitor without 3D graphics came the same afternoon and found only words. Now the actors stand beside their lines in
+costume and speak them (`src/app/show/ReadThePlay.tsx`), and the wait before it is the dressing room, not an empty page.
