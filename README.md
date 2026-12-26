@@ -130,6 +130,10 @@ So the bar is missed: the critic is not convinced yet. The commonest complaint i
 
 All questions, sources and limits of this test: [`eval/two-halves`](eval/two-halves/README.md).
 
+![Two pieces of a timeline in Sentry. Before: the researcher needs three rounds and 52 seconds. After: one round, 30 seconds](docs/pictures/traces/before-and-after.png)
+
+*"Why does bread go hard when it gets old, but biscuits go soft?", asked at the same table before and after. [Watch the second one](https://aromatic-llama-220.convex.site/s/easy-come-easy-go).*
+
 **What does it cost?** 19 to 43 cents of Claude per film. Everything else fits into free plans.
 
 **Does a phone manage it?** An iPhone 16 Pro Max draws 59 pictures a second, 32 in its slowest second. A device that cannot keep up gets fewer pixels, step by step, until it can; how old phones manage we have not measured yet. `/speed` on the live site shows the numbers of yours.
@@ -149,7 +153,7 @@ npm run dev     # in a second terminal
 A photo, any question and about twelve seconds later one of two model plays runs through the same steps, the same theatre and the same vote.
 
 ```sh
-npx vitest run  # 766 unit tests
+npx vitest run  # 770 unit tests
 npm run e2e     # whole evenings in a browser, with other phones voting
 ```
 
