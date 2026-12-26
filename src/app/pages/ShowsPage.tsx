@@ -22,7 +22,7 @@ export default function ShowsPage() {
       <header className="bar"><a className="logo" {...linkTo('/')}>Object Lesson</a></header>
       <div className="wrap wide shows">
         <h1>Now showing</h1>
-        <p>The app made these films itself, each from one photo and one question. Afterwards strict critics saw them, and we repaired five of the six by hand; <a href="#by-hand" onClick={() => setOpen(true)}>what we changed</a> stands below. They start at once.</p>
+        <p>The app made these films itself, each from one photo and one question. Strict critics saw the first six, and we repaired five of those by hand; <a href="#by-hand" onClick={() => setOpen(true)}>what we changed</a> stands below. The two about bread and bananas came later, and nobody has touched them. All start at once.</p>
         <ul>
           {Object.entries(KEPT).map(([id, { kind, title, question, ...more }]) => (
             <li key={id}>
@@ -41,7 +41,7 @@ export default function ShowsPage() {
           <p>No spoken word was changed. Three sentences were cut because the next scene says the same, and half of one because it was wrong.</p>
           <ul>{BY_HAND.map(([title, what]) => <li key={title}><b>{title}:</b> {what}</li>)}</ul>
           <p>Where the steps of an explanation are reasons and not events, the programme no longer asks for their order. New films know that by themselves.</p>
-          <p>A seventh film, about why we get sleepy after eating, is gone. It named one cause, and the page it quotes calls that one of several ideas that hardly anybody has tested.</p>
+          <p>Another film, about why we get sleepy after eating, is gone. It named one cause, and the page it quotes calls that one of several ideas that hardly anybody has tested.</p>
         </details>
         <p className="small">The photos are free ones from public collections. No visitor’s table is ever shown here.</p>
         <a className="btn" {...linkTo('/new')}>Make one from your own table</a>

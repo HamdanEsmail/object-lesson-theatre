@@ -12,6 +12,8 @@ export const KEPT = {
   'is-this-seat-taken': { kind: 'detective', title: 'Is This Seat Taken?', question: 'Why does coffee keep people awake?' },
   'give-me-a-break': { kind: 'detective', title: 'Give Me a Break', question: 'Why does a glass break but a plastic cup doesn’t?' },
   'made-from-scratch': { kind: 'soap', title: 'Made from Scratch', question: 'Why do onions make us cry but not carrots?' },
+  'easy-come-easy-go': { kind: 'detective', title: 'Easy Come, Easy Go', question: 'Why does bread go hard when it gets old, but biscuits go soft?' },
+  'there-goes-the-neighbourhood': { kind: 'detective', title: 'There Goes the Neighbourhood', question: 'Why do bananas turn black in the fridge but lemons don’t?' },
   'the-songs-that-stay': { kind: 'soap', title: 'The Songs That Stay', question: 'Why does Grandpa forget my name but still know all his old songs?', quiet: true },
 } as const satisfies Record<string, { kind: FilmKind; title: string; question: string; quiet?: true }>;
 /** The two plays that people wrote as models for the writer. They have no voices, only words, and stand on no poster. */

@@ -1,4 +1,14 @@
 {
+  "easy-come-easy-go": {
+    "question": "Why does bread go hard when it gets old, but biscuits go soft?",
+    "ask": "Why does bread go hard, but biscuits soft?",
+    "choices": [
+      "Biscuits gain water, while bread starch stiffens",
+      "Both dry out, but biscuit fat softens",
+      "Mould hardens bread, but it softens biscuits"
+    ],
+    "right": 0
+  },
   "give-me-a-break": {
     "question": "Why does a glass break but a plastic cup doesn't?",
     "ask": "Why does glass break, but plastic doesn’t?",
@@ -46,6 +56,16 @@
       "It doesn't. Our view of it changes",
       "Its own glow fades in some places",
       "Each month, Earth's shadow hides some"
+    ],
+    "right": 0
+  },
+  "there-goes-the-neighbourhood": {
+    "question": "Why do bananas turn black in the fridge but lemons don't?",
+    "ask": "Why does your banana turn black in the fridge?",
+    "choices": [
+      "The cold hurts its peel",
+      "The cold ripens it much faster",
+      "The cold lets germs cover it"
     ],
     "right": 0
   }

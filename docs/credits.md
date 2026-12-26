@@ -8,7 +8,7 @@ All tables that come with the app are in the public domain (CC0), found through 
 
 | Table | Where it is used | Number in the catalogue |
 |---|---|---|
-| Breakfast | "Use our breakfast", *The Fall Guy* | `bcf198bad101c5a17a1f91456762df16`, from Wikimedia Commons |
+| Breakfast | "Use our breakfast", *The Fall Guy*, *Easy Come, Easy Go*, *There Goes the Neighbourhood* | `bcf198bad101c5a17a1f91456762df16`, from Wikimedia Commons |
 | Waffles | *Made from Scratch* | [`bed97c23bac01b30be432237d02edfe9`](https://pd12m.s3.us-west-2.amazonaws.com/images/5615d1c4-7659-5a96-861e-8121b74a8dc3.jpeg) |
 | Cheese board | *The Way You Look Tonight* | [`261d712b9e08d53a956894354150e64a`](https://pd12m.s3.us-west-2.amazonaws.com/images/deea1e46-1ae4-5eba-95db-14367d5332e3.jpeg) |
 | Puzzle desk | *Is This Seat Taken?* | [`e8724a2322c87368d7c912f655d72264`](https://pd12m.s3.us-west-2.amazonaws.com/images/1c6bfffe-e574-58bb-86df-cbd9e0a3ca08.jpeg) |
@@ -17,7 +17,7 @@ All tables that come with the app are in the public domain (CC0), found through 
 
 ## The recorded films
 
-The six films under "Watch a film" were made by the app itself, from the photo to the last voice. After strict critics had seen them, we changed five of them by hand. No spoken word was altered; three sentences were cut because the scene after them says the same, and half of one because it was wrong. The page "Now showing" tells it too.
+The films under "Now showing" were made by the app itself, from the photo to the last voice. *Easy Come, Easy Go* and *There Goes the Neighbourhood* are of December 27 and exactly as the app made them. After strict critics had seen the other six, we changed five of those by hand. No spoken word was altered; three sentences were cut because the scene after them says the same, and half of one because it was wrong. The page "Now showing" tells it too.
 
 - *The Way You Look Tonight*: the dark part of the thin Moon is painted darker, one sentence is cut, and the programme says why 27 days for one trip and 29 and a half from shape to shape are both right.
 - *Is This Seat Taken?*: the scene inside plays on the paper model of parts that fit together, where caffeine takes the seat of the sleepy stuff; before, it plugged a pipe. Caffeine's picture wears the detective's hat. Two sentences are cut.
@@ -27,7 +27,7 @@ The six films under "Watch a film" were made by the app itself, from the photo t
 
 The steps of *The Way You Look Tonight*, *Is This Seat Taken?* and *Give Me a Break* are reasons and not events, so their programmes no longer ask for the order. New films get that from the answer sheet.
 
-A seventh film, *Falling for You* ("Why do we feel sleepy after eating?"), was taken out. It named one cause, and the page it quotes calls that one of several ideas that hardly anybody has tested.
+Another film, *Falling for You* ("Why do we feel sleepy after eating?"), was taken out. It named one cause, and the page it quotes calls that one of several ideas that hardly anybody has tested.
 
 ## Voices
 
