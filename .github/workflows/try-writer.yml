@@ -1,6 +1,6 @@
 name: Try the writer
 
-# Costs money: 10 to 25 cents a play, 5 a sheet. Only starts by hand (.github/try-writer.json says what). Leaves plays, times and
+# Costs money: 10 to 25 cents a play, 5 a sheet, 2 to 10 a question for the researcher. Only starts by hand (.github/try-writer.json says what). Leaves plays, times and
 # cents on the branch notes/writer.
 on:
   workflow_dispatch:
@@ -14,7 +14,7 @@ concurrency:
 jobs:
   write:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 9
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -29,7 +29,8 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
           TINYFISH_API_KEY: ${{ secrets.TINYFISH_API_KEY }}
-        run: node tools/try-search.mjs .github/try-writer.json /tmp/plays && node tools/try-writer.mjs .github/try-writer.json /tmp/shows /tmp/plays
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: node tools/try-research.mjs .github/try-writer.json /tmp/plays && node tools/try-search.mjs .github/try-writer.json /tmp/plays && node tools/try-writer.mjs .github/try-writer.json /tmp/shows /tmp/plays
       - name: Leave it on its own branch
         if: always()
         run: if [ -d /tmp/plays ]; then tools/leave.sh notes/writer /tmp/plays "Plays to read" keep; fi

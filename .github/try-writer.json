@@ -1,18 +1,21 @@
 {
-  "name": "13-in-order-or-not",
+  "name": "14-the-researcher",
   "library": "tinyfish",
-  "sheets": [
-    {
-      "question": "Why does bread rise in the oven?",
-      "query": "why does bread rise in the oven yeast oven spring",
-      "wide": "oven spring yeast carbon dioxide gluten steam starch sets experiment",
-      "efforts": ["medium"]
-    },
-    {
-      "question": "Why do cats purr?",
-      "query": "why do cats purr",
-      "wide": "cat purring function communication healing vocal folds study",
-      "efforts": ["medium"]
-    }
-  ]
+  "research": {
+    "arm": "before",
+    "questions": [
+      "Why does bread go hard when it gets old, but biscuits go soft?",
+      "Why do apples turn brown when you cut them, but oranges don't?",
+      "Why does a metal spoon feel colder than a wooden one in the same room?",
+      "Why does milk boil over, but water doesn't?",
+      "Why do some metals stick to a magnet and others don't?",
+      "Why does oil float on water, but honey sinks?",
+      "Why does honey never go bad?",
+      "Why do we get brain freeze from ice cream?",
+      "Why does toast always land butter side down?",
+      "Why does ketchup come out of the bottle all at once?",
+      "Why do tea leaves gather in the middle of the cup when you stir?",
+      "Why does the shower curtain blow in at you?"
+    ]
+  }
 }

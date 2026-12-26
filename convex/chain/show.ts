@@ -51,7 +51,7 @@ export const prepare = internalAction({
  * the writer of the sheet knows what its articles are called. Only then the whole web is searched again.
  * No sheet: nothing to trust among the pages that were `read`.
  */
-async function answer(log: Log, crew: Crew, gate: Gate, gentle: boolean, note: (what: string, text: string) => Promise<unknown>): Promise<{ sheet: Sheet | null; read: number }> {
+export async function answer(log: Pick<Log, 'run'>, crew: Crew, gate: Gate, gentle: boolean, note: (what: string, text: string) => Promise<unknown>): Promise<{ sheet: Sheet | null; read: number }> {
   const raw: RawPage[] = [];
   // A page about dementia does not say "Grandpa": the words of the searches know it too.
   let about = [gate.question, ...gate.search].join(' '), times = 0;
