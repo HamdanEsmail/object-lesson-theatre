@@ -17,7 +17,7 @@ import { SECOND } from '../lib/time';
 import { type Crew, crewFor } from '../partners';
 import { narratorOf } from '../partners/voices';
 import { closingScenes } from '../shows';
-import { BLANK, isVital, judge, linesOf, papersIn, secondsOf, toDraw } from './scene';
+import { BLANK, isVital, judge, linesOf, papersIn, secondsOf, stops, toDraw } from './scene';
 
 const LOST = 'Something went wrong behind the curtain. Please ask again.';
 const VOICES_AT_ONCE = 4;
@@ -113,12 +113,15 @@ class Production {
     this.stop.signal.addEventListener('abort', () => enough.abort());
     let pending: Problem[] = [];
     let refused: Problem[] = [];
+    /** Against the rules as well, but not worth another minute of waiting. */
+    let small: Problem[] = [];
     const take = (events: ReturnType<ScriptReader['push']>) => {
       for (const e of events) {
         if (refused.length) return;
         if (e.type === 'problem' && e.problem.level !== 'dropped') pending.push(e.problem);
         if (e.type === 'header') {
-          const problems = [...pending.filter((p) => p.level === 'broken'), ...lintOpening(e.header, this.sheet)];
+          const opening = lintOpening(e.header, this.sheet), problems = stops([...pending, ...opening]);
+          small = opening.filter((p) => p.level === 'clumsy');
           pending = [];
           // The second version is played as long as it can be: a long title is better than no show.
           if (problems.length && (round === 1 || !e.header.cast.length || !e.header.plan.includes('truth'))) {
@@ -135,12 +138,12 @@ class Production {
     const ask = scriptAsk({ ...this.job, ...effort(), ...(again?.text && { again }) });
     const label = round === 1 ? 'Writing the play' : 'Writing the play again, better';
     const { text, whole } = await this.log.run({ key: `script-${round}`, label, partner: 'Claude', reserve: expected('script') }, () =>
-      this.crew.stream(ask, (more) => take(reader.push(more)), enough.signal), () => (refused.length ? { lost: rulesOf(refused) } : {}),
+      this.crew.stream(ask, (more) => take(reader.push(more)), enough.signal), () => (refused.length ? { lost: rulesOf(refused) } : small.length ? { spared: rulesOf(small) } : {}),
     );
     // A scene that was cut off in the middle is not a scene.
     if (whole) take(reader.end());
     this.note(`script ${round}`, text);
-    this.note(`problems of script ${round}`, [...refused, ...reader.problems].map((p) => `${p.level}, ${p.where}: ${p.say}`).join('\n'));
+    this.note(`problems of script ${round}`, [...refused, ...small, ...reader.problems].map((p) => `${p.level}, ${p.where}: ${p.say}`).join('\n'));
     return { text, problems: refused };
   }
 

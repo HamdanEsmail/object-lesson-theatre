@@ -114,6 +114,8 @@ export default defineSchema({
     calls: v.optional(v.array(call)),
     /** Nothing failed, and still it was of no use: why it was thrown away. By our own rules, without a word of the visitor. */
     lost: v.optional(v.string()),
+    /** Against a rule, and used all the same: which one. */
+    spared: v.optional(v.string()),
   })
     .index('by_show', ['show'])
     .index('by_photo', ['photo']),

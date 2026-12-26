@@ -12,7 +12,7 @@ import { SECOND } from './time';
  */
 
 export type Film = Pick<Doc<'shows'>, 'kind' | 'tone' | 'status' | 'problem' | 'table' | 'createdAt' | 'curtainAt' | 'doneAt'>;
-export type Work = Pick<Doc<'steps'>, 'key' | 'partner' | 'startedAt' | 'endedAt' | 'failed' | 'micros' | 'calls' | 'lost'>;
+export type Work = Pick<Doc<'steps'>, 'key' | 'partner' | 'startedAt' | 'endedAt' | 'failed' | 'micros' | 'calls' | 'lost' | 'spared'>;
 /** What was said in a step. Only for films that we have asked for ourselves, never for those of a visitor. */
 export type Words = (step: Work) => { asked: string; said: string } | null;
 
@@ -49,7 +49,7 @@ export function traceOf(show: Film, steps: Work[], words: Words = () => null) {
   const spanOf = (parent_span_id: string, { from, to, status = 'ok', data, ...rest }: Span) => ({
     trace_id, span_id: hex(16), parent_span_id, ...rest, status, start_timestamp: from / SECOND, timestamp: to / SECOND, data: { ...all, ...data } as Data,
   });
-  const whatBecameOf = (s: Work) => ({ 'film.step': s.key, ...(s.micros > 0 && { 'film.cents': centsOf([s]) }), ...(s.failed && { 'film.failed': true }), ...(s.lost && { 'film.thrown_away': s.lost }) });
+  const whatBecameOf = (s: Work) => ({ 'film.step': s.key, ...(s.micros > 0 && { 'film.cents': centsOf([s]) }), ...(s.failed && { 'film.failed': true }), ...(s.lost && { 'film.thrown_away': s.lost }), ...(s.spared && { 'film.spared': s.spared }) });
 
   const tool = (parent: string, agent: string, s: Work) => {
     const { name, about } = toolOf(s) ?? { name: s.key, about: s.partner };

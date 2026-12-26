@@ -253,6 +253,24 @@ describe('when something is wrong with the play', () => {
     expect(asks[1]).toContain('"nerve" in the header gives the answer away');
   });
 
+  test('an opening that is only a little too long is played, and nobody waits for a second one', async () => {
+    let written = 0;
+    instead.script = () => {
+      written++;
+      const scene = '\n\nSCENE: button\nteapot (proud, to us): One more thing.';
+      return bathScript
+        .replace(/^TAGLINE: .*/m, 'TAGLINE: The nerve of it.')
+        .replace(/^PLAN: .*/m, (plan) => plan.replace(', end', ', button, button, button, end'))
+        .replace(/\n\n(?=SCENE: end)/, `${scene.repeat(3)}\n\n`);
+    };
+    const t = backend(), { code, show, scenes } = await wholeShow(t);
+    expect(written).toBe(1);
+    expect(show).toMatchObject({ status: 'done', header: { title: 'The Big Soak', tagline: '' } }); // the word that says too much is gone
+    expect(scenes).toHaveLength(2 + 12);
+    const { steps } = (await t.query(internal.shows.dossier, { code }))!;
+    expect(steps.find((s) => s.key === 'script-1')).toMatchObject({ spared: 'plan: at most 11 scenes, not 12; secret: "…" in the header gives the answer away' });
+  });
+
   test('nothing that can be played at all fails with one sentence', async () => {
     instead.script = () => 'I would rather not.';
     const { show } = await wholeShow(backend());

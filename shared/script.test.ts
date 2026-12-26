@@ -133,6 +133,15 @@ describe('the rules', () => {
     expect(say('wake, meet, truth, guess, inside, end')).toContain('truth comes after the guess');
   });
 
+  it('send an opening back for what spoils the film, not for a word or a scene too many', () => {
+    const level = (from: string | RegExp, to: string) => lintOpening(readScript(bathScript.replace(from, to)).script.header, bathSheet).map((p) => p.level);
+    const plan = (n: number) => `PLAN: wake, meet, guess, evidence, inside, truth, ${'button, '.repeat(n - 7)}end`;
+    expect([11, 12, 13, 14].map((n) => level(/PLAN: .*/, plan(n)).join())).toEqual(['', 'clumsy', 'clumsy', 'broken']);
+    expect([5, 6, 7, 8].map((n) => level(/TITLE: .*/, `TITLE:${' soak'.repeat(n)}`).join())).toEqual(['', 'clumsy', 'clumsy', 'broken']);
+    expect(level(/TAGLINE: .*/, 'TAGLINE: What a nerve.')).toEqual(['clumsy']); // a small line can be left out
+    expect(level(/TITLE: .*/, 'TITLE: What a Nerve')).toEqual(['broken']);
+  });
+
   it('know where the big moment belongs', () => {
     expect(placeOfBigMoment(readScript(bathScript).script.header.plan)).toBe('inside');
     expect(placeOfBigMoment(readScript(onionScript).script.header.plan)).toBe('proof');

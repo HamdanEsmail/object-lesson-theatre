@@ -43,6 +43,9 @@ const collect = (run: (broken: Report, clumsy: Report, elsewhere: Report) => voi
   );
   return out;
 };
+/** So much too long is no better, but a family that waits for a second play waits a whole minute. */
+const A_LITTLE = { title: 2, tagline: 6, intro: 5, scenesMax: 2 } as const;
+
 const linesOf = (scenes: Scene[]) => scenes.flatMap((s) => s.beats.filter(isLine));
 const wordsIn = (scenes: Scene[]) => linesOf(scenes).reduce((sum, l) => sum + countWords(l.text), 0);
 const at = (s: Scene) => `scene ${s.n} (${s.piece})`;
@@ -61,7 +64,7 @@ const sceneWords = (s: Scene, h: Header) => [
   ...s.beats.filter(isMove).flatMap((m) => m.args).concat(Object.values(s.opts)).map((id) => h.papers.find((p) => p.id === id)?.label),
 ];
 
-/** For a second version that has the answer in its title again: the show goes on, without the words that say too much. */
+/** For an opening that has the answer in a small line, and for a second version that has it in its title again: the show goes on, without the words that say too much. */
 export function withoutSecrets(h: Header, sheet: Sheet, kind: FilmKind): Header {
   if (sheet.tone === 'gentle') return h;
   const says = (text?: string) => leaksIn([text], sheet.secret).length > 0;
@@ -74,13 +77,19 @@ export function withoutSecrets(h: Header, sheet: Sheet, kind: FilmKind): Header 
   };
 }
 
-/** Before anything goes on stage: title, cast and the order of the scenes. */
+/**
+ * Before anything goes on stage: title, cast and the order of the scenes. `broken` costs a second play and the family another
+ * minute, so it is only for what spoils the film. What is a little too long, or can be left out, is `clumsy`.
+ */
 export function lintOpening(header: Header, sheet: Sheet): Problem[] {
-  return collect((broken) => {
+  return collect((broken, clumsy) => {
+    const tooLong = (much: number, what: keyof typeof A_LITTLE) => (much > LIMITS[what] + A_LITTLE[what] ? broken : clumsy);
     const gentle = sheet.tone === 'gentle';
     const { cast, plan } = header;
-    if (!header.title || countWords(header.title) > LIMITS.title) broken('title', `one to ${LIMITS.title} words`);
-    if (countWords(header.tagline) > LIMITS.tagline) broken('tagline', `at most ${LIMITS.tagline} words`);
+    const title = countWords(header.title), tagline = countWords(header.tagline);
+    if (!title) broken('title', `one to ${LIMITS.title} words`);
+    if (title > LIMITS.title) tooLong(title, 'title')('title', `one to ${LIMITS.title} words, not ${title}`);
+    if (tagline > LIMITS.tagline) tooLong(tagline, 'tagline')('tagline', `at most ${LIMITS.tagline} words, not ${tagline}`);
     const least = gentle ? LIMITS.gentleCastMin : LIMITS.castMin;
     if (cast.length < least || cast.length > LIMITS.castMax) broken('cast', `${least} to ${LIMITS.castMax} roles, not ${cast.length}`);
     if (cast.filter((r) => /^t\d/.test(r.body)).length < 2) broken('cast', 'at least two roles must be things from the photo');
@@ -89,9 +98,11 @@ export function lintOpening(header: Header, sheet: Sheet): Problem[] {
     if (body) broken('cast', `${body} plays two roles`);
     const voice = twice(cast.map((r) => r.voice));
     if (voice) broken('cast', `two roles have the voice ${voice}`);
-    for (const r of cast) if (countWords(r.intro) > LIMITS.intro) broken('cast', `the intro of ${r.id} has more than ${LIMITS.intro} words`);
+    for (const r of cast) if (countWords(r.intro) > LIMITS.intro) tooLong(countWords(r.intro), 'intro')('cast', `the intro of ${r.id} has more than ${LIMITS.intro} words`);
+    if (plan.length > LIMITS.scenesMax) tooLong(plan.length, 'scenesMax')('plan', `at most ${LIMITS.scenesMax} scenes, not ${plan.length}`);
     lintPlan(plan, gentle, broken);
-    for (const word of leaksIn(headerWords(header), gentle ? [] : sheet.secret)) broken('secret', `"${word}" in the header gives the answer away`);
+    const secret = gentle ? [] : sheet.secret, big = leaksIn([header.title, ...cast.flatMap((r) => [r.name, r.part])], secret);
+    for (const word of leaksIn(headerWords(header), secret)) (big.includes(word) ? broken : clumsy)('secret', `"${word}" in the header gives the answer away`);
   });
 }
 
@@ -100,7 +111,6 @@ function lintPlan(plan: PieceId[], gentle: boolean, broken: Report) {
   const count = (piece: PieceId) => plan.filter((p) => p === piece).length;
   if (plan[0] !== 'wake') broken('plan', 'the first scene must be wake');
   if (plan.at(-1) !== 'end') broken('plan', 'the last scene must be end');
-  if (plan.length > LIMITS.scenesMax) broken('plan', `at most ${LIMITS.scenesMax} scenes, not ${plan.length}`);
   for (const piece of ['wake', 'inside', 'truth', 'end'] as const) {
     if (count(piece) !== 1) broken('plan', `there must be exactly one ${piece}, not ${count(piece)}`);
   }

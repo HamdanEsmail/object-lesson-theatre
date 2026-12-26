@@ -26,6 +26,7 @@ const outcome = v.object({
   failed: v.optional(v.string()),
   calls: v.optional(v.array(call)),
   lost: v.optional(v.string()),
+  spared: v.optional(v.string()),
 });
 export const ending = outcome;
 export type Plan = Infer<typeof plan>;
@@ -53,12 +54,12 @@ async function open(ctx: MutationCtx, of: Owner, { reserve = 0, ...step }: Plan)
   return ctx.db.insert('steps', { ...of, ...step, startedAt: Date.now(), endedAt: null, micros: reserve });
 }
 
-export async function close(ctx: MutationCtx, { step, micros, note, partner, failed, calls, lost }: Ending) {
+export async function close(ctx: MutationCtx, { step, micros, note, partner, failed, calls, lost, spared }: Ending) {
   const row = await ctx.db.get(step);
   if (!row || row.endedAt !== null) return;
   const real = micros ?? row.micros;
   await book(ctx, real, -row.micros, false);
-  await ctx.db.patch(step, { endedAt: Date.now(), micros: real, ...(note && { note }), ...(partner && { partner }), ...(failed && { failed }), ...(calls?.length && { calls }), ...(lost && { lost }) });
+  await ctx.db.patch(step, { endedAt: Date.now(), micros: real, ...(note && { note }), ...(partner && { partner }), ...(failed && { failed }), ...(calls?.length && { calls }), ...(lost && { lost }), ...(spared && { spared }) });
 }
 
 export const begin = internalMutation({ args: { of: v.object(owner), step: plan }, handler: (ctx, { of, step }) => open(ctx, of, step) });
@@ -125,7 +126,7 @@ export class Log {
   }
 
   /** One step from start to end. */
-  async run<T>(step: Plan, work: () => Promise<Paid<T>>, about?: (value: T) => Pick<Ending, 'note' | 'partner' | 'lost'>): Promise<T> {
+  async run<T>(step: Plan, work: () => Promise<Paid<T>>, about?: (value: T) => Pick<Ending, 'note' | 'partner' | 'lost' | 'spared'>): Promise<T> {
     const id = await this.begin(step);
     try {
       const { value, ...spent } = await work();
