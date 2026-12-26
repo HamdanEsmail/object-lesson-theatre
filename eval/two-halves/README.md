@@ -10,9 +10,9 @@ December 27. "Why do eggs go hard when you cook them, but potatoes go soft?" In 
 | Seconds a question | 39 | 39 |
 | Cents of Claude a question | 7.4 | 7.1 |
 
-What was wrong: both first searches were about the first half of the question. What was missing was then looked for among the old pages, by the words of the whole question. And after three rounds the half that was proven went into the bin with the rest.
+What was wrong: the question was searched for as if it were one thing. Sometimes both searches were about its first half only (bananas, olive oil, cola, hot chocolate), sometimes about both at once, and hardly any page explains both. What was missing was then searched for, but its pages were picked by the words of the whole question, so they lost against the old ones. And after three rounds the half that was proven went into the bin with the rest.
 
-What changed: each half has its own search, and pages about one cannot push out pages about the other. A missing piece is measured by itself. When one half stays open after the third round, the other half is played.
+What changed: each half has its own search, and pages about one cannot push out pages about the other. Pages for a missing piece are picked by the words of that piece. When one half stays open after the third round, the other half is played.
 
 How far to trust it:
 
