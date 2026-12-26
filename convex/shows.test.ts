@@ -161,6 +161,20 @@ describe('a show', () => {
     expect(show.steps.find((s) => s.partner === 'Wikipedia')).toMatchObject({ key: 'search-2', note: 'Wikipedia' });
   });
 
+  test('a question with two halves is looked up twice, side by side, and both halves lie on the desk', async () => {
+    const page = (site: string, about: string): RawPage[] => [{ url: `https://${site}/`, title: about, markdown: Array.from({ length: 9 }, (_, i) => `Paragraph ${i} explains ${about}, because researchers have looked at it for a long time.`).join('\n\n') }];
+    const halves = ['why glass shatters', 'why plastic bends'], asked: string[] = [], desks: string[] = [];
+    instead.gate = () => ({ verdict: 'ok', why: null, question: 'Why does glass break but plastic bends?', search: ['why glass breaks', 'brittle fracture'], halves, say: null });
+    instead.search = ((wish: { query: string }) => (asked.push(wish.query), page(`${wish.query.split(' ')[1]}.edu`, wish.query))) as never;
+    instead.sheet = (ask: { user: { text: string }[] }) => (desks.push(ask.user.map((u) => u.text).join('\n')), structuredClone(bathSheet));
+    const { show } = await wholeShow(backend());
+    expect(asked.slice(0, 2)).toEqual(halves);
+    expect(show.steps.filter((s) => s.key === 'search')).toHaveLength(1);
+    expect(show.steps.find((s) => s.key === 'search')!.note).toBe('glass.edu, plastic.edu');
+    expect(desks[0]).toContain('glass.edu');
+    expect(desks[0]).toContain('plastic.edu');
+  });
+
   test('looks a third time when it is known what is still missing, and then gives up', async () => {
     const asked: string[] = [];
     instead.search = ((wish: { query: string }) => void asked.push(wish.query)) as never;

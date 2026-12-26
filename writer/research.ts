@@ -76,16 +76,14 @@ const KNOWN = [
   'vcahospitals.com', 'cornell.edu', 'rspca.org.uk', 'bluecross.org.uk',
 ];
 
-/**
- * The first time the places we know, in both ways of asking, and the whole web, side by side. The second time the whole web
- * in wider words, or, when the first reading said what it `lacks`, in those, and at the places we know too.
- */
-export function searchesFor({ search: [exact, wide] }: Pick<Gate, 'search'>, wider: boolean, lacks = ''): Search[] {
-  const wish = (query: string) => ({ query: query.slice(0, 300), limit: 10, safe: true, timeout: 11_000 });
-  // Naming those we do not want would take Firecrawl six seconds longer. `whatToRead` leaves them out.
-  if (wider && lacks) return [{ ...wish(lacks), includeDomains: KNOWN }, wish(lacks)];
+/** The first time the places we know, in both ways of asking, and the whole web, side by side. The second time the whole web in wider words. */
+export function searchesFor({ search: [exact, wide] }: Pick<Gate, 'search'>, wider: boolean): Search[] {
   return wider ? [wish(wide)] : [{ ...wish(exact), includeDomains: KNOWN }, { ...wish(wide), includeDomains: KNOWN }, wish(exact)];
 }
+/** One thing, at the places we know and in the whole web. */
+export const everywhere = (query: string): Search[] => [{ ...wish(query), includeDomains: KNOWN }, wish(query)];
+// Naming those we do not want would take Firecrawl six seconds longer. `whatToRead` leaves them out.
+const wish = (query: string): Search => ({ query: query.slice(0, 300), limit: 10, safe: true, timeout: 11_000 });
 
 const isNoise = (site: string) => NOISE.some((n) => site === n || site.endsWith(`.${n}`));
 
@@ -128,21 +126,31 @@ export function pickPages(raw: RawPage[], question: string): Page[] {
     return [{ page: { url: r.url, title, site: siteName(site), text, ...(aside && { aside }) }, worth }];
   });
   const seen = new Set<string>();
+  return onTheDesk(
+    pages
+      .sort((a, b) => b.worth - a.worth)
+      .map(({ page }) => page)
+      .filter(({ url, site }) => {
+        // every article of the encyclopedia has its own subject and its own authors
+        const place = site === 'Wikipedia' ? url : site;
+        return !seen.has(place) && seen.add(place);
+      }),
+  );
+}
+/** As much as the writer of the sheet can read. */
+function onTheDesk(pages: Page[]): Page[] {
   let left = LETTERS_IN_ALL;
-  return pages
-    .sort((a, b) => b.worth - a.worth)
-    .filter(({ page: { url, site } }) => {
-      // every article of the encyclopedia has its own subject and its own authors
-      const place = site === 'Wikipedia' ? url : site;
-      return !seen.has(place) && seen.add(place);
-    })
-    .slice(0, MOST_PAGES)
-    .flatMap(({ page }) => {
-      if (left < FEWEST_LETTERS) return [];
-      const text = page.text.slice(0, left);
-      left -= text.length;
-      return [{ ...page, text }];
-    });
+  return pages.slice(0, MOST_PAGES).flatMap((page) => {
+    if (left < FEWEST_LETTERS) return [];
+    const text = page.text.slice(0, left);
+    left -= text.length;
+    return [{ ...page, text }];
+  });
+}
+/** The pages about the one thing and those about the other, in turn, so that neither pushes the other off the desk. */
+export function inTurn(halves: Page[][]): Page[] {
+  const longest = Math.max(...halves.map((h) => h.length)), all = Array.from({ length: longest }, (_, i) => halves.flatMap((h) => h[i] ?? [])).flat();
+  return onTheDesk(all.filter((p, i) => all.findIndex((q) => q.url === p.url) === i));
 }
 /**
  * The first pages knew one half of the answer, the later ones were looked up for the other half. Those of the first that `helps`

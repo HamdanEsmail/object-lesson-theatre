@@ -41,6 +41,11 @@ describe('gateAsk', () => {
     expect(read({ search: [] }).search).toEqual(['Why is the sky blue?', 'Why is the sky blue?']);
   });
 
+  it('has a search for each half of a question with two halves', () => {
+    expect(read({ halves: [' why glass shatters ', 'why plastic bends'] }).halves).toEqual(['why glass shatters', 'why plastic bends']);
+    for (const halves of [[], ['why glass shatters'], ['why glass shatters', ' ']]) expect(read({ halves })).not.toHaveProperty('halves');
+  });
+
   it('says no in our own words only', () => {
     const no = read({ verdict: 'no', why: 'care' });
     expect(no.say).toContain('somebody you trust');

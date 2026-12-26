@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bathSheet } from '../shared/examples/bath';
 import { checkQuotes, isOnPage, isSolid, bare } from './quotes';
-import { type Page, type RawPage, bothHalves, enoughPages, isShop, pickPages, plentyOfPages, searchesFor, tidy, trust, whatToRead } from './research';
+import { type Page, type RawPage, bothHalves, enoughPages, everywhere, inTurn, isShop, pickPages, plentyOfPages, searchesFor, tidy, trust, whatToRead } from './research';
 
 const filler = (about: string, n: number) => Array.from({ length: n }, (_, i) => `Paragraph ${i} tells more about ${about} because researchers have looked at it for a long time.`).join('\n\n');
 const raw = (url: string, markdown: string, title = 'A page'): RawPage => ({ url, title, markdown });
@@ -17,9 +17,9 @@ describe('searchesFor', () => {
     expect(known!.includeDomains!.every((site) => trust(`https://${site}/`) > 1)).toBe(true);
     expect(web!.includeDomains).toBeUndefined();
     expect(searchesFor(gate, true)).toMatchObject([{ query: gate.search[1] }]);
-    const [here, everywhere] = searchesFor(gate, true, 'nerve damage no wrinkles');
-    expect([here!.query, everywhere!.query]).toEqual(['nerve damage no wrinkles', 'nerve damage no wrinkles']);
-    expect([here!.includeDomains, everywhere!.includeDomains]).toEqual([known!.includeDomains, undefined]);
+    const [here, web2] = everywhere('nerve damage no wrinkles');
+    expect([here!.query, web2!.query]).toEqual(['nerve damage no wrinkles', 'nerve damage no wrinkles']);
+    expect([here!.includeDomains, web2!.includeDomains]).toEqual([known!.includeDomains, undefined]);
   });
 });
 
@@ -137,6 +137,21 @@ describe('pickPages', () => {
     const pages = pickPages(many, question);
     expect(pages.length).toBeLessThanOrEqual(5);
     expect(pages.reduce((n, p) => n + p.text.length, 0)).toBeLessThanOrEqual(28_000);
+  });
+});
+
+describe('inTurn', () => {
+  const page = (site: string, letters = 100): Page => ({ url: `https://${site}/`, title: site, site, text: 'a'.repeat(letters) });
+  const sites = (pages: Page[]) => pages.map((p) => p.site);
+  it('gives both halves of a question a place on the desk', () => {
+    const bread = ['a.edu', 'b.edu', 'c.edu', 'd.edu', 'e.edu'].map((s) => page(s));
+    expect(sites(inTurn([bread, [page('biscuit.org'), page('a.edu'), page('crisp.org')]]))).toEqual(['a.edu', 'biscuit.org', 'b.edu', 'c.edu', 'crisp.org']);
+    expect(sites(inTurn([[], [page('biscuit.org')]]))).toEqual(['biscuit.org']);
+    expect(inTurn([[], []])).toEqual([]);
+  });
+  it('never sends more than the budget', () => {
+    const long = (name: string) => [1, 2, 3].map((n) => page(`${name}${n}.edu`, 7000));
+    expect(inTurn([long('a'), long('b')]).reduce((n, p) => n + p.text.length, 0)).toBe(28_000);
   });
 });
 

@@ -1,7 +1,7 @@
 import { v } from 'convex/values';
 import {
-  type Gap, type Gate, type Page, type RawPage, bothHalves, checkQuotes, enoughPages, gateAsk, grumbleAsk, isGap, isSolid, pickPages, searchesFor, sheetAsk,
-  shuffleChoices,
+  type Gap, type Gate, type Page, type RawPage, type Search, bothHalves, checkQuotes, enoughPages, everywhere, gateAsk, grumbleAsk, inTurn, isGap, isSolid, pickPages,
+  searchesFor, sheetAsk, shuffleChoices,
 } from '../../writer';
 import type { Sheet } from '../../shared/types';
 import { internal } from '../_generated/api';
@@ -53,37 +53,46 @@ export const prepare = internalAction({
  */
 export async function answer(log: Pick<Log, 'run'>, crew: Crew, gate: Gate, gentle: boolean, note: (what: string, text: string) => Promise<unknown>): Promise<{ sheet: Sheet | null; read: number }> {
   const raw: RawPage[] = [];
+  let times = 0;
   // A page about dementia does not say "Grandpa": the words of the searches know it too.
-  let about = [gate.question, ...gate.search].join(' '), times = 0;
-  const read = async (wider: boolean, lacks = ''): Promise<Page[]> => {
-    about = `${about} ${lacks}`;
-    // What is missing stays among us: this is read before the vote.
-    const label = lacks ? 'One piece is still missing, so reading on' : wider ? 'Looking further afield' : 'Reading what good sources say';
+  const whole = [gate.question, ...gate.search].join(' ');
+  /** Searches for one thing, or for several side by side: `about` is how one knows a page that helps with it. */
+  const read = async (label: string, wishes: { search: Search[]; about: string }[]): Promise<Page[]> => {
+    const picked = (found: RawPage[][]) => inTurn(found.map((pages, i) => pickPages(pages, wishes[i]!.about)));
     const found = await log.run(
       { key: `search${times++ ? `-${times}` : ''}`, label, partner: 'Firecrawl' },
-      async () => ({ value: await crew.search(searchesFor(gate, wider, lacks), about, raw.map((r) => r.url)), micros: 0 }),
+      async () => ({ value: await Promise.all(wishes.map(({ search, about }) => crew.search(search, about, raw.map((r) => r.url)))), micros: 0 }),
       (found) => {
-        const good = pickPages(found, about);
-        return good.length ? broughtBy(found, good) : { lost: 'no page that can be trusted' };
+        const good = picked(found);
+        return good.length ? broughtBy(found.flat(), good) : { lost: 'no page that can be trusted' };
       },
     );
-    raw.push(...found);
-    return pickPages(raw, about);
+    raw.push(...found.flat());
+    return picked(found);
   };
-  const lookUp = async (titles: string[]): Promise<Page[]> => {
+  const readFirst = () =>
+    read('Reading what good sources say', gate.halves ? gate.halves.map((half) => ({ search: everywhere(half), about: `${gate.question} ${half}` })) : [{ search: searchesFor(gate, false), about: whole }]);
+  const readWider = async (): Promise<Page[]> => {
+    await read('Looking further afield', [{ search: searchesFor(gate, true), about: whole }]);
+    return pickPages(raw, whole);
+  };
+  // What is missing stays among us: this is read before the vote. From here on only the missing piece counts: measured by the
+  // whole question, the pages that explain it look worse than those that did not help.
+  const readOn = (lacks: string) => read('One piece is still missing, so reading on', [{ search: everywhere(lacks), about: `${gate.question} ${lacks}` }]);
+  const lookUp = async (titles: string[], lacks: string): Promise<Page[]> => {
     const found = await log.run(
       { key: `search-${++times}`, label: 'One piece is still missing, so asking the encyclopedia', partner: 'Wikipedia' },
       async () => ({ value: await crew.articles(titles), micros: 0 }),
       (pages) => (pages.length ? { note: 'Wikipedia' } : { lost: 'no such article' }),
     );
     raw.push(...found);
-    return pickPages(found, [about, ...titles].join(' '));
+    return pickPages(found, [lacks || whole, ...titles].join(' '));
   };
   let wide = false, looked = false;
-  let pages = await read(false).catch((error) => (report(error, 'search'), []));
+  let pages = await readFirst().catch((error) => (report(error, 'search'), []));
   if (!enoughPages(pages)) {
     wide = true;
-    pages = await read(true).catch((error) => (report(error, 'search'), pages));
+    pages = await readWider().catch((error) => (report(error, 'search'), pages));
   }
   // Twice for a sheet that stands on too little. A third time only when it is known what is still missing: that is asked quickly.
   for (let round = 1; round <= 3 && pages.length; round++) {
@@ -100,12 +109,12 @@ export async function answer(log: Pick<Log, 'run'>, crew: Crew, gate: Gate, gent
     if (isGap(sheet)) {
       if (round === 3 || (round === 2 && !sheet.lacks)) break;
       const { lacks, helps, articles } = sheet, known: Page[] = pages;
-      const named: Page[] = articles && !looked ? await lookUp(articles).catch((error): Page[] => (report(error, 'encyclopedia'), [])) : [];
+      const named: Page[] = articles && !looked ? await lookUp(articles, lacks).catch((error): Page[] => (report(error, 'encyclopedia'), [])) : [];
       looked ||= named.length > 0;
-      const more = named.length ? named : await read(true, lacks).catch((): Page[] => []);
+      const more = named.length ? named : await (lacks ? readOn(lacks) : readWider()).catch((): Page[] => []);
       pages = more.length ? bothHalves(known, more, helps) : known;
     } else if (round === 2) break;
-    else if (!wide) pages = await read(true).catch(() => pages);
+    else if (!wide) pages = await readWider().catch(() => pages);
   }
   return { sheet: null, read: raw.length };
 }

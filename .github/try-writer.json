@@ -2,7 +2,7 @@
   "name": "15-two-halves",
   "library": "tinyfish",
   "research": {
-    "arm": "before",
+    "arm": "after",
     "questions": [
       "Why do onions make you cry, but garlic doesn't?",
       "Why does popcorn pop, but sweetcorn doesn't?",
