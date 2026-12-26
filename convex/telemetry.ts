@@ -2,8 +2,7 @@ import { v } from 'convex/values';
 import { writeScene } from '../writer';
 import { internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
-import { type MutationCtx, type QueryCtx, internalAction, internalQuery } from './_generated/server';
-import { isGuest } from './lib/limits';
+import { type MutationCtx, type QueryCtx, internalAction, internalMutation, internalQuery } from './_generated/server';
 import { post, posted } from './lib/report';
 import { stepsOf } from './lib/steps';
 import { SECOND } from './lib/time';
@@ -25,7 +24,7 @@ export const film = internalQuery({
     const show = await ctx.db.get(id);
     if (!show) return null;
     const steps = [...(show.photo ? await stepsOf(ctx, { photo: show.photo }) : []), ...(await stepsOf(ctx, { show: id }))];
-    return traceOf(show, steps, (await isOurs(ctx, show)) ? await wordsOf(ctx, show) : undefined);
+    return traceOf(show, steps, show.ours ? await wordsOf(ctx, show) : undefined);
   },
 });
 
@@ -38,8 +37,14 @@ export const send = internalAction({
   },
 });
 
-/** tools/real-show.mjs has asked for it, with the key of the house. Then nobody's words are in it but ours, and Sentry may show them. */
-const isOurs = async (ctx: { db: QueryCtx['db'] }, { device }: Doc<'shows'>) => device.startsWith('real-show-') && (await isGuest(ctx, device));
+/** For tools/real-show.mjs, which has the key of the house: nobody's words are in this film but ours, so Sentry may show them. */
+export const ours = internalMutation({
+  args: { code: v.string() },
+  handler: async (ctx, { code }) => {
+    const show = await ctx.db.query('shows').withIndex('by_code', (q) => q.eq('code', code)).unique();
+    if (show) await ctx.db.patch(show._id, { ours: true });
+  },
+});
 
 /** What the agents have said to each other in a film of our own, put together from what is left of it in the database. */
 async function wordsOf(ctx: { db: QueryCtx['db'] }, show: Doc<'shows'>): Promise<Words> {
@@ -53,7 +58,9 @@ async function wordsOf(ctx: { db: QueryCtx['db'] }, show: Doc<'shows'>): Promise
     const [who, n = '1'] = key.split('-');
     switch (who) {
       case 'gate': return { asked: show.asked, said: `Let it in: ${show.question}` };
-      case 'sheet': return lost || !sheet ? null : { asked: `${show.question}\n\n[the pages: ${sheet.sources.map((s) => s.site).join(', ')}]`, said: [sheet.answer, ...sheet.facts.map((f) => `- ${f.say} ("${f.quote}")`)].join('\n') };
+      case 'sheet':
+        if (lost) return { asked: show.question, said: draft(`sheet ${n}`) };
+        return sheet ? { asked: `${show.question}\n\n[the pages: ${sheet.sources.map((s) => s.site).join(', ')}]`, said: [sheet.answer, ...sheet.facts.map((f) => `- ${f.say} ("${f.quote}")`)].join('\n') } : null;
       case 'grumble': return show.grumbles.length ? { asked: `${show.question}\n\n[the things on the table]`, said: show.grumbles.map((g) => `${g.thing}: ${g.text}`).join('\n') } : null;
       case 'script': {
         const problems = n === '2' ? `\n\nThis first version cannot be played as it is:\n${draft('problems of script 1')}` : '';

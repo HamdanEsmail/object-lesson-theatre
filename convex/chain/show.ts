@@ -1,6 +1,6 @@
 import { v } from 'convex/values';
 import {
-  type Gate, type Page, type RawPage, bothHalves, checkQuotes, enoughPages, gateAsk, grumbleAsk, isGap, isSolid, pickPages, searchesFor, sheetAsk,
+  type Gap, type Gate, type Page, type RawPage, bothHalves, checkQuotes, enoughPages, gateAsk, grumbleAsk, isGap, isSolid, pickPages, searchesFor, sheetAsk,
   shuffleChoices,
 } from '../../writer';
 import type { Sheet } from '../../shared/types';
@@ -32,7 +32,8 @@ export const prepare = internalAction({
       const gentle = gate.verdict === 'quiet';
       await ctx.runMutation(internal.shows.passGate, { show, question: gate.question, gentle, hint: gentle ? gate.say : null });
 
-      const { sheet, read } = await answer(log, crew, gate, gentle);
+      const note = (what: string, text: string) => ctx.runMutation(internal.shows.saveDraft, { show, drafts: [{ what, text }] });
+      const { sheet, read } = await answer(log, crew, gate, gentle, note);
       if (!sheet) return void (await ctx.runMutation(internal.shows.giveUp, { show, kind: 'no-sources', say: read ? NO_SOURCES : NO_ANSWER, why: read ? 'no good sources' : 'no pages at all' }));
       await ctx.runMutation(internal.shows.answered, { show, sheet: shuffleChoices(sheet, row.seed) });
     } catch (error) {
@@ -50,7 +51,7 @@ export const prepare = internalAction({
  * the writer of the sheet knows what its articles are called. Only then the whole web is searched again.
  * No sheet: nothing to trust among the pages that were `read`.
  */
-async function answer(log: Log, crew: Crew, gate: Gate, gentle: boolean): Promise<{ sheet: Sheet | null; read: number }> {
+async function answer(log: Log, crew: Crew, gate: Gate, gentle: boolean, note: (what: string, text: string) => Promise<unknown>): Promise<{ sheet: Sheet | null; read: number }> {
   const raw: RawPage[] = [];
   // A page about dementia does not say "Grandpa": the words of the searches know it too.
   let about = [gate.question, ...gate.search].join(' '), times = 0;
@@ -94,6 +95,7 @@ async function answer(log: Log, crew: Crew, gate: Gate, gentle: boolean): Promis
     );
     const checked = isGap(sheet) ? null : proven(sheet, pages);
     if (checked) return { sheet: checked, read: raw.length };
+    await note(`sheet ${round}, of no use`, whyNot(sheet, pages));
     // A question has two halves sometimes, and the first pages knew only one of them.
     if (isGap(sheet)) {
       if (round === 3 || (round === 2 && !sheet.lacks)) break;
@@ -107,6 +109,13 @@ async function answer(log: Log, crew: Crew, gate: Gate, gentle: boolean): Promis
   }
   return { sheet: null, read: raw.length };
 }
+
+/** For the builder: what was in hand, and what the writer of the sheet has missed. */
+const whyNot = (sheet: Sheet | Gap, pages: Page[]): string =>
+  [
+    ...(isGap(sheet) ? [`missing: ${sheet.lacks}`, `articles: ${sheet.articles?.join(', ') ?? 'none'}`, `pages that help: ${sheet.helps?.join(', ') || 'none'}`] : [`quotes that are on no page: ${checkQuotes(sheet, pages).lost.length} of ${sheet.facts.length}`]),
+    '', ...pages.map((p) => `- ${p.url}, ${p.text.length} letters${p.aside ? ', beside the point' : ''}`),
+  ].join('\n');
 
 /** What is left of a sheet when every quote has been looked for on its page. null: that is too little for a film. */
 function proven(sheet: Sheet, pages: Page[]): Sheet | null {

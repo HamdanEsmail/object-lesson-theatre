@@ -86,6 +86,7 @@ async function order() {
   const table = wish.photo === 'breakfast' ? { table: 'breakfast' } : { photoId: await photograph(wish.photo) };
   const asked = await client.mutation(api.shows.ask, { device, ...table, question: wish.question, kind: wish.film });
   if (asked.no) throw new Error(asked.no.say);
+  convex('run', 'telemetry:ours', JSON.stringify({ code: asked.code })); // our own words may be read in Sentry
   return asked;
 }
 

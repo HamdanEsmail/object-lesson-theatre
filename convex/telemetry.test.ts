@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { bathScript, bathSheet } from '../shared/examples/bath';
 import { api, internal } from './_generated/api';
 import type { Call } from './lib/calls';
@@ -73,17 +73,18 @@ describe('a film is one trace', () => {
 });
 
 describe('what leaves the house', () => {
-  const QUESTION = 'Why do Grandma’s fingers go wrinkly?', GUEST = 'real-show-1';
-  async function filmOf(t: Backend, device: string) {
-    const { code } = (await t.mutation(api.shows.ask, { device, table: 'breakfast', question: QUESTION, kind: 'detective' })) as { code: string };
-    expect((await theEnd(t, code)).status).toBe('done');
+  const QUESTION = 'Why do Grandma’s fingers go wrinkly?';
+  async function filmOf(t: Backend, ours = false) {
+    const { code } = (await t.mutation(api.shows.ask, { device: DEVICE, table: 'breakfast', question: QUESTION, kind: 'detective' })) as { code: string };
+    if (ours) await t.mutation(internal.telemetry.ours, { code });
+    await theEnd(t, code);
     const show = await t.run((ctx) => ctx.db.query('shows').withIndex('by_code', (q) => q.eq('code', code)).unique());
     return (await t.query(internal.telemetry.film, { show: show!._id }))!;
   }
 
   test('of a visitor’s film: who, when, how much, and why something was thrown away, but not a word', async () => {
     instead.script = (a: { user: unknown[] }) => (a.user.length === 3 ? bathScript.replace('TITLE: The Big Soak', 'TITLE: The Nerve') : bathScript);
-    const trace = await filmOf(backend(), DEVICE);
+    const trace = await filmOf(backend());
     const agents = new Set(trace.spans.filter((s) => s.op === 'gen_ai.invoke_agent').map((s) => s.data['gen_ai.agent.name']));
     expect(agents).toEqual(new Set(['Doorkeeper', 'Researcher', 'Comedian', 'Playwright', 'Checker']));
     expect(trace.spans.filter((s) => s.data['film.step'] === 'script-1' && s.data['film.thrown_away']).map((s) => s.data['film.thrown_away'])).toEqual(['secret: "…" in the header gives the answer away']);
@@ -92,16 +93,16 @@ describe('what leaves the house', () => {
   });
 
   test('of a film that we have asked for ourselves: also what was said', async () => {
-    const t = backend();
-    vi.stubEnv('DOOR', 'open-sesame');
-    await t.mutation(api.house.door, { device: GUEST, code: 'open-sesame' });
-    const trace = await filmOf(t, GUEST), said = (agent: string) => trace.spans.filter((s) => s.op === 'gen_ai.chat' && s.data['gen_ai.agent.name'] === agent).map((s) => String(s.data['gen_ai.output.messages']));
+    const trace = await filmOf(backend(), true), said = (agent: string) => trace.spans.filter((s) => s.op === 'gen_ai.chat' && s.data['gen_ai.agent.name'] === agent).map((s) => String(s.data['gen_ai.output.messages']));
     expect(trace.spans.find((s) => s.op === 'gen_ai.chat')!.data['gen_ai.input.messages']).toContain('Grandma');
     expect(said('Playwright')[0]).toContain('The Big Soak');
     expect(said('Checker').every((s) => s.includes('FINE'))).toBe(true);
   });
 
-  test('of a stranger who only calls himself like us: not a word either', async () => {
-    expect(JSON.stringify(await filmOf(backend(), GUEST))).not.toContain('Grandma');
+  test('of our own question that nobody could answer: what was missing', async () => {
+    instead.sheet = () => ({ lacks: 'why do biscuits go soft', articles: ['Staling'] });
+    const { spans, tags } = await filmOf(backend(), true);
+    expect(tags.outcome).toBe('no-sources');
+    expect(spans.filter((s) => s.description.startsWith('chat claude-sonnet')).map((s) => String(s.data['gen_ai.output.messages']))).toEqual(Array(3).fill(expect.stringContaining('missing: why do biscuits go soft')));
   });
 });

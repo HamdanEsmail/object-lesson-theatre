@@ -74,6 +74,8 @@ export default defineSchema({
     curtainAt: v.optional(v.number()),
     doneAt: v.optional(v.number()),
     keep: v.boolean(),
+    /** We have asked for it ourselves, to look at our own work. Only then its words may be read outside of this house. */
+    ours: v.optional(v.boolean()),
     expiresAt: v.number(),
   })
     .index('by_code', ['code'])
