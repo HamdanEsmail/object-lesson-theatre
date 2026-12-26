@@ -5,6 +5,11 @@ name: Real show
 # notes/shows, together with the voices, so that the show can be played again without paying for it twice.
 on:
   workflow_dispatch:
+    inputs:
+      lately:
+        description: Make no show, only write down what the films of the last day have gone through (free, without a word of the visitors)
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -26,7 +31,7 @@ jobs:
       - name: Make the show
         env:
           CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
-        run: node tools/real-show.mjs .github/real-show.json /tmp/shows
+        run: ${{ inputs.lately && 'node tools/lately.mjs /tmp/shows' || 'node tools/real-show.mjs .github/real-show.json /tmp/shows' }}
       - name: Leave it on its own branch
         if: always()
         run: if [ -d /tmp/shows ]; then tools/leave.sh notes/shows /tmp/shows "A real show" keep; fi
