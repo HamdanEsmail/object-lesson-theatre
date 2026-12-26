@@ -49,7 +49,8 @@ export function traceOf(show: Film, steps: Work[], words: Words = () => null) {
   const spanOf = (parent_span_id: string, { from, to, status = 'ok', data, ...rest }: Span) => ({
     trace_id, span_id: hex(16), parent_span_id, ...rest, status, start_timestamp: from / SECOND, timestamp: to / SECOND, data: { ...all, ...data } as Data,
   });
-  const whatBecameOf = (s: Work) => ({ 'film.step': s.key, ...(s.micros > 0 && { 'film.cents': centsOf([s]) }), ...(s.failed && { 'film.failed': true }), ...(s.lost && { 'film.thrown_away': s.lost }), ...(s.spared && { 'film.spared': s.spared }) });
+  const verdictOn = (s: Work) => ({ ...(s.lost && { 'film.thrown_away': s.lost }), ...(s.spared && { 'film.spared': s.spared }) });
+  const whatBecameOf = (s: Work) => ({ 'film.step': s.key, ...(s.micros > 0 && { 'film.cents': centsOf([s]) }), ...(s.failed && { 'film.failed': true }), ...verdictOn(s) });
 
   const tool = (parent: string, agent: string, s: Work) => {
     const { name, about } = toolOf(s) ?? { name: s.key, about: s.partner }, said = words(s);
@@ -58,12 +59,13 @@ export function traceOf(show: Film, steps: Work[], words: Words = () => null) {
       data: { 'gen_ai.operation.name': 'execute_tool', 'gen_ai.agent.name': agent, 'gen_ai.tool.name': name, 'gen_ai.tool.description': about, 'film.partner': s.partner, ...whatBecameOf(s), ...(said && { 'gen_ai.tool.call.arguments': JSON.stringify({ about: said.asked }), 'gen_ai.tool.call.result': said.said }) },
     });
   };
+  /** The status is that of the call. That nobody could use its answer stands beside it, so that tokens for nothing can be added up. */
   const chats = (parent: string, agent: string, s: Work) =>
     (s.calls ?? []).map((c, i, tries) => {
-      const said = i === tries.length - 1 ? words(s) : null;
+      const last = i === tries.length - 1, said = last ? words(s) : null;
       return spanOf(parent, {
         from: c.from, to: c.to, op: 'gen_ai.chat', description: `chat ${c.model}`, status: statusOf(c),
-        data: { 'gen_ai.agent.name': agent, ...chatOf(c), 'film.step': s.key, ...(tries.length > 1 && { 'film.try': i + 1 }), ...(said && { 'gen_ai.input.messages': message('user', said.asked), 'gen_ai.output.messages': message('assistant', said.said) }) },
+        data: { 'gen_ai.agent.name': agent, ...chatOf(c), 'film.step': s.key, ...(tries.length > 1 && { 'film.try': i + 1 }), ...(last && verdictOn(s)), ...(said && { 'gen_ai.input.messages': message('user', said.asked), 'gen_ai.output.messages': message('assistant', said.said) }) },
       });
     });
   const run = (agent: string, own: Work[]) => {

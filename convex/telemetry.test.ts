@@ -41,6 +41,16 @@ describe('a film is one trace', () => {
     expect(trace.spans[0]).toMatchObject({ status: 'ok', data: { 'film.rounds': 2 } });
   });
 
+  test('tokens for nothing can be counted: the call says what became of its answer, although the call itself went well', () => {
+    const { spans } = traceOf(soap, [
+      step('sheet', 'Claude', 8, 13, { lost: 'a piece of the answer is missing', calls: [call(8, 9, { failed: 'HTTP 529', stop: undefined }), call(10, 13)] }),
+      step('sheet-2', 'Claude', 14, 30, { spared: 'only one half of the question is answered', calls: [call(14, 30)] }), step('gate', 'Claude', 0, 1, { calls: [call(0, 1)] }),
+    ]);
+    expect(spans.filter((s) => s.op === 'gen_ai.chat').map((s) => [s.status, s.data['film.thrown_away'], s.data['film.spared']])).toEqual([
+      ['internal_error', undefined, undefined], ['ok', 'a piece of the answer is missing', undefined], ['ok', undefined, 'only one half of the question is answered'], ['ok', undefined, undefined],
+    ]);
+  });
+
   test('tokens as Sentry counts them: what came from the cache is a part of the input', () => {
     const [, chat] = traceOf(soap, [step('script-1', 'Claude', 30, 80, { calls: [call(30, 80, { first: AT + 74_000, tokens: { in: 100, read: 9000, written: 400, out: 5000, thought: 4000 } })] })]).spans;
     expect(chat!.data).toMatchObject({
@@ -87,7 +97,7 @@ describe('what leaves the house', () => {
     const trace = await filmOf(backend());
     const agents = new Set(trace.spans.filter((s) => s.op === 'gen_ai.invoke_agent').map((s) => s.data['gen_ai.agent.name']));
     expect(agents).toEqual(new Set(['Doorkeeper', 'Researcher', 'Comedian', 'Playwright', 'Checker']));
-    expect(trace.spans.filter((s) => s.data['film.step'] === 'script-1' && s.data['film.thrown_away']).map((s) => s.data['film.thrown_away'])).toEqual(['secret: "…" in the header gives the answer away']);
+    expect(trace.spans.filter((s) => s.data['film.step'] === 'script-1' && s.data['film.thrown_away']).map((s) => [s.op, s.data['film.thrown_away']])).toEqual(['gen_ai.invoke_agent', 'gen_ai.chat'].map((op) => [op, 'secret: "…" in the header gives the answer away']));
     const sent = JSON.stringify(trace);
     for (const word of ['Grandma', 'wrinkly', 'nerve', 'Nerve', 'Soak', bathSheet.answer, bathSheet.facts[0]!.say, 'gen_ai.input.messages', 'gen_ai.tool.call', 'binghamton', DEVICE]) expect(sent, word).not.toContain(word);
   });
