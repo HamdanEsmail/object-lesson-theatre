@@ -50,11 +50,15 @@ helps: with enough false, the numbers of the pages that do explain a piece of th
 
 const GENTLE = `This question is serious. The film will be quiet and has no vote: leave ask empty and choices and secret empty. Name the thing by its plain word. Say what is known, whose fault it is not, and what helps, as far as the pages say so. Promise nothing and give no advice for a single person. tryIt is null.`;
 
+/** The third time nobody looks any further, and one half that is proven is worth a film. */
+const LAST = `There will be no more pages. If they explain one half of the question and not the other, do not refuse: enough is true, and the whole sheet is about the half they explain, answer, chain, ask and choices too. half: the question about this half alone, as the family would ask it ("Why does glass shatter?"). doubt: one sentence that says which half stays open, because we found no page about it that we trust. Never guess it. enough is false only when they explain neither half.`;
+
 const SCHEMA = obj({
   enough: yes('do the passages explain it?'),
   lacks: str('a search for what is missing, or empty'),
   articles: list(str(), 'titles of Wikipedia articles, or empty'),
   helps: list(int(), 'pages that explain a piece of it'),
+  half: str('normally empty'),
   facts: list(obj({ id: str('f1, f2, …'), kind: one(KINDS), quote: str(), say: str(), page: int() })),
   chain: list(obj({ fact: str(), simply: str() })),
   ordered: yes('does every step happen after the one before it?'),
@@ -73,6 +77,7 @@ interface Answer {
   lacks?: string;
   articles?: string[];
   helps?: number[];
+  half?: string;
   facts: { id: string; kind: Fact['kind']; quote: string; say: string; page: number }[];
   chain: { fact: string; simply: string }[];
   ordered?: boolean;
@@ -96,8 +101,8 @@ export interface Gap {
 }
 export const isGap = (answer: Sheet | Gap): answer is Gap => 'lacks' in answer;
 
-/** The quotes still have to go through `checkQuotes`. */
-export function sheetAsk(question: string, pages: Page[], gentle: boolean): Ask<Sheet | Gap> {
+/** The quotes still have to go through `checkQuotes`. `last`: the question has two halves, and no more pages will come. */
+export function sheetAsk(question: string, pages: Page[], gentle: boolean, last = false): Ask<Sheet | Gap> {
   return {
     name: 'sheet',
     model: 'claude-sonnet-5-6',
@@ -106,14 +111,14 @@ export function sheetAsk(question: string, pages: Page[], gentle: boolean): Ask<
     system: SYSTEM,
     user: [
       ...pages.map((p, i) => text(`Page ${i + 1}, ${p.site}, "${p.title}"\n${quoteIn('page', p.text)}`)),
-      text(`${gentle ? `${GENTLE}\n\n` : ''}The family asks:\n${quoteIn('question', question)}`),
+      text(`${gentle ? `${GENTLE}\n\n` : ''}${last ? `${LAST}\n\n` : ''}The family asks:\n${quoteIn('question', question)}`),
     ],
     schema: SCHEMA,
-    read: (answer) => readSheet(readJson<Answer>('sheet', answer), question, pages, gentle),
+    read: (answer) => readSheet(readJson<Answer>('sheet', answer), question, pages, gentle, last),
   };
 }
 
-function readSheet(a: Answer, question: string, pages: Page[], gentle: boolean): Sheet | Gap {
+function readSheet(a: Answer, question: string, pages: Page[], gentle: boolean, last: boolean): Sheet | Gap {
   if (!a.enough) {
     const articles = (a.articles ?? []).map((t) => t.trim().slice(0, 80)).filter(Boolean).slice(0, 3);
     return { lacks: a.lacks?.trim().slice(0, 120) ?? '', ...(articles.length && { articles }), ...(a.helps && { helps: a.helps.flatMap((n) => pages[n - 1]?.url ?? []) }) };
@@ -131,9 +136,10 @@ function readSheet(a: Answer, question: string, pages: Page[], gentle: boolean):
     if (!a.ask.trim()) throw bad('there is nothing to vote on');
   }
   const simply = new Map(a.chain.map((c) => [c.fact, c.simply.trim()]));
+  const half = last && a.half?.trim();
   const doubtFact = a.doubt?.fact ? id.get(a.doubt.fact) : undefined;
   return {
-    question,
+    question: half || question, ...(half && { half: true as const }),
     tone: gentle ? 'gentle' : 'playful',
     answer: a.answer.trim(),
     facts: facts.map((f, i) => ({ id: `f${i + 1}`, kind: f.kind, say: f.say.trim(), ...(simply.get(f.id) && { simply: simply.get(f.id)! }), quote: f.quote.trim(), source: f.page - 1 })),

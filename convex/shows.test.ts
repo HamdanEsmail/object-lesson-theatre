@@ -175,6 +175,15 @@ describe('a show', () => {
     expect(desks[0]).toContain('plastic.edu');
   });
 
+  test('when one half of the question stays open to the end, the other half is played', async () => {
+    const question = 'Why does glass break but plastic bends?', desks: string[] = [];
+    instead.gate = () => ({ verdict: 'ok', why: null, question, search: [question, question], halves: [question, question], say: null });
+    instead.sheet = (ask: { user: { text: string }[] }) => (desks.push(ask.user.at(-1)!.text), desks.length < 3 ? { lacks: 'why plastic bends', helps: [] } : { ...structuredClone(bathSheet), question: 'Why does glass break?', half: true });
+    const { show } = await wholeShow(backend());
+    expect(show).toMatchObject({ status: 'done', question });
+    expect(desks.map((d) => d.includes('no more pages'))).toEqual([false, false, true]);
+  });
+
   test('looks a third time when it is known what is still missing, and then gives up', async () => {
     const asked: string[] = [];
     instead.search = ((wish: { query: string }) => void asked.push(wish.query)) as never;

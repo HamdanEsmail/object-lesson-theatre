@@ -74,6 +74,8 @@ export interface SheetChoice {
 /** Everything the play may claim. */
 export interface Sheet {
   question: string;
+  /** The visitor's question had two halves, and only this one could be proven. `doubt` names the other. */
+  half?: true;
   tone: Tone;
   /** Two sentences a ten-year-old understands. */
   answer: string;

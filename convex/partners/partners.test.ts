@@ -216,6 +216,11 @@ describe('TinyFish', () => {
     expect(asked.some((a) => a.url.includes('tinyfish'))).toBe(false);
     expect(asked.some((a) => a.url.includes('wikipedia'))).toBe(true);
   });
+  test('for a piece of an answer the encyclopedia is not searched by its words: it brought a singer for a jelly', async () => {
+    const asked = town([]);
+    expect(await crewFor({} as never).search([wish], about, [], true)).toEqual([]);
+    expect(asked.some((a) => a.url.includes('wikipedia'))).toBe(false);
+  });
   test('has nothing to read where the page did not come', async () => {
     vi.stubGlobal('fetch', async () => Response.json({ results: [], errors: [{ url: 'https://a.edu', error: 'timeout' }] }));
     expect(await tinyfish.read('https://a.edu', new AbortController().signal)).toBeNull();

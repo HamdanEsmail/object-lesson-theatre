@@ -123,6 +123,17 @@ describe('sheetAsk', () => {
     expect(read({ enough: false, lacks: 'why glass shatters', articles: [' Brittleness', '', 'Polymer', 'Fracture', 'Glass'] })).toEqual({ lacks: 'why glass shatters', articles: ['Brittleness', 'Polymer', 'Fracture'] });
   });
 
+  it('answers one half of a question the last time, and only then', () => {
+    const half = 'Why does glass shatter?', words = (ask: { user: { type: string; text?: string }[] }) => ask.user.map((p) => p.text).join('\n');
+    const last = sheetAsk(bathSheet.question, pages, false, true);
+    expect(words(last)).toContain('There will be no more pages.');
+    expect(words(ask)).not.toContain('There will be no more pages.');
+    expect(last.read(JSON.stringify({ ...answer, half: ` ${half} ` }))).toMatchObject({ question: half, half: true });
+    expect(last.read(JSON.stringify({ ...answer, half: '' }))).not.toHaveProperty('half');
+    expect(read({ half })).toMatchObject({ question: bathSheet.question });
+    expect(read({ half })).not.toHaveProperty('half');
+  });
+
   it('refuses a vote that is none', () => {
     const [a, b, c] = answer.choices;
     expect(() => read({ choices: [a, b] })).toThrow('three choices');

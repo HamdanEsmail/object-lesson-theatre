@@ -57,11 +57,11 @@ export async function answer(log: Pick<Log, 'run'>, crew: Crew, gate: Gate, gent
   // A page about dementia does not say "Grandpa": the words of the searches know it too.
   const whole = [gate.question, ...gate.search].join(' ');
   /** Searches for one thing, or for several side by side: `about` is how one knows a page that helps with it. */
-  const read = async (label: string, wishes: { search: Search[]; about: string }[]): Promise<Page[]> => {
+  const read = async (label: string, wishes: { search: Search[]; about: string; piece?: true }[]): Promise<Page[]> => {
     const picked = (found: RawPage[][]) => inTurn(found.map((pages, i) => pickPages(pages, wishes[i]!.about)));
     const found = await log.run(
       { key: `search${times++ ? `-${times}` : ''}`, label, partner: 'Firecrawl' },
-      async () => ({ value: await Promise.all(wishes.map(({ search, about }) => crew.search(search, about, raw.map((r) => r.url)))), micros: 0 }),
+      async () => ({ value: await Promise.all(wishes.map(({ search, about, piece }) => crew.search(search, about, raw.map((r) => r.url), piece))), micros: 0 }),
       (found) => {
         const good = picked(found);
         return good.length ? broughtBy(found.flat(), good) : { lost: 'no page that can be trusted' };
@@ -70,15 +70,16 @@ export async function answer(log: Pick<Log, 'run'>, crew: Crew, gate: Gate, gent
     raw.push(...found.flat());
     return picked(found);
   };
+  const pieceOf = (what: string) => ({ search: everywhere(what), about: `${gate.question} ${what}`, piece: true as const });
   const readFirst = () =>
-    read('Reading what good sources say', gate.halves ? gate.halves.map((half) => ({ search: everywhere(half), about: `${gate.question} ${half}` })) : [{ search: searchesFor(gate, false), about: whole }]);
+    read('Reading what good sources say', gate.halves ? gate.halves.map(pieceOf) : [{ search: searchesFor(gate, false), about: whole }]);
   const readWider = async (): Promise<Page[]> => {
     await read('Looking further afield', [{ search: searchesFor(gate, true), about: whole }]);
     return pickPages(raw, whole);
   };
   // What is missing stays among us: this is read before the vote. From here on only the missing piece counts: measured by the
   // whole question, the pages that explain it look worse than those that did not help.
-  const readOn = (lacks: string) => read('One piece is still missing, so reading on', [{ search: everywhere(lacks), about: `${gate.question} ${lacks}` }]);
+  const readOn = (lacks: string) => read('One piece is still missing, so reading on', [pieceOf(lacks)]);
   const lookUp = async (titles: string[], lacks: string): Promise<Page[]> => {
     const found = await log.run(
       { key: `search-${++times}`, label: 'One piece is still missing, so asking the encyclopedia', partner: 'Wikipedia' },
@@ -99,8 +100,8 @@ export async function answer(log: Pick<Log, 'run'>, crew: Crew, gate: Gate, gent
     const label = round === 1 ? 'Writing the answer, with proof for every sentence' : 'Checking every sentence again';
     const sheet = await log.run(
       { key: round === 1 ? 'sheet' : `sheet-${round}`, label, partner: 'Claude', reserve: expected('sheet') },
-      () => crew.ask(sheetAsk(gate.question, pages, gentle)),
-      (sheet) => (isGap(sheet) ? { lost: 'a piece of the answer is missing' } : proven(sheet, pages) ? {} : { lost: 'too few sentences with a true quote' }),
+      () => crew.ask(sheetAsk(gate.question, pages, gentle, round === 3 && !!gate.halves)),
+      (sheet) => (isGap(sheet) ? { lost: 'a piece of the answer is missing' } : !proven(sheet, pages) ? { lost: 'too few sentences with a true quote' } : sheet.half ? { spared: 'only one half of the question is answered' } : {}),
     );
     const checked = isGap(sheet) ? null : proven(sheet, pages);
     if (checked) return { sheet: checked, read: raw.length };

@@ -1,21 +1,22 @@
 {
-  "name": "15-two-halves",
+  "name": "16-two-halves-fresh",
   "library": "tinyfish",
   "research": {
-    "arm": "after",
+    "arms": {
+      "before": "2b652f952263d75967814854aecd559a84ed1091",
+      "after": ""
+    },
     "questions": [
-      "Why do onions make you cry, but garlic doesn't?",
-      "Why does popcorn pop, but sweetcorn doesn't?",
-      "Why do eggs go hard when you cook them, but potatoes go soft?",
-      "Why do bananas go black in the fridge, but lemons don't?",
-      "Why does a rubber ball bounce, but a ball of clay doesn't?",
-      "Why does sugar disappear in tea, but pepper doesn't?",
-      "Why does olive oil go cloudy in the fridge, but sunflower oil stays clear?",
-      "Why does cola fizz over when you shake it, but juice doesn't?",
-      "Why does a nail rust, but tin foil doesn't?",
-      "Why does mozzarella go stringy when it melts, but feta doesn't?",
-      "Why does chocolate melt in your hand, but sugar doesn't?",
-      "Why does jelly wobble, but jam doesn't?"
+      "Why does hot chocolate get a skin, but tea doesn't?",
+      "Why do cucumbers crunch, but ripe tomatoes squash?",
+      "Why does whipped cream stay fluffy, but whipped milk collapses?",
+      "Why does a cork float, but a coin sinks?",
+      "Why does a paper towel soak up water, but a plastic bag doesn't?",
+      "Why does salt melt ice, but sand doesn't?",
+      "Why do grapes turn into raisins, but melons just rot?",
+      "Why does a balloon stick to the wall when you rub it, but a spoon doesn't?",
+      "Why does yogurt go sour, but honey doesn't?",
+      "Why does bread dough rise, but pasta dough doesn't?"
     ]
   }
 }
