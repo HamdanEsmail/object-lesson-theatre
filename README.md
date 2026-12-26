@@ -53,7 +53,7 @@ flowchart LR
   convex -- writes the play --> opus[Claude Opus 5.6]
   convex -- tries to prove it wrong --> check[Claude Sonnet 5.6]
   convex -- speaks and hears --> aai[AssemblyAI]
-  convex -- reports errors --> sentry[Sentry]
+  convex -- errors, and every film as a trace of agents --> sentry[Sentry]
 ```
 
 Two things make it fast. The photo is worked on while you still type. And the play is read, checked and spoken scene by scene, so the curtain rises as soon as the first scenes are ready, while the last ones are still being written, checked and spoken.
@@ -68,7 +68,7 @@ Claude does not direct everything from nothing. Every scene uses a set piece tha
 | **Daytona** | A sandbox with our own image cuts the things out of the photo and paints the table behind them empty. Woken when somebody opens the camera page, asleep again after ten idle minutes | [`workshop/`](workshop), [`convex/workshops.ts`](convex/workshops.ts), [`convex/partners/daytona.ts`](convex/partners/daytona.ts) | our own table still plays |
 | **Firecrawl** | Searches a short list of places we trust (NASA, the NHS, the Library of Congress, Britannica, Wikipedia and others) and the whole web side by side, and reads the pages from which the answer sheet quotes | [`convex/partners/firecrawl.ts`](convex/partners/firecrawl.ts), [`writer/research.ts`](writer/research.ts) | TinyFish steps in after four seconds, then Wikipedia. Nothing good found: no show |
 | **AssemblyAI** | Gives every actor a voice of their own and understands spoken questions. The mood of a line, a sob or a whisper, is added in the browser ([`src/sound/`](src/sound)) | [`convex/partners/voices.ts`](convex/partners/voices.ts), [`convex/hearing.ts`](convex/hearing.ts) | captions |
-| **Sentry** | Gets the errors of the backend and of the page, and one timeline of every film with the seconds of each step, without addresses, photos or questions of visitors | [`convex/lib/report.ts`](convex/lib/report.ts), [`convex/telemetry.ts`](convex/telemetry.ts), [`src/app/errors.ts`](src/app/errors.ts) | nobody at the table notices |
+| **Sentry** | Gets the errors of the backend and of the page, and every film as a trace of agents: which model answered, with how many tokens, for how much, which tool was used, how long each took, and what was thrown away although nothing had failed. Never a photo, a question or an address of a visitor; only films that we ask for ourselves carry their words | [`convex/lib/trace.ts`](convex/lib/trace.ts), [`convex/telemetry.ts`](convex/telemetry.ts), [`convex/lib/report.ts`](convex/lib/report.ts), [`src/app/errors.ts`](src/app/errors.ts) | nobody at the table notices |
 
 One film as Sentry recorded it, a soap opera on December 24. The photo is cut out long before the play arrives, and the curtain rises while the last scenes are still being checked and spoken:
 
@@ -97,7 +97,7 @@ Claude (Opus 5.6, Sonnet 5.6 and Haiku 5.5) writes and checks. Every word it get
 ## How it stays true
 
 1. The answer comes first, as a sheet. Each statement carries a sentence from a source, and **plain code looks whether that sentence really stands on the page**. If not, the statement goes.
-2. Too few facts with proof: the search goes wider and the sheet is written again. When Claude can say what is missing, Wikipedia is asked for exactly that, and only if it does not have it the web is searched again. Still not enough: no show, and it says why.
+2. Too few facts with proof: the search goes wider and the sheet is written again. When Claude can say what is missing, Wikipedia is asked for exactly that, and only if it does not have it the web is searched again. A question with two halves ("Why does bread go hard, but biscuits go soft?") is looked up twice from the start, and if only one half can be proven, that half is played and the programme says which one stays open. Still not enough: no show, and it says why.
 3. A second Claude tries to prove each scene wrong before it goes on stage. What fails is written again; what fails again is left out, unless it is only a joke or a quarrel without a claim. The title and the introductions of the actors are only checked by plain code.
 4. The words of the answer may not appear before the vote. Code checks that too.
 5. Where good sources disagree or we made something simpler, the programme says so.
@@ -119,6 +119,16 @@ Questions about illness or grief get a quiet film without jokes and without a vo
 So the bar is missed: the critic is not convinced yet. The commonest complaint is an ending that goes on explaining. The four wrong pictures of round 5 have been repaired since, among them grey hair that was brown again in the last scene. Another strict critic saw nine of these films once more on the repaired stage, with the same scripts, together with the film above, and would show seven of the ten. That is no sixth round, because nothing in those scripts was new. It found no wrong explanation, but later we found two ourselves with fresh eyes, both in the films of our gallery: one said that air starts the tear gas of an onion, the other made a certainty out of an idea that hardly anybody has tested. The first is corrected, the second is gone, and code now turns down a sentence that the page itself marks with "citation needed". It still disliked films in which somebody talks about an event that nobody sees; four new moves and a rule for the writer came out of that, and no test has judged them yet. In round 5 the app also turned one question down because it found no source it trusted: why a glass breaks and a plastic cup does not. It looks up missing pieces better now, and the film above is the result.
 
 **How long does it take?** From the question to the curtain, round 5: 62, 65, 66, 68, **72**, 73, 83, 98 and 112 seconds. The goal was 60. Three films made after that for our gallery took 80, 84 and 85. So we say "usually 60 to 90 seconds".
+
+**What did the traces show?** Two kinds of waste that no error report knew. Two of about thirty films had written a finished play twice, because its plan had twelve scenes and the rule said eleven: 55 seconds and a third of the money for nothing. Such a small thing is now played as it is. And good questions with two halves were turned down although every search had worked. On 22 of them, 12 used while repairing and 10 fresh:
+
+| 22 questions with two halves | Before | After |
+|---|---|---|
+| Answered | 17 | 22, two of them only for one half |
+| Answered at the first try | 9 | 16 |
+| Answer sheets thrown away | 23 | 8 |
+
+All questions, sources and limits of this test: [`eval/two-halves`](eval/two-halves/README.md).
 
 **What does it cost?** 19 to 43 cents of Claude per film. Everything else fits into free plans.
 

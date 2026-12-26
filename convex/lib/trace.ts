@@ -12,7 +12,7 @@ import { SECOND } from './time';
  */
 
 export type Film = Pick<Doc<'shows'>, 'kind' | 'tone' | 'status' | 'problem' | 'table' | 'createdAt' | 'curtainAt' | 'doneAt'>;
-export type Work = Pick<Doc<'steps'>, 'key' | 'partner' | 'startedAt' | 'endedAt' | 'failed' | 'micros' | 'calls' | 'lost' | 'spared'>;
+export type Work = Pick<Doc<'steps'>, 'key' | 'partner' | 'startedAt' | 'endedAt' | 'failed' | 'micros' | 'calls' | 'lost' | 'spared' | 'note'>;
 /** What was said in a step. Only for films that we have asked for ourselves, never for those of a visitor. */
 export type Words = (step: Work) => { asked: string; said: string } | null;
 
@@ -52,10 +52,10 @@ export function traceOf(show: Film, steps: Work[], words: Words = () => null) {
   const whatBecameOf = (s: Work) => ({ 'film.step': s.key, ...(s.micros > 0 && { 'film.cents': centsOf([s]) }), ...(s.failed && { 'film.failed': true }), ...(s.lost && { 'film.thrown_away': s.lost }), ...(s.spared && { 'film.spared': s.spared }) });
 
   const tool = (parent: string, agent: string, s: Work) => {
-    const { name, about } = toolOf(s) ?? { name: s.key, about: s.partner };
+    const { name, about } = toolOf(s) ?? { name: s.key, about: s.partner }, said = words(s);
     return spanOf(parent, {
       from: s.startedAt, to: s.endedAt!, op: 'gen_ai.execute_tool', description: `execute_tool ${name}`, status: statusOf(s),
-      data: { 'gen_ai.operation.name': 'execute_tool', 'gen_ai.agent.name': agent, 'gen_ai.tool.name': name, 'gen_ai.tool.description': about, 'film.partner': s.partner, ...whatBecameOf(s) },
+      data: { 'gen_ai.operation.name': 'execute_tool', 'gen_ai.agent.name': agent, 'gen_ai.tool.name': name, 'gen_ai.tool.description': about, 'film.partner': s.partner, ...whatBecameOf(s), ...(said && { 'gen_ai.tool.call.arguments': JSON.stringify({ about: said.asked }), 'gen_ai.tool.call.result': said.said }) },
     });
   };
   const chats = (parent: string, agent: string, s: Work) =>

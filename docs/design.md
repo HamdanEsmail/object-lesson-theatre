@@ -52,7 +52,7 @@ flowchart LR
   convex -- tries to prove it wrong --> check[Claude Sonnet 5.6]
   convex -- speaks and hears --> aai[AssemblyAI]
   ui -- errors --> sentry[Sentry]
-  convex -- errors --> sentry
+  convex -- errors, and every film as a trace of agents --> sentry
 ```
 
 Two things make it fast. The photo is worked on while the visitor still types. And the play is read, checked and spoken
@@ -178,7 +178,8 @@ What the app sees are the types `PhotoView`, `ShowView`, `ReadyScene`, `Board` a
 | `hearing.listen({device, audio})` → text | action | a spoken question |
 
 Rules: every step writes its start and end into `steps`. Every partner call has a time limit, one retry and a plan B.
-A failure is told to the visitor in one plain sentence and to Sentry with the details. Keys live in Convex only.
+A failure is told to the visitor in one plain sentence and to Sentry with the details. What failed nowhere and was thrown
+away all the same stands in the trace of the film (`convex/lib/trace.ts`). Keys live in Convex only.
 Costs are reserved before a call and settled from the real usage after it.
 
 **Who may know what before the vote.** The device that plays the film gets every scene as soon as it is ready, the right

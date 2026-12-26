@@ -21,7 +21,7 @@
 - **Firecrawl:** finds and reads the pages that the answer sheet quotes from (`convex/partners/firecrawl.ts`, `writer/research.ts`)
 - **Daytona:** a sandbox with our own snapshot cuts the things out of the photo and empties the table (`convex/partners/daytona.ts`, `convex/workshops.ts`, `workshop/app.py`)
 - **AssemblyAI:** speaks every line of the actors and understands spoken questions (`convex/partners/voices.ts`, `convex/hearing.ts`)
-- **Sentry:** errors of the page and of the backend, and one timeline for every film with the seconds of each step (`src/app/errors.ts`, `convex/lib/report.ts`, `convex/telemetry.ts`)
+- **Sentry:** errors of the page and of the backend, and every film as a trace of agents with models, tokens, tools, cost and what was thrown away (`src/app/errors.ts`, `convex/lib/report.ts`, `convex/lib/trace.ts`, `convex/telemetry.ts`)
 
 ## Log
 
@@ -66,3 +66,9 @@ whose answer was too sure of itself is out, and part of the money is kept for Ja
 The browser draws the best half minute picture by picture and writes an MP4 with sound, nothing is uploaded (`src/app/short/`).
 The first visitor without 3D graphics came the same afternoon and found only words. Now the actors stand beside their lines in
 costume and speak them (`src/app/show/ReadThePlay.tsx`), and the wait before it is the dressing room, not an empty page.
+
+### 2026-12-27 - b303571
+Every film is now a trace of agents in Sentry, without a word of the visitors (`convex/lib/trace.ts`). It showed two kinds of
+waste. A finished play was written again because it had twelve scenes and not eleven; now it is played. And questions with two
+halves were turned down although every search had worked; now each half is looked up by itself, and if only one can be proven,
+that one is played. 22 such questions before and after: 17 answered, then 22 (`eval/two-halves/`).

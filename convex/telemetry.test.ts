@@ -89,7 +89,7 @@ describe('what leaves the house', () => {
     expect(agents).toEqual(new Set(['Doorkeeper', 'Researcher', 'Comedian', 'Playwright', 'Checker']));
     expect(trace.spans.filter((s) => s.data['film.step'] === 'script-1' && s.data['film.thrown_away']).map((s) => s.data['film.thrown_away'])).toEqual(['secret: "…" in the header gives the answer away']);
     const sent = JSON.stringify(trace);
-    for (const word of ['Grandma', 'wrinkly', 'nerve', 'Nerve', 'Soak', bathSheet.answer, bathSheet.facts[0]!.say, 'gen_ai.input.messages', DEVICE]) expect(sent, word).not.toContain(word);
+    for (const word of ['Grandma', 'wrinkly', 'nerve', 'Nerve', 'Soak', bathSheet.answer, bathSheet.facts[0]!.say, 'gen_ai.input.messages', 'gen_ai.tool.call', 'binghamton', DEVICE]) expect(sent, word).not.toContain(word);
   });
 
   test('of a film that we have asked for ourselves: also what was said', async () => {
@@ -97,6 +97,8 @@ describe('what leaves the house', () => {
     expect(trace.spans.find((s) => s.op === 'gen_ai.chat')!.data['gen_ai.input.messages']).toContain('Grandma');
     expect(said('Playwright')[0]).toContain('The Big Soak');
     expect(said('Checker').every((s) => s.includes('FINE'))).toBe(true);
+    const search = trace.spans.find((s) => s.description === 'execute_tool search_web')!.data;
+    expect([search['gen_ai.tool.call.arguments'], search['gen_ai.tool.call.result']]).toEqual([JSON.stringify({ about: QUESTION }), 'binghamton.edu, PubMed, The Scientist']);
   });
 
   test('of our own question that nobody could answer: what was missing', async () => {

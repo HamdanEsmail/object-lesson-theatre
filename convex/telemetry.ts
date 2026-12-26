@@ -53,11 +53,14 @@ async function wordsOf(ctx: { db: QueryCtx['db'] }, show: Doc<'shows'>): Promise
     ctx.db.query('drafts').withIndex('by_show', (q) => q.eq('show', show._id)).take(40),
   ]);
   const draft = (what: string) => drafts.filter((d) => d.what.startsWith(what)).at(-1)?.text ?? '';
+  const things = show.photo ? ((await ctx.db.get(show.photo))?.things ?? []) : [];
   const { sheet } = show;
-  return ({ key, lost }) => {
+  return ({ key, lost, note }) => {
     const [who, n = '1'] = key.split('-');
     switch (who) {
       case 'gate': return { asked: show.asked, said: `Let it in: ${show.question}` };
+      case 'look': return things.length ? { asked: '[a photo of a table] What is there to see?', said: things.map((t) => `${t.id}: ${t.name}`).join('\n') } : null;
+      case 'search': return { asked: show.question, said: note ?? lost ?? 'nothing' };
       case 'sheet':
         if (lost) return { asked: show.question, said: draft(`sheet ${n}`) };
         return sheet ? { asked: `${show.question}\n\n[the pages: ${sheet.sources.map((s) => s.site).join(', ')}]`, said: [sheet.answer, ...sheet.facts.map((f) => `- ${f.say} ("${f.quote}")`)].join('\n') } : null;

@@ -54,9 +54,9 @@ async function ask(question, arm, { answer, crewFor, gateAsk, traceOf, messageOf
   const gate = await log.run({ key: 'gate', partner: 'Claude' }, () => crew.ask(gateAsk(question)));
   const { sheet } = await answer(log, crew, gate, false, async (what, text) => void notes.push({ what, text }));
   const doneAt = Date.now();
-  const words = ({ key, lost }) => {
-    if (key === 'gate') return { asked: question, said: `Let it in: ${gate.question}\nSearches: ${gate.search.join(' / ')}` };
-    if (!key.startsWith('sheet')) return null;
+  const words = ({ key, lost, note }) => {
+    if (key === 'gate') return { asked: question, said: `Let it in: ${gate.question}\nSearches: ${(gate.halves ?? gate.search).join(' / ')}` };
+    if (key.startsWith('search')) return { asked: gate.question, said: note ?? lost ?? 'nothing' };
     return { asked: gate.question, said: lost ? notes.find((n) => n.what.startsWith(`sheet ${key.split('-')[1] ?? 1}`))?.text ?? lost : sheet ? [sheet.answer, ...sheet.facts.map((f) => `- ${f.say}`)].join('\n') : '' };
   };
   const show = { kind: 'detective', tone: 'playful', status: sheet ? 'done' : 'failed', table: 'breakfast', createdAt, doneAt, ...(!sheet && { problem: { kind: 'no-sources', say: '' } }) };
