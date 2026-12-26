@@ -61,7 +61,10 @@ async function answer(log: Log, crew: Crew, gate: Gate, gentle: boolean): Promis
     const found = await log.run(
       { key: `search${times++ ? `-${times}` : ''}`, label, partner: 'Firecrawl' },
       async () => ({ value: await crew.search(searchesFor(gate, wider, lacks), about, raw.map((r) => r.url)), micros: 0 }),
-      (found) => broughtBy(found, pickPages(found, about)),
+      (found) => {
+        const good = pickPages(found, about);
+        return good.length ? broughtBy(found, good) : { lost: 'no page that can be trusted' };
+      },
     );
     raw.push(...found);
     return pickPages(raw, about);
@@ -70,7 +73,7 @@ async function answer(log: Log, crew: Crew, gate: Gate, gentle: boolean): Promis
     const found = await log.run(
       { key: `search-${++times}`, label: 'One piece is still missing, so asking the encyclopedia', partner: 'Wikipedia' },
       async () => ({ value: await crew.articles(titles), micros: 0 }),
-      (pages) => (pages.length ? { note: 'Wikipedia' } : {}),
+      (pages) => (pages.length ? { note: 'Wikipedia' } : { lost: 'no such article' }),
     );
     raw.push(...found);
     return pickPages(found, [about, ...titles].join(' '));
@@ -87,9 +90,10 @@ async function answer(log: Log, crew: Crew, gate: Gate, gentle: boolean): Promis
     const sheet = await log.run(
       { key: round === 1 ? 'sheet' : `sheet-${round}`, label, partner: 'Claude', reserve: expected('sheet') },
       () => crew.ask(sheetAsk(gate.question, pages, gentle)),
+      (sheet) => (isGap(sheet) ? { lost: 'a piece of the answer is missing' } : proven(sheet, pages) ? {} : { lost: 'too few sentences with a true quote' }),
     );
-    const checked = isGap(sheet) ? null : checkQuotes(sheet, pages).sheet;
-    if (checked && isSolid(checked)) return { sheet: checked, read: raw.length };
+    const checked = isGap(sheet) ? null : proven(sheet, pages);
+    if (checked) return { sheet: checked, read: raw.length };
     // A question has two halves sometimes, and the first pages knew only one of them.
     if (isGap(sheet)) {
       if (round === 3 || (round === 2 && !sheet.lacks)) break;
@@ -102,6 +106,12 @@ async function answer(log: Log, crew: Crew, gate: Gate, gentle: boolean): Promis
     else if (!wide) pages = await read(true).catch(() => pages);
   }
   return { sheet: null, read: raw.length };
+}
+
+/** What is left of a sheet when every quote has been looked for on its page. null: that is too little for a film. */
+function proven(sheet: Sheet, pages: Page[]): Sheet | null {
+  const { sheet: left } = checkQuotes(sheet, pages);
+  return isSolid(left) ? left : null;
 }
 
 /** The places, and who read most of them: Firecrawl has two stand-ins. */

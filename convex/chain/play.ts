@@ -11,7 +11,8 @@ import { type ActionCtx, internalAction } from '../_generated/server';
 import { InOrder, limited } from '../lib/queue';
 import { expected } from '../lib/money';
 import { messageOf, posted, report } from '../lib/report';
-import { Closed, type Ending, Log, costOfFailure } from '../lib/steps';
+import type { Call } from '../lib/calls';
+import { Closed, type Ending, Log, inTheBooks, spentOn } from '../lib/steps';
 import { SECOND } from '../lib/time';
 import { type Crew, crewFor } from '../partners';
 import { narratorOf } from '../partners/voices';
@@ -134,7 +135,7 @@ class Production {
     const ask = scriptAsk({ ...this.job, ...effort(), ...(again?.text && { again }) });
     const label = round === 1 ? 'Writing the play' : 'Writing the play again, better';
     const { text, whole } = await this.log.run({ key: `script-${round}`, label, partner: 'Claude', reserve: expected('script') }, () =>
-      this.crew.stream(ask, (more) => take(reader.push(more)), enough.signal),
+      this.crew.stream(ask, (more) => take(reader.push(more)), enough.signal), () => (refused.length ? { lost: rulesOf(refused) } : {}),
     );
     // A scene that was cut off in the middle is not a scene.
     if (whole) take(reader.end());
@@ -175,31 +176,33 @@ class Production {
     const chances = light || scene.piece === 'inside' || isVital(scene, this.header!, this.sheet) ? 2 : 1;
     const step = await this.log.begin({ key: `check-${scene.n}`, label: `${name}: trying to prove it wrong`, partner: 'Claude', reserve: expected('check') * chances });
     let micros: number | null = 0;
+    const calls: Call[] = [], end = (more: Omit<Ending, 'step' | 'micros' | 'calls'>): Ending => ({ step, ...inTheBooks({ micros, calls }), ...more });
     for (let i = 1; i <= chances && !this.stop.signal.aborted; i++) {
       try {
         const quick = light && i === 1;
         const verdict = await this.crew.ask(checkAsk(now, before, this.header!, this.sheet, quick ? [] : found, quick));
         micros = micros === null || verdict.micros === null ? null : micros + verdict.micros;
+        calls.push(...(verdict.calls ?? []));
         if (quick && !verdict.value.fine) continue;
         const judged = judge(now, verdict.value, found, before, this.header!, this.sheet);
         if (!verdict.value.fine) this.note(`scene ${scene.n}, repair ${i}${judged.scene ? '' : ', not good enough'}`, `${reasons(found)}BEFORE\n${writeScene(now)}\n\nAFTER\n${verdict.value.text}\n${judged.scene ? '' : reasons(judged.problems)}`);
         if (judged.scene) {
-          const ended = { step, ...(micros !== null && { micros }), note: verdict.value.fine ? 'nothing to object' : 'repaired' };
-          return this.speak(judged.scene, `${name}: recording the voices`, ended);
+          return this.speak(judged.scene, `${name}: recording the voices`, end({ note: verdict.value.fine ? 'nothing to object' : 'repaired' }));
         }
         found = judged.problems;
       } catch (error) {
         report(error, `checking scene ${scene.n}`);
-        const lost = costOfFailure(error).micros;
-        micros = micros === null || lost === undefined ? null : micros + lost;
+        const spent = spentOn(error);
+        micros = micros === null || !spent || spent.micros === null ? null : micros + spent.micros;
+        calls.push(...(spent?.calls ?? []));
         found = [{ level: 'broken', where: name, say: messageOf(error) }];
       }
     }
     // Nothing in it is a claim, so it can do no harm, and the story needs it.
-    if (light && !this.stop.signal.aborted) return this.speak(scene, `${name}: recording the voices`, { step, ...(micros !== null && { micros }), note: 'left as it was' });
+    if (light && !this.stop.signal.aborted) return this.speak(scene, `${name}: recording the voices`, end({ note: 'left as it was' }));
     // What nobody could check does not go on stage.
     this.note(`scene ${scene.n} left out`, `${reasons(found)}${writeScene(scene)}`);
-    return { scene, clips: [], bytes: 0, skip: true, ended: [{ step, ...(micros !== null && { micros }), failed: found.map((p) => p.say).join('; ').slice(0, 300) || 'not good enough' }] };
+    return { scene, clips: [], bytes: 0, skip: true, ended: [end({ failed: found.map((p) => p.say).join('; ').slice(0, 300) || 'not good enough' })] };
   }
 
   /** All lines of a scene. A line that nobody can speak stays a caption. */
@@ -313,3 +316,5 @@ const effort = (): Pick<ScriptWish, 'effort'> => {
 };
 
 const reasons = (problems: Problem[]) => (problems.length ? `The program found:\n${problems.map((p) => `- ${p.say}`).join('\n')}\n\n` : '');
+/** Which rules it were, without the words of the play that broke them. */
+const rulesOf = (problems: Problem[]) => problems.map((p) => `${p.where}: ${p.say.replace(/"[^"]*"/g, '"…"')}`).join('; ').slice(0, 300);

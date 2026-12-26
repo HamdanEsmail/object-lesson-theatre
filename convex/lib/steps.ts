@@ -4,6 +4,7 @@ import type { Doc, Id } from '../_generated/dataModel';
 import { type ActionCtx, type MutationCtx, type QueryCtx, internalMutation } from '../_generated/server';
 import type { Step } from '../../shared/types';
 import { partner } from '../schema';
+import { type Call, call } from './calls';
 import { spendLimit } from './money';
 import { messageOf } from './report';
 
@@ -23,6 +24,8 @@ const outcome = v.object({
   /** When somebody else has done it than was planned. */
   partner: v.optional(partner),
   failed: v.optional(v.string()),
+  calls: v.optional(v.array(call)),
+  lost: v.optional(v.string()),
 });
 export const ending = outcome;
 export type Plan = Infer<typeof plan>;
@@ -50,12 +53,12 @@ async function open(ctx: MutationCtx, of: Owner, { reserve = 0, ...step }: Plan)
   return ctx.db.insert('steps', { ...of, ...step, startedAt: Date.now(), endedAt: null, micros: reserve });
 }
 
-export async function close(ctx: MutationCtx, { step, micros, note, partner, failed }: Ending) {
+export async function close(ctx: MutationCtx, { step, micros, note, partner, failed, calls, lost }: Ending) {
   const row = await ctx.db.get(step);
   if (!row || row.endedAt !== null) return;
   const real = micros ?? row.micros;
   await book(ctx, real, -row.micros, false);
-  await ctx.db.patch(step, { endedAt: Date.now(), micros: real, ...(note && { note }), ...(partner && { partner }), ...(failed && { failed }) });
+  await ctx.db.patch(step, { endedAt: Date.now(), micros: real, ...(note && { note }), ...(partner && { partner }), ...(failed && { failed }), ...(calls?.length && { calls }), ...(lost && { lost }) });
 }
 
 export const begin = internalMutation({ args: { of: v.object(owner), step: plan }, handler: (ctx, { of, step }) => open(ctx, of, step) });
@@ -85,14 +88,17 @@ export const stepView = ({ key, label, partner, startedAt, endedAt, note }: Doc<
   key, label, partner, startedAt, endedAt, ...(note && { note }),
 });
 
-export interface Paid<T> {
-  value: T;
+interface Spent {
   /** null: nobody knows, the reserved sum stays in the books. */
   micros: number | null;
+  calls?: Call[];
+}
+export interface Paid<T> extends Spent {
+  value: T;
 }
 /** A failure that still cost something. */
 export class Costly extends Error {
-  constructor(message: string, readonly micros: number | null) {
+  constructor(message: string, readonly micros: number | null, readonly calls: Call[] = []) {
     super(message);
     this.name = 'Costly';
   }
@@ -119,18 +125,20 @@ export class Log {
   }
 
   /** One step from start to end. */
-  async run<T>(step: Plan, work: () => Promise<Paid<T>>, about?: (value: T) => Pick<Ending, 'note' | 'partner'>): Promise<T> {
+  async run<T>(step: Plan, work: () => Promise<Paid<T>>, about?: (value: T) => Pick<Ending, 'note' | 'partner' | 'lost'>): Promise<T> {
     const id = await this.begin(step);
     try {
-      const { value, micros } = await work();
-      await this.end({ step: id, ...(micros !== null && { micros }), ...about?.(value) });
+      const { value, ...spent } = await work();
+      await this.end({ step: id, ...inTheBooks(spent), ...about?.(value) });
       return value;
     } catch (error) {
-      await this.end({ step: id, failed: messageOf(error), ...costOfFailure(error) });
+      await this.end({ step: id, failed: messageOf(error), ...inTheBooks(spentOn(error)) });
       throw error;
     }
   }
 }
 
-export const costOfFailure = (error: unknown): { micros?: number } =>
-  error instanceof Costly && error.micros !== null ? { micros: error.micros } : {};
+/** What an answer or a failure adds to its step: what it cost, if that is known, and who was asked for it. */
+export const inTheBooks = (spent: Spent | null): Pick<Ending, 'micros' | 'calls'> =>
+  spent ? { ...(spent.micros !== null && { micros: spent.micros }), ...(spent.calls && { calls: spent.calls }) } : {};
+export const spentOn = (error: unknown): Spent | null => (error instanceof Costly ? error : null);

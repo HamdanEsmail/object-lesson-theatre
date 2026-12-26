@@ -3,6 +3,7 @@ import { bathScript, bathSheet } from '../../shared/examples/bath';
 import { onionScript, onionSheet } from '../../shared/examples/onion';
 import type { FilmKind, Sheet } from '../../shared/types';
 import type { Ask, Gate, RawPage, Search } from '../../writer';
+import type { Call } from '../lib/calls';
 import { sleep } from '../lib/time';
 import type { CutJob, CutResult } from '../workshops';
 import type { Crew } from './index';
@@ -43,11 +44,13 @@ export function fakeCrew(kind: FilmKind): Crew {
   };
   return {
     async ask<T>(ask: Ask<T>) {
+      const from = Date.now();
       await take(ask.name);
       const answer = (instead[ask.name] ?? answers[ask.name]!) as (ask: Ask<unknown>) => unknown;
-      return { value: (await answer(ask as Ask<unknown>)) as T, micros: 0 };
+      return { value: (await answer(ask as Ask<unknown>)) as T, micros: 0, calls: [callOf(ask, from)] };
     },
     async stream(ask, onText, stop) {
+      const from = Date.now();
       const model = kind === 'soap' ? onionScript : bathScript;
       const text = inOrderOf(wordsOf(ask), (instead.script?.(ask as never) as string | undefined) ?? model);
       const whole = !text.includes(CUT_OFF);
@@ -59,7 +62,7 @@ export function fakeCrew(kind: FilmKind): Crew {
         onText(line);
         await sleep(LINE * pace());
       }
-      return { value: { text: written, whole }, micros: 0 };
+      return { value: { text: written, whole }, micros: 0, calls: [callOf(ask, from)] };
     },
     async articles(titles: string[]): Promise<RawPage[]> {
       await take('search');
@@ -84,6 +87,8 @@ export function fakeCrew(kind: FilmKind): Crew {
 
 /** A play with this mark in it stops there, as if the connection had broken. */
 export const CUT_OFF = '%%%';
+
+const callOf = ({ model, effort, maxTokens }: Ask<unknown>, from: number): Call => ({ model, effort, most: maxTokens, from, to: Date.now(), stop: 'end_turn' });
 
 const wordsOf = (ask: Ask<unknown>) => ask.user.map((part) => (part.type === 'text' ? part.text : '')).join('\n');
 

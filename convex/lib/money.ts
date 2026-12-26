@@ -14,6 +14,7 @@ export interface Usage {
   cache_read_input_tokens?: number | null;
   cache_creation_input_tokens?: number | null;
   cache_creation?: { ephemeral_1h_input_tokens: number } | null;
+  output_tokens_details?: { thinking_tokens: number } | null;
 }
 export function costOf(model: Model, usage: Usage): number {
   const p = PRICES[model];

@@ -47,13 +47,17 @@ afterEach(() => {
 describe('Claude', () => {
   test('answers, and says what it cost', async () => {
     const calls = answers(() => says('come in'));
-    expect(await askClaude(ask)).toEqual({ value: 'come in', micros: ONE });
+    expect(await askClaude(ask)).toMatchObject({ value: 'come in', micros: ONE });
     expect(calls[0]!.url).toBe('https://api.anthropic.com/v1/messages');
   });
 
   test('gets a second try after an answer of no use, and both are paid', async () => {
     answers(() => says('bad'), () => says('good'));
-    expect(await askClaude(ask)).toEqual({ value: 'good', micros: 2 * ONE });
+    const { calls, ...paid } = await askClaude(ask);
+    expect(paid).toEqual({ value: 'good', micros: 2 * ONE });
+    // Both are remembered, the useless one with its reason.
+    const same = { model: ask.model, by: ask.model, id: 'm', effort: 'low', most: 100, stop: 'end_turn', micros: ONE, tokens: { in: 1000, read: 0, written: 0, out: 100 } };
+    expect(calls).toEqual([{ ...same, failed: 'gate: of no use' }, same].map((c) => ({ ...c, from: expect.any(Number), to: expect.any(Number) })));
   });
 
   test.each(['refusal', 'max_tokens', 'schema_enforcement_failed'])('does not take an answer that ended with %s', async (reason) => {
@@ -64,7 +68,9 @@ describe('Claude', () => {
 
   test('gets a third try when it is busy, which costs nothing', async () => {
     const calls = answers(busy, busy, () => says('good'));
-    expect(await askClaude(ask)).toEqual({ value: 'good', micros: ONE });
+    const good = await askClaude(ask);
+    expect(good).toMatchObject({ value: 'good', micros: ONE });
+    expect(good.calls!.map((c) => [c.failed, c.micros])).toEqual([['HTTP 529', undefined], ['HTTP 529', undefined], [undefined, ONE]]);
     expect(calls).toHaveLength(3);
   });
 
@@ -83,16 +89,28 @@ describe('Claude', () => {
 
   test('writes word by word', async () => {
     const heard: string[] = [];
-    answers(stream(start, words('TITLE: '), words('Soup'), ['message_delta', { delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 100 } }], ['message_stop', {}]));
-    const { value, micros } = await streamClaude(ask, (t) => heard.push(t), new AbortController().signal);
+    answers(stream(start, words('TITLE: '), words('Soup'), ['message_delta', { delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 100, output_tokens_details: { thinking_tokens: 80 } } }], ['message_stop', {}]));
+    const { value, micros, calls } = await streamClaude(ask, (t) => heard.push(t), new AbortController().signal);
     expect(value).toEqual({ text: 'TITLE: Soup', whole: true });
     expect(heard).toEqual(['TITLE: ', 'Soup']);
     expect(micros).toBe(ONE);
+    expect(calls).toMatchObject([{ first: expect.any(Number), stop: 'end_turn', tokens: { in: 1000, out: 100, thought: 80 }, micros: ONE }]);
   });
 
   test('a text that breaks off is kept, but known to be unfinished', async () => {
     answers(stream(start, words('TITLE: So')));
-    expect((await streamClaude(ask, () => {}, new AbortController().signal)).value).toEqual({ text: 'TITLE: So', whole: false });
+    const { value, micros, calls } = await streamClaude(ask, () => {}, new AbortController().signal);
+    expect(value).toEqual({ text: 'TITLE: So', whole: false });
+    // Nobody has said how long the answer was, so nobody claims to know what it cost.
+    expect([micros, calls![0]!.micros, calls![0]!.tokens]).toEqual([null, undefined, { in: 1000, read: 0, written: 0 }]);
+  });
+
+  test('a text that we cut short ourselves is no failure', async () => {
+    const enough = new AbortController();
+    answers(stream(start, words('TITLE: The Nerve'), words(' Did It')));
+    const { value, calls } = await streamClaude(ask, () => enough.abort(), enough.signal);
+    expect(value).toEqual({ text: 'TITLE: The Nerve', whole: false });
+    expect(calls![0]).not.toHaveProperty('failed');
   });
 
   test('a cached text costs a fraction', () => {

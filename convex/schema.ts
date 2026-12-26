@@ -1,6 +1,7 @@
 import { defineSchema, defineTable } from 'convex/server';
 import { type VAny, v } from 'convex/values';
 import type { Grumble, Header, Paper, PinnedFact, Scene, ShowProblem, Sheet, Step, Thing } from '../shared/types';
+import { call } from './lib/calls';
 
 /** Data whose shape shared/types.ts defines. It is made and checked by our own code, never taken from a visitor. */
 const ours = <T>() => v.any() as unknown as VAny<T, 'required'>;
@@ -107,6 +108,10 @@ export default defineSchema({
     failed: v.optional(v.string()),
     /** Millionths of a dollar: reserved while the step runs, the real ones when it is over. */
     micros: v.number(),
+    /** Every request to a model that was made for it, also the ones that came to nothing. */
+    calls: v.optional(v.array(call)),
+    /** Nothing failed, and still it was of no use: why it was thrown away. By our own rules, without a word of the visitor. */
+    lost: v.optional(v.string()),
   })
     .index('by_show', ['show'])
     .index('by_photo', ['photo']),
