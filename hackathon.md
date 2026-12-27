@@ -72,3 +72,7 @@ Every film is now a trace of agents in Sentry, without a word of the visitors (`
 waste. A finished play was written again because it had twelve scenes and not eleven; now it is played. And questions with two
 halves were turned down although every search had worked; now each half is looked up by itself, and if only one can be proven,
 that one is played. 22 such questions before and after: 17 answered, then 22 (`eval/two-halves/`).
+
+### 2026-12-27 - 07405e9
+Convex sent the trailer, the music and the photos again to every visitor, because the network in front of it only keeps files
+whose names say that they never change. Now a build gives each of them such a second name (`tools/media.ts`).
