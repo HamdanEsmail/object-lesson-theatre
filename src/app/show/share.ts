@@ -1,3 +1,4 @@
+import { media } from '../../media';
 import type { Poster } from './poster';
 
 const W = 1080;
@@ -29,7 +30,7 @@ export function save(file: File): void {
 }
 
 async function draw(poster: Poster | null, title: string, question: string, film: string): Promise<Blob> {
-  const from = poster?.picture ?? (await picture('/pictures/film-detective.webp'));
+  const from = poster?.picture ?? (await picture(media('/pictures/film-detective.webp')));
   // The title card is seen whole. Of a tall one only the floor in front of the actors is left out.
   const tall = from.height > from.width, high = tall ? Math.min(from.height, from.width / 0.6) : from.height, wide = tall ? 900 : 1000;
   const frame = { x: (W - wide) / 2, y: 50, w: wide, h: (wide * high) / from.width }, under = frame.y + frame.h;

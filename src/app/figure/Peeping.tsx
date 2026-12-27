@@ -1,5 +1,6 @@
 import type { Mood, Wear } from '@shared/types';
 import { useEffect, useState } from 'react';
+import { media } from '../../media';
 import { type OwnTable, ownTable } from '../table';
 import { Figure } from './Figure';
 
@@ -17,7 +18,7 @@ export function Peeping({ mood }: { mood?: Mood }) {
   return (
     <div className="peeping" aria-hidden="true">
       {WHO.map(({ id, mood: own, wears }, i) => (
-        <Figure key={id} thing={table.things.find((t) => t.id === id)!} photo={{ url: `/tables/${table.id}/photo.jpg`, width: table.width, height: table.height }} mood={mood ?? own} wears={wears} late={i * 1.3} />
+        <Figure key={id} thing={table.things.find((t) => t.id === id)!} photo={{ url: media(`/tables/${table.id}/photo.jpg`), width: table.width, height: table.height }} mood={mood ?? own} wears={wears} late={i * 1.3} />
       ))}
     </div>
   );

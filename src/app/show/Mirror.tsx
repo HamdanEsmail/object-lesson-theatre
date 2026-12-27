@@ -1,5 +1,6 @@
 import type { FilmKind, Mood, ShowView, Thing, Wear } from '@shared/types';
 import { useEffect, useMemo, useState } from 'react';
+import { media } from '../../media';
 import { Figure } from '../figure/Figure';
 import { type OwnTable, ownTable } from '../table';
 
@@ -42,7 +43,7 @@ export function Mirror({ view }: { view: ShowView }) {
   const waiting = !photo.things.length || !photo.photoUrl;
   useEffect(() => void (waiting && ownTable().then(setOurs, () => {})), [waiting]);
   if (tone === 'gentle' && !parts.length) return null;
-  const from = waiting ? ours && { url: `/tables/${ours.id}/photo.jpg`, width: ours.width, height: ours.height, things: ours.things } : { url: photo.photoUrl!, width: photo.width, height: photo.height, things: photo.things };
+  const from = waiting ? ours && { url: media(`/tables/${ours.id}/photo.jpg`), width: ours.width, height: ours.height, things: ours.things } : { url: photo.photoUrl!, width: photo.width, height: photo.height, things: photo.things };
   if (!from) return null;
 
   const cast = parts[n % Math.max(1, parts.length)];

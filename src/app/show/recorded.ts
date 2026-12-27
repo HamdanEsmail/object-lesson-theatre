@@ -1,6 +1,7 @@
 import type { FilmKind } from '@shared/words';
 import type { ReadyScene, ShowView } from '@shared/types';
 import { useEffect, useState } from 'react';
+import { media, withMedia } from '../../media';
 import { ownTable } from '../table';
 import type { ShowData } from './data';
 import { useOwnEvening } from './own';
@@ -35,7 +36,7 @@ interface Whole {
   view: ShowView;
   scenes: ReadyScene[];
 }
-const open = (id: RecordedId): Promise<Whole> => (id in MODELS ? model(id as keyof typeof MODELS) : fetch(`/shows/${id}/show.json`).then((r) => r.json() as Promise<Whole>));
+const open = (id: RecordedId): Promise<Whole> => (id in MODELS ? model(id as keyof typeof MODELS) : fetch(`/shows/${id}/show.json`).then((r) => r.text()).then((t) => withMedia<Whole>(t)));
 
 async function model(id: keyof typeof MODELS): Promise<Whole> {
   const { kind, load } = MODELS[id];
@@ -43,7 +44,7 @@ async function model(id: keyof typeof MODELS): Promise<Whole> {
   const { header, scenes } = readScript(text).script;
   const view: ShowView = {
     code: id, kind, tone: sheet.tone, question: sheet.question, status: 'done', mark: 'before', yours: false,
-    photo: { id: `table:${table.id}`, status: 'ready', photoUrl: `/tables/${table.id}/photo.jpg`, emptyUrl: `/tables/${table.id}/empty.jpg`, width: table.width, height: table.height, things: table.things, steps: [] },
+    photo: { id: `table:${table.id}`, status: 'ready', photoUrl: media(`/tables/${table.id}/photo.jpg`), emptyUrl: media(`/tables/${table.id}/empty.jpg`), width: table.width, height: table.height, things: table.things, steps: [] },
     grumbles: [], ask: sheet.ask, choices: sheet.choices.map(({ text: t }) => ({ text: t })), header, last: lastScene(header), hint: null,
     programme: programmeOf(sheet),
     steps: [], cost: null, keep: true,

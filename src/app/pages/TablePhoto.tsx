@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { media } from '../../media';
 import { pathOf, points } from '../figure/geometry';
 import { Peeping } from '../figure/Peeping';
 import { Camera } from './icons';
@@ -66,7 +67,7 @@ export function ChooseTable({ take, useOurs }: { take(file: File): void; useOurs
       <label className="btn"><Camera /> Take a photo{input(true)}</label>
       <label className="btn plain">Pick a photo you have{input(false)}</label>
       <button className="choose-ours" onClick={useOurs}>
-        <img src="/tables/breakfast/photo.jpg" alt="" />
+        <img src={media('/tables/breakfast/photo.jpg')} alt="" />
         <span><b>No table near you?</b>Use our breakfast. It is still warm.</span>
       </button>
     </section>

@@ -1,5 +1,6 @@
 import { FILMS } from '@shared/words';
 import { useEffect, useState } from 'react';
+import { media } from '../../media';
 import { KEPT } from '../show/recorded';
 import { filmLink } from '../desk';
 import { linkTo } from '../route';
@@ -27,7 +28,7 @@ export default function ShowsPage() {
           {Object.entries(KEPT).map(([id, { kind, title, question, ...more }]) => (
             <li key={id}>
               <a className="poster" {...filmLink(id)}>
-                <img src={`/shows/${id}/poster.webp`} alt="" width="800" height="475" loading="lazy" />
+                <img src={media(`/shows/${id}/poster.webp`)} alt="" width="800" height="475" loading="lazy" />
                 <span className="poster-title">{title}</span>
                 <span className="cray">{question}</span>
                 <span className="poster-kind">{'quiet' in more ? 'A quiet film, without a vote' : FILMS[kind].ticket}</span>

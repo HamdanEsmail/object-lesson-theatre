@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { media } from '../../media';
 import { filmLink } from '../desk';
 import { KEPT } from '../show/recorded';
 import { Play } from './icons';
@@ -18,7 +19,7 @@ export function useTrailer(): string | null {
     // The page itself comes first.
     const timer = setTimeout(() => {
       const size = matchMedia('(min-aspect-ratio: 1/1)').matches ? 'wide' : 'tall';
-      fetch(`/trailer/${size}.mp4`, { signal: gone.signal })
+      fetch(media(`/trailer/${size}.mp4`), { signal: gone.signal })
         .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`trailer: ${r.status}`))))
         .then((film) => setSrc((made = URL.createObjectURL(film))))
         .catch(() => {}); // then the table goes on talking

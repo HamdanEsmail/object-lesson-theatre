@@ -2,6 +2,7 @@ import type { PhotoProblem, PhotoView, Thing } from '@shared/types';
 import { CAN_ACT } from '@shared/types';
 import { useMutation, useQuery } from 'convex/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { media } from '../../media';
 import { api, device } from '../backend';
 import { report, sentenceOf } from '../errors';
 import { PhotoError, preparePhoto } from '../photo';
@@ -83,7 +84,7 @@ export function useTable() {
   }, [mine?.picture]);
 
   const table: Table | null = ours
-    ? { picture: `/tables/${ours.id}/photo.jpg`, width: ours.width, height: ours.height, things: ours.things, ask: { table: ours.id }, state: 'ready', problem: null }
+    ? { picture: media(`/tables/${ours.id}/photo.jpg`), width: ours.width, height: ours.height, things: ours.things, ask: { table: ours.id }, state: 'ready', problem: null }
     : mine && {
         picture: mine.picture, width: mine.width, height: mine.height,
         things: (view?.things ?? []).filter((t) => t.quality >= CAN_ACT),

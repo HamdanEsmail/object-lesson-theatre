@@ -1,6 +1,7 @@
 import type { Board, Mark, PhotoView, ReadyScene, Round, ShowView } from '@shared/types';
 import { useMutation, useQuery } from 'convex/react';
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { media } from '../../media';
 import { api, device } from '../backend';
 import { report } from '../errors';
 import { useOwnEvening } from './own';
@@ -72,5 +73,5 @@ const NONE: ReadyScene[] = [];
 /** Every answer of the server brings the outlines again. As long as nothing about the photo is new, the old object stays. */
 function useSteady(photo: PhotoView | undefined): PhotoView | undefined {
   const key = photo && [photo.id, photo.status, photo.photoUrl, photo.emptyUrl, photo.steps.length, photo.steps.filter((s) => s.endedAt).length, ...photo.things.map((t) => t.id)].join();
-  return useMemo(() => photo, [key]);
+  return useMemo(() => photo && { ...photo, photoUrl: photo.photoUrl && media(photo.photoUrl), emptyUrl: photo.emptyUrl && media(photo.emptyUrl) }, [key]);
 }

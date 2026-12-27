@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { media } from '../../media';
 import { Trailer, useTrailer } from './Trailer';
 
 /**
@@ -16,7 +17,7 @@ const TALK = [
 /** Where the eyes are in the two pictures: x, y, radius. */
 interface View { src: string; w: number; h: number; eyes: { lid: string; at: [number, number, number][] }[] }
 const TALL: View = {
-  src: '/pictures/table-tall.webp', w: 1170, h: 1500,
+  src: media('/pictures/table-tall.webp'), w: 1170, h: 1500,
   eyes: [
     { lid: '#e9d4a4', at: [[202, 652, 30], [269, 653, 30]] },
     { lid: '#b4532c', at: [[859, 726, 33], [929, 734, 33]] },
@@ -25,7 +26,7 @@ const TALL: View = {
   ],
 };
 const WIDE: View = {
-  src: '/pictures/table-wide.webp', w: 2000, h: 1250,
+  src: media('/pictures/table-wide.webp'), w: 2000, h: 1250,
   eyes: [
     { lid: '#e9d4a4', at: [[680, 438, 28], [748, 440, 28]] },
     { lid: '#b4532c', at: [[1430, 520, 36], [1525, 520, 36]] },

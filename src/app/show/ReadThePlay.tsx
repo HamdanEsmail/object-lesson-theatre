@@ -1,6 +1,7 @@
 import { isLine } from '@shared/script';
 import type { ReadyScene, Role } from '@shared/types';
 import { useMemo, useState } from 'react';
+import { media } from '../../media';
 import { Figure } from '../figure/Figure';
 import { linkTo } from '../route';
 import type { ShowData } from './data';
@@ -49,7 +50,7 @@ export function ReadThePlay({ data, done }: { data: ShowData; done(): void }) {
         </div>
         {stage && (
           <figure className="read-stage">
-            <video src="/trailer/wide.mp4" controls autoPlay muted loop playsInline />
+            <video src={media('/trailer/wide.mp4')} controls autoPlay muted loop playsInline />
             <figcaption>20 seconds of “The Fall Guy”. Almost every phone and laptop can show it. Open the same address there.</figcaption>
           </figure>
         )}

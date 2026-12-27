@@ -1,5 +1,6 @@
 import type { ReadyScene, ShowView } from '@shared/types';
 import { type ReactNode, useEffect, useState } from 'react';
+import { media, withMedia } from '../../media';
 import { filmLink } from '../desk';
 import { linkTo } from '../route';
 import { AnswerSheet, CutOut, Repair, Script, Slips, Table, Voices } from './making/pieces';
@@ -16,7 +17,7 @@ export default function HowPage() {
   const [kept, setKept] = useState<Kept>();
   useEffect(() => void (document.title = 'How it works. Object Lesson'), []);
   useEffect(() => {
-    const file = <T,>(name: string) => fetch(`${SHOW}/${name}.json`).then((r) => r.json() as Promise<T>);
+    const file = <T,>(name: string) => fetch(`${SHOW}/${name}.json`).then((r) => r.text()).then((t) => withMedia<T>(t));
     void Promise.all([file<Omit<Kept, 'making'>>('show'), file<Making>('making')]).then(([show, making]) => setKept({ ...show, making }), () => {});
   }, []);
   return (
@@ -34,7 +35,7 @@ export default function HowPage() {
 }
 
 function Stations({ view, scenes, making }: Kept) {
-  const { programme } = view, photo = { ...view.photo, photoUrl: `${SHOW}/photo.jpg` }, start = (key: string) => making.steps.find((s) => s.key === key)?.from ?? 0;
+  const { programme } = view, photo = { ...view.photo, photoUrl: media(`${SHOW}/photo.jpg`) }, start = (key: string) => making.steps.find((s) => s.key === key)?.from ?? 0;
   return (
     <>
       <section className="how-part">
@@ -64,8 +65,8 @@ function Stations({ view, scenes, making }: Kept) {
         </Station>
         <Station at={start('script-1')} name="The play" who="Claude Opus">
           <p>Claude casts your things and writes the play in a small language of its own: who speaks, how, and what happens to them. Plain code reads it line by line and drops whatever is not in the vocabulary. The numbers in brackets lead back to the answer sheet.</p>
-          <Script play={making.play} scene="button" picture="/pictures/scene-button.webp" alt="A cheese ball with a flower, a knife with a cape and a piece of cheese with a tie on a hill at night" />
-          <Script play={making.play} scene="inside" picture="/pictures/scene-inside.webp" alt="A paper Sun, Earth and Moon, and a round window that shows the half Moon as seen from Earth" />
+          <Script play={making.play} scene="button" picture={media('/pictures/scene-button.webp')} alt="A cheese ball with a flower, a knife with a cape and a piece of cheese with a tie on a hill at night" />
+          <Script play={making.play} scene="inside" picture={media('/pictures/scene-inside.webp')} alt="A paper Sun, Earth and Moon, and a round window that shows the half Moon as seen from Earth" />
         </Station>
         <Station at={start('check-0')} name="A second look" who="Another Claude">
           <p>Somebody else tries to prove every scene wrong before it goes on stage. Eight of the ten scenes it read passed. This one did not: nobody can watch the Moon <em>every</em> night, because at new Moon there is nothing to see.</p>

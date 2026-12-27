@@ -1,3 +1,4 @@
+import { media } from '../media';
 import { EDITION } from './catalogue';
 
 /** Turns mp3 into samples without waking the speakers. At the sample rate of the file: half the memory, half the work. */
@@ -33,7 +34,7 @@ export function library(base: string) {
     get(name: string): Promise<AudioBuffer> {
       let found = shelf.get(name);
       if (!found) {
-        found = fetched(`${base}${name}.mp3?v=${EDITION}`).then((bytes) => decode(bytes, RATE));
+        found = fetched(`${media(`${base}${name}.mp3`)}?v=${EDITION}`).then((bytes) => decode(bytes, RATE));
         shelf.set(name, found);
         found.then((b) => there.set(name, b), () => shelf.delete(name));
       }
